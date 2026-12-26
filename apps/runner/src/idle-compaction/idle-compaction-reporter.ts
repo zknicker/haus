@@ -1,6 +1,4 @@
 import type { AgentIdleCompactionReport } from '@haus/api';
-import { journalIdleCompaction } from '../journal/idle-compaction-journal.ts';
-import type { JournalUploads } from '../journal/journal-uploads.ts';
 import type { RunnerLink } from '../run-context.ts';
 import type { HarnessContext } from '../turn/context-snapshot.ts';
 import { resetReceiptsAfterCompaction } from '../turn/session-file.ts';
@@ -18,7 +16,6 @@ export function createIdleCompactionReporter(deps: {
     agentBusy(agentId: string): boolean;
     link: RunnerLink;
     log: (line: string) => void;
-    uploads?: JournalUploads;
 }) {
     const hooks: IdleCompactionHooks<CompactedProcess> = {
         busy: (agentId) => deps.agentBusy(agentId),
@@ -45,22 +42,11 @@ export function createIdleCompactionReporter(deps: {
             deps.log(
                 `Runner idle compaction failed for ${agentId}; the session resumes uncompacted: ${describe(error)}`
             ),
-        report: async (agentId, process, result) => {
+        report: (agentId, process, result) => {
             if (!process.owner) {
                 return;
             }
             const report = idleCompactionReport(agentId, process.owner.runtimeId, result);
-            await journalIdleCompaction({
-                agentDir: process.owner.agentDir,
-                agentId,
-                compactionId: report.compactionId,
-                result,
-                ...(deps.uploads ? { uploads: deps.uploads } : {}),
-            }).catch((error: unknown) =>
-                deps.log(
-                    `Runner could not journal ${report.compactionId} for ${agentId}: ${describe(error)}`
-                )
-            );
             deps.link.send(report);
             deps.log(
                 `Runner compacted ${agentId} while idle (${report.compactionId}, ${report.tokensBefore} to ${report.tokensAfter} tokens).`

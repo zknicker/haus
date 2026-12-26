@@ -21,7 +21,6 @@ export interface IdleCompactionResult {
     readonly endedAt: Date;
     readonly modelId: string;
     readonly startedAt: Date;
-    readonly summary: string | null;
     readonly tokensAfter: number | null;
     readonly tokensBefore: number | null;
     readonly usage: RuntimeTokenUsage | null;

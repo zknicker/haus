@@ -52,7 +52,6 @@ export function createTurnHost(input: {
         agentBusy: (agentId) => host.busy(agentId),
         book: input.book,
         ...(input.capacity ? { capacity: input.capacity } : {}),
-        ...(input.journal ? { journal: input.journal } : {}),
         link: input.link,
         log,
         maxClaude: input.config.maxClaude,

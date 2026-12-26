@@ -24,7 +24,6 @@ const result: IdleCompactionResult = {
     endedAt: new Date('2026-11-20T10:01:00.000Z'),
     modelId: 'claude-opus-4-7',
     startedAt: new Date('2026-11-20T10:00:00.000Z'),
-    summary: 'summary',
     tokensAfter: 30_000,
     tokensBefore: 400_000,
     usage: {
@@ -63,7 +62,7 @@ test('a finished compaction goes up the runner socket as an agent-idle-compactio
     const { hooks, sent } = reporter();
     const agentDir = join(root, 'agents', 'agt_one');
     const process = compactedProcess(compactionOwner(agentDir, 'agt_one'));
-    await hooks.report('agt_one', process, result);
+    hooks.report('agt_one', process, result);
     expect(sent).toHaveLength(1);
     const report = agentIdleCompactionReportSchema.parse(sent[0]);
     expect(report).toMatchObject({
@@ -78,7 +77,7 @@ test('a finished compaction goes up the runner socket as an agent-idle-compactio
         tokensBefore: 400_000,
         type: 'agent-idle-compaction',
     });
-    await hooks.report('agt_one', process, result);
+    hooks.report('agt_one', process, result);
     expect(sent.map((frame) => frame.type)).toEqual([
         'agent-idle-compaction',
         'agent-idle-compaction',
@@ -90,7 +89,7 @@ test('a finished compaction goes up the runner socket as an agent-idle-compactio
 
 test('a session that lost its owner reports nothing', async () => {
     const { hooks, sent } = reporter();
-    await hooks.report('agt_one', compactedProcess(null), result);
+    hooks.report('agt_one', compactedProcess(null), result);
     await hooks.compacted('agt_one', compactedProcess(null));
     expect(sent).toEqual([]);
 });
@@ -157,7 +156,7 @@ test('a snapshot that fails after an idle compaction is logged and leaves the co
     );
 
     await hooks.compacted('agt_six', process);
-    await hooks.report('agt_six', process, result);
+    hooks.report('agt_six', process, result);
 
     expect(await readAgentSession(agentDir)).toMatchObject({
         deliveredMemoryDigest: null,

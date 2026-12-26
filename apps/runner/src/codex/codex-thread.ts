@@ -89,7 +89,6 @@ export class CodexThread {
             endedAt: new Date(),
             modelId: this.input.modelId,
             startedAt,
-            summary: null,
             tokensAfter,
             tokensBefore,
             usage: null,

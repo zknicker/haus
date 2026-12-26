@@ -186,7 +186,7 @@ export async function codexRig(input: {
             busy: () => false,
             compacted: () => Promise.resolve(),
             failed: (_agentId, error) => logs.push(String(error)),
-            report: () => Promise.resolve(),
+            report: () => undefined,
             skipped: (_agentId, reason) => logs.push(reason),
             ...input.hooks,
         },

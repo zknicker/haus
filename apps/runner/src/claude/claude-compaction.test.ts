@@ -101,7 +101,7 @@ test('after a turn the session knows its last request: one-hour cache, whole pro
     });
 });
 
-test('compact runs /compact on the parked process and reports tokens, summary, and spend', async () => {
+test('compact runs /compact on the parked process and reports tokens and spend', async () => {
     const parked = parkedAfterOneTurn();
     const result = await runClaudeCompaction(parked.port);
     expect(parked.sent).toEqual(['/compact']);
@@ -110,7 +110,6 @@ test('compact runs /compact on the parked process and reports tokens, summary, a
         tokensAfter: 3160,
         tokensBefore: 21_635,
     });
-    expect(result.summary).toContain('This session is being continued');
     expect(result.costUsd).toBeCloseTo(0.026_203_3 - 0.016_554, 9);
     expect(result.usage).toEqual({
         cacheReadTokens: 35_769 - 14_186,

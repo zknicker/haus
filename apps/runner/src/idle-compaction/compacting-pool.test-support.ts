@@ -17,7 +17,6 @@ export const result: IdleCompactionResult = {
     endedAt: new Date(0),
     modelId: 'claude-haiku-5-5',
     startedAt: new Date(0),
-    summary: 'summary',
     tokensAfter: 30_000,
     tokensBefore: 400_000,
     usage: null,
@@ -70,7 +69,6 @@ export function setup(options: { busy?: boolean; idleMs?: number; maxWarm?: numb
         report: (_agentId, _process, compacted) => {
             reports.push(compacted);
             reported.current.resolve();
-            return Promise.resolve();
         },
         skipped: (_agentId, reason) => skips.push(reason),
     };

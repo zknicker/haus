@@ -3,7 +3,6 @@ import { createCodexHarness } from '../codex/codex-driver.ts';
 import { codexSignIn } from '../codex/codex-sign-in.ts';
 import { createIdleCompactionReporter } from '../idle-compaction/idle-compaction-reporter.ts';
 import type { IdleCompactionGate } from '../idle-compaction/idle-compaction-scheduler.ts';
-import type { JournalUploads } from '../journal/journal-uploads.ts';
 import type { ConnectionBook } from '../model-connections/connection-book.ts';
 import type { CapacityReader } from '../model-connections/connection-capacity.ts';
 import { createPiHarness } from '../pi/pi-driver.ts';
@@ -15,7 +14,6 @@ export function createHarnesses(input: {
     agentBusy: (agentId: string) => boolean;
     book: ConnectionBook;
     capacity?: CapacityReader;
-    journal?: JournalUploads;
     link: RunnerLink;
     log: (line: string) => void;
     maxClaude: number;
@@ -27,7 +25,6 @@ export function createHarnesses(input: {
         agentBusy: input.agentBusy,
         link: input.link,
         log: input.log,
-        ...(input.journal ? { uploads: input.journal } : {}),
     });
     const claude = createClaudeHarness({
         hooks,

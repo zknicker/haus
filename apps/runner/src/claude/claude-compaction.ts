@@ -40,7 +40,6 @@ export async function runClaudeCompaction(
             endedAt: now(),
             modelId: connection.modelId,
             startedAt,
-            summary: compacted.summary,
             tokensAfter: compacted.tokensAfter,
             tokensBefore: compacted.tokensBefore,
             usage: spent.usage,
@@ -54,7 +53,6 @@ export async function runClaudeCompaction(
 }
 
 interface Compacted {
-    summary: string | null;
     tokensAfter: number | null;
     tokensBefore: number | null;
 }
@@ -131,9 +129,7 @@ function readCompaction(output: unknown) {
         const tokenCount = value(key);
         return typeof tokenCount === 'number' ? tokenCount : null;
     };
-    const summary = value('summary');
     const compacted: Compacted = {
-        summary: typeof summary === 'string' ? summary : null,
         tokensAfter: tokens('tokensAfter'),
         tokensBefore: tokens('tokensBefore'),
     };

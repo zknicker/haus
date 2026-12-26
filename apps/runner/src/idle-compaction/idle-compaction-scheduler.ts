@@ -12,7 +12,7 @@ export interface IdleCompactionHooks<Process> {
     busy(agentId: string): boolean;
     compacted(agentId: string, process: Process): Promise<void>;
     failed(agentId: string, error: unknown): void;
-    report(agentId: string, process: Process, result: IdleCompactionResult): Promise<void>;
+    report(agentId: string, process: Process, result: IdleCompactionResult): void;
     skipped(agentId: string, reason: IdleCompactionSkip): void;
 }
 
