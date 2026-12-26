@@ -14,6 +14,7 @@ import { listMessageClaimMap } from '../claims/claim-shape.ts';
 import { parsePullRequestChangeKey } from '../github/pull-request-change.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable } from '../postgres/schema.ts';
+import { readAskedIn } from './asked-in.ts';
 import { chatOf } from './inbox-lanes.ts';
 import { inboxSender } from './inbox-sender.ts';
 import { visibleInsight } from './pending-insight.ts';
@@ -58,6 +59,7 @@ export async function buildInboxItems(
               rows,
           })
         : new Map<string, AgentTaskContext>();
+    const askedInByItem = await readAskedIn(db, rows);
     const targetByChatId = new Map<string, string>();
     for (const chatId of new Set(rows.map(chatOf))) {
         targetByChatId.set(
@@ -75,6 +77,7 @@ export async function buildInboxItems(
                 { ...row, content },
                 {
                     apiMessage: apiMessageById.get(row.dedupeKey),
+                    askedIn: askedInByItem.get(row.id),
                     pullRequestNotice:
                         row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
                     sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,
@@ -90,6 +93,7 @@ export async function buildInboxItems(
 
 interface InboxItemFacets {
     apiMessage: HausAgentMessage | undefined;
+    askedIn: AgentInboxItem['askedIn'];
     claim: AgentInboxItem['claim'];
     pullRequestNotice: PullRequestChange | undefined;
     sequence: number;
@@ -110,6 +114,7 @@ function toInboxItem(row: store.InboxItemRow, facets: InboxItemFacets) {
     return {
         ...messageFacets(apiMessage),
         ...(row.addressedReason ? { addressed: true, addressedReason: row.addressedReason } : {}),
+        ...(facets.askedIn ? { askedIn: facets.askedIn } : {}),
         ...(pullRequestNotice ? { pullRequestNotice } : {}),
         ...(row.mentioned ? { mentioned: true } : {}),
         ...(facets.claim ? { claim: facets.claim } : {}),

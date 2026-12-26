@@ -1,4 +1,5 @@
-import type { AgentAutomationEvent } from '@haus/api';
+import type { AgentAutomationEvent, AgentInboxItem } from '@haus/api';
+import { readAskedIn } from '../agent-delivery/asked-in.ts';
 import { recordExactMessagesServed } from '../agent-delivery/cursors.ts';
 import { buildInboxItems } from '../agent-delivery/inbox-items.ts';
 import { chatOf, isNoticelessInboxSource } from '../agent-delivery/inbox-lanes.ts';
@@ -33,7 +34,9 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
             await listQueuedMessageItems(tx, runner.agentId, maxPulledMessages + 1 + held.size)
         ).filter((row) => !held.has(row.id));
         const selected = pending.slice(0, maxPulledMessages);
+        const askedInByItem = await readAskedIn(tx, selected);
         const messages: Array<{
+            askedIn?: AgentInboxItem['askedIn'];
             message: Awaited<ReturnType<typeof resolveAgentMessage>>;
             target: string;
         }> = [];
@@ -52,7 +55,9 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
                 });
                 continue;
             }
+            const askedIn = askedInByItem.get(row.id);
             messages.push({
+                ...(askedIn ? { askedIn } : {}),
                 message: await resolveAgentMessage(tx, runner, row.dedupeKey),
                 target,
             });

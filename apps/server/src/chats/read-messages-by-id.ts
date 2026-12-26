@@ -13,6 +13,7 @@ import {
 } from '../postgres/schema.ts';
 import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import { readMessageBodies } from './message-bodies.ts';
+import { readMessageChannelPosts } from './message-channel-posts.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
@@ -53,18 +54,29 @@ export async function readMessagesById(db: HausDatabase, serverId: string, messa
             and(eq(chatMessagesTable.serverId, serverId), inArray(chatMessagesTable.id, messageIds))
         );
     const foundIds = rows.map((row) => row.id);
-    const [attachments, claims, causes, bodies, images, reactions, replies, taskLinks, citations] =
-        await Promise.all([
-            readMessageAttachments(db, serverId, foundIds),
-            listMessageClaimMap(db, serverId, foundIds),
-            readMessageCauses(db, serverId, foundIds),
-            readMessageBodies(db, serverId, foundIds),
-            readLinkedImageGenerations(db, serverId, foundIds),
-            readChatMessageReactions(db, serverId, foundIds),
-            readInlineReplyContexts(db, serverId, rows),
-            readMessageTaskLinks(db, serverId, foundIds),
-            readMessageDriveCitations(db, serverId, foundIds),
-        ]);
+    const [
+        attachments,
+        claims,
+        causes,
+        bodies,
+        channelPosts,
+        images,
+        reactions,
+        replies,
+        taskLinks,
+        citations,
+    ] = await Promise.all([
+        readMessageAttachments(db, serverId, foundIds),
+        listMessageClaimMap(db, serverId, foundIds),
+        readMessageCauses(db, serverId, foundIds),
+        readMessageBodies(db, serverId, foundIds),
+        readMessageChannelPosts(db, serverId, foundIds),
+        readLinkedImageGenerations(db, serverId, foundIds),
+        readChatMessageReactions(db, serverId, foundIds),
+        readInlineReplyContexts(db, serverId, rows),
+        readMessageTaskLinks(db, serverId, foundIds),
+        readMessageDriveCitations(db, serverId, foundIds),
+    ]);
     return new Map(
         rows.map((row) => [
             row.id,
@@ -74,6 +86,7 @@ export async function readMessagesById(db: HausDatabase, serverId: string, messa
                     authorProfile: readStoredAuthorProfile(row),
                     body: bodies.get(row.id),
                     cause: causes.get(row.id),
+                    channelPosts: channelPosts.get(row.id),
                     driveCitations: citations.get(row.id),
                     imageGenerations: images.get(row.id),
                     reactions: reactions.get(row.id),

@@ -114,6 +114,7 @@ export interface StoredChatMessageRelations {
     authorProfile?: StoredChatMessageAuthorProfile;
     body?: MessageBody;
     cause?: MessageCause;
+    channelPosts?: ChatMessage['channelPosts'];
     driveCitations?: ChatMessage['driveCitations'];
     imageGenerations?: ChatMessage['imageGenerations'];
     reactions?: ChatMessage['reactions'];
@@ -130,6 +131,7 @@ export function toChatMessage(
         authorProfile,
         body,
         cause,
+        channelPosts = [],
         driveCitations = [],
         imageGenerations = [],
         reactions = [],
@@ -141,6 +143,7 @@ export function toChatMessage(
         author: readAuthor(message, authorProfile),
         body: readBody(message, body),
         ...(cause ? { cause } : {}),
+        channelPosts,
         chatId: message.chatId,
         content: message.content,
         createdAt: message.createdAt.toISOString(),

@@ -1,23 +1,40 @@
 import { and, eq, isNotNull } from 'drizzle-orm';
+import { findAgentMessage } from '../agent-api/message-read.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentInboxTable } from '../postgres/schema.ts';
-import { findTaskByChatId } from '../tasks/task-chat.ts';
+import { agentInboxTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 import {
     type AttributedMessageCause,
+    askedMessageCause,
     MessageCauseError,
     resolveMessageCause,
 } from './message-cause.ts';
 
+interface RunPost {
+    agentId: string;
+    chatId: string;
+    runId: string;
+    serverId: string;
+}
+
 export async function resolveAgentMessageCause(
     db: HausDatabase,
-    input: { agentId: string; cause?: string; chatId: string; runId: string; serverId: string }
+    input: RunPost & { cause?: string; from?: string }
 ) {
+    if (input.cause && input.from) {
+        throw new MessageCauseError('Use --cause or --from, not both.');
+    }
+    if (input.from) {
+        return {
+            attribution: 'explicit',
+            source: askedMessageCause(await findAgentMessage(db, input, input.from)),
+        } satisfies AttributedMessageCause | undefined;
+    }
     if (!input.cause) {
         return await inferMessageCause(db, input);
     }
     return {
         attribution: 'explicit',
-        fire: await resolveMessageCause(db, {
+        source: await resolveMessageCause(db, {
             agentId: input.agentId,
             cause: input.cause,
             serverId: input.serverId,
@@ -25,10 +42,7 @@ export async function resolveAgentMessageCause(
     } satisfies AttributedMessageCause | undefined;
 }
 
-export async function inferMessageCause(
-    db: HausDatabase,
-    input: { agentId: string; chatId: string; runId: string; serverId: string }
-) {
+export async function inferMessageCause(db: HausDatabase, input: RunPost) {
     const served = await db
         .select({ dedupeKey: agentInboxTable.dedupeKey, chatId: agentInboxTable.chatId })
         .from(agentInboxTable)
@@ -42,26 +56,57 @@ export async function inferMessageCause(
         )
         .limit(2);
     const [item] = served;
-    if (
-        !item ||
-        item.dedupeKey.startsWith('trf_insight_') ||
-        served.length !== 1 ||
-        !isFireIdentity(item.dedupeKey)
-    ) {
+    if (!item || served.length !== 1) {
         return undefined;
     }
-    if (!(item.chatId && (await answeredChatIds(db, input)).includes(item.chatId))) {
+    if (item.dedupeKey.startsWith('msg_')) {
+        return await inferAskedMessage(db, input, item.dedupeKey);
+    }
+    return item.chatId === input.chatId && isFireIdentity(item.dedupeKey)
+        ? await inferFire(db, input, item.dedupeKey)
+        : undefined;
+}
+
+async function inferAskedMessage(db: HausDatabase, input: RunPost, messageId: string) {
+    const [channel] = await db
+        .select({ id: chatsTable.id })
+        .from(chatsTable)
+        .where(
+            and(
+                eq(chatsTable.serverId, input.serverId),
+                eq(chatsTable.id, input.chatId),
+                eq(chatsTable.kind, 'channel')
+            )
+        )
+        .limit(1);
+    if (!channel) {
         return undefined;
     }
+    const [asked] = await db
+        .select({ chatId: chatMessagesTable.chatId, id: chatMessagesTable.id })
+        .from(chatMessagesTable)
+        .where(
+            and(eq(chatMessagesTable.serverId, input.serverId), eq(chatMessagesTable.id, messageId))
+        )
+        .limit(1);
+    return asked
+        ? ({
+              attribution: 'inferred',
+              source: askedMessageCause(asked),
+          } satisfies AttributedMessageCause)
+        : undefined;
+}
+
+async function inferFire(db: HausDatabase, input: RunPost, fireId: string) {
     try {
         return {
             attribution: 'inferred',
-            fire: await resolveMessageCause(db, {
+            source: await resolveMessageCause(db, {
                 agentId: input.agentId,
-                cause: item.dedupeKey,
+                cause: fireId,
                 serverId: input.serverId,
             }),
-        } satisfies AttributedMessageCause | undefined;
+        } satisfies AttributedMessageCause;
     } catch (cause) {
         if (cause instanceof MessageCauseError) {
             return undefined;
@@ -71,10 +116,8 @@ export async function inferMessageCause(
 }
 
 function isFireIdentity(dedupeKey: string) {
-    return dedupeKey.startsWith('trf_') || dedupeKey.startsWith('rmf_');
-}
-
-async function answeredChatIds(db: HausDatabase, input: { chatId: string; serverId: string }) {
-    const task = await findTaskByChatId(db, input);
-    return task ? [input.chatId, task.projectId] : [input.chatId];
+    return (
+        (dedupeKey.startsWith('trf_') && !dedupeKey.startsWith('trf_insight_')) ||
+        dedupeKey.startsWith('rmf_')
+    );
 }

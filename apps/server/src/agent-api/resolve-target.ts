@@ -24,7 +24,7 @@ export async function resolveAgentTarget(db: HausDatabase, runner: ResolvedRunne
                 and(
                     eq(chatsTable.serverId, runner.serverId),
                     eq(chatsTable.kind, 'channel'),
-                    eq(chatsTable.name, channelName),
+                    sql`lower(${chatsTable.name}) = lower(${channelName})`,
                     isNull(chatsTable.deletedAt)
                 )
             )

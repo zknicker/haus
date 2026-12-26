@@ -5,6 +5,7 @@ import { messageCreatedTopic } from '../realtime/topics.ts';
 export async function prepareMessageCreatedEvent(
     db: Pick<HausDatabase, 'execute'>,
     message: {
+        asked?: { chatId: string; messageId: string } | null;
         authorUserId: string | null;
         chatId: string;
         id: string;
@@ -21,6 +22,7 @@ export async function prepareMessageCreatedEvent(
         serverId: message.serverId,
     });
     return messageCreatedTopic.prepare({
+        ...(message.asked ? { asked: message.asked } : {}),
         authorUserId: message.authorUserId,
         chatId: message.chatId,
         conversationKind: conversation.kind,
@@ -41,13 +43,12 @@ async function readConversation(
     input: { chatId: string; serverId: string }
 ) {
     const rows = (await db.execute(sql`
-        select coalesce(project.kind, chat.kind) as kind, task.id as task_id,
+        select case chat.kind when 'task' then 'channel' else chat.kind end as kind,
+            task.id as task_id,
             origin.author_user_id as origin_author_user_id
         from chats chat
         left join tasks task
             on task.server_id = chat.server_id and task.chat_id = chat.id
-        left join chats project
-            on project.server_id = task.server_id and project.id = task.project_id
         left join chat_messages origin
             on origin.server_id = task.server_id
             and origin.chat_id = task.origin_chat_id

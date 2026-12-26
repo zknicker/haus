@@ -16,6 +16,15 @@ const messageChat = and(
 );
 
 export async function resolveAgentMessage(db: HausDatabase, runner: ResolvedRunner, id: string) {
+    const row = await findAgentMessage(db, runner, id);
+    return (await toAgentMessages(db, runner.serverId, [row]))[0];
+}
+
+export async function findAgentMessage(
+    db: HausDatabase,
+    runner: Pick<ResolvedRunner, 'agentId' | 'serverId'>,
+    id: string
+) {
     const rows = await db
         .select(messageSelection)
         .from(chatMessagesTable)
@@ -29,12 +38,13 @@ export async function resolveAgentMessage(db: HausDatabase, runner: ResolvedRunn
             )
         )
         .limit(2);
-    if (rows.length !== 1) {
+    const [row] = rows;
+    if (!row || rows.length > 1) {
         throw new AgentTargetError(
-            rows.length === 0 ? 'That message does not exist.' : 'That message id is ambiguous.'
+            row ? 'That message id is ambiguous.' : 'That message does not exist.'
         );
     }
-    return (await toAgentMessages(db, runner.serverId, rows))[0];
+    return row;
 }
 
 export async function searchAgentMessages(

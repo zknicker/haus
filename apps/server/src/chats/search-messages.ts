@@ -1,5 +1,5 @@
 import type { ChatSearchResult } from '@haus/api';
-import { and, eq, gte, inArray, isNull, or, sql } from 'drizzle-orm';
+import { and, eq, gte, isNull, sql } from 'drizzle-orm';
 import { readMessageAttachments } from '../attachments/message-attachments.ts';
 import { readMessageCauses } from '../automations/message-cause-read.ts';
 import { readMessageDriveCitations } from '../drive/citations.ts';
@@ -10,7 +10,6 @@ import {
     chatMessagesTable,
     chatsTable,
     serverMembershipsTable,
-    tasksTable,
     usersTable,
 } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
@@ -25,6 +24,7 @@ import type { HausUser } from '../users/haus-user.ts';
 import { requireChatAccess } from './chat-access.ts';
 import { visibleChats } from './chat-visibility.ts';
 import { readMessageBodies } from './message-bodies.ts';
+import { readMessageChannelPosts } from './message-channel-posts.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
@@ -113,23 +113,7 @@ export async function searchChatMessages(
             and(
                 eq(chatMessagesTable.serverId, input.serverId),
                 isNull(chatsTable.deletedAt),
-                input.chatId
-                    ? or(
-                          eq(chatMessagesTable.chatId, input.chatId),
-                          inArray(
-                              chatMessagesTable.chatId,
-                              db
-                                  .select({ chatId: tasksTable.chatId })
-                                  .from(tasksTable)
-                                  .where(
-                                      and(
-                                          eq(tasksTable.serverId, input.serverId),
-                                          eq(tasksTable.projectId, input.chatId)
-                                      )
-                                  )
-                          )
-                      )
-                    : undefined,
+                input.chatId ? eq(chatMessagesTable.chatId, input.chatId) : undefined,
                 input.authorAgentId
                     ? eq(chatMessagesTable.authorAgentId, input.authorAgentId)
                     : undefined,
@@ -146,17 +130,27 @@ export async function searchChatMessages(
         .limit(input.limit);
 
     const messageIds = rows.map((message) => message.id);
-    const [attachments, causes, bodies, images, reactions, replies, taskLinks, citations] =
-        await Promise.all([
-            readMessageAttachments(db, input.serverId, messageIds),
-            readMessageCauses(db, input.serverId, messageIds),
-            readMessageBodies(db, input.serverId, messageIds),
-            readLinkedImageGenerations(db, input.serverId, messageIds),
-            readChatMessageReactions(db, input.serverId, messageIds),
-            readInlineReplyContexts(db, input.serverId, rows),
-            readMessageTaskLinks(db, input.serverId, messageIds),
-            readMessageDriveCitations(db, input.serverId, messageIds),
-        ]);
+    const [
+        attachments,
+        causes,
+        bodies,
+        channelPosts,
+        images,
+        reactions,
+        replies,
+        taskLinks,
+        citations,
+    ] = await Promise.all([
+        readMessageAttachments(db, input.serverId, messageIds),
+        readMessageCauses(db, input.serverId, messageIds),
+        readMessageBodies(db, input.serverId, messageIds),
+        readMessageChannelPosts(db, input.serverId, messageIds),
+        readLinkedImageGenerations(db, input.serverId, messageIds),
+        readChatMessageReactions(db, input.serverId, messageIds),
+        readInlineReplyContexts(db, input.serverId, rows),
+        readMessageTaskLinks(db, input.serverId, messageIds),
+        readMessageDriveCitations(db, input.serverId, messageIds),
+    ]);
 
     return rows.map((message) => ({
         ...toChatMessage(message, {
@@ -164,6 +158,7 @@ export async function searchChatMessages(
             authorProfile: readStoredAuthorProfile(message),
             body: bodies.get(message.id),
             cause: causes.get(message.id),
+            channelPosts: channelPosts.get(message.id),
             driveCitations: citations.get(message.id),
             imageGenerations: images.get(message.id),
             reactions: reactions.get(message.id),

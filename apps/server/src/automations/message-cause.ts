@@ -19,7 +19,13 @@ interface MessageCauseSnapshot {
     title: string;
 }
 
-export type ResolvedMessageCause = MessageCauseSnapshot &
+export interface AskedMessageCause {
+    askedChatId: string;
+    askedMessageId: string;
+    kind: 'message';
+}
+
+type ResolvedFireCause = MessageCauseSnapshot &
     (
         | { fireId: string; kind: 'reminder_fire'; reminderId: string }
         | {
@@ -31,7 +37,7 @@ export type ResolvedMessageCause = MessageCauseSnapshot &
 
 export interface AttributedMessageCause {
     attribution: MessageCauseAttribution;
-    fire: ResolvedMessageCause;
+    source: AskedMessageCause | ResolvedFireCause;
 }
 
 export class MessageCauseError extends Error {
@@ -39,6 +45,14 @@ export class MessageCauseError extends Error {
         super(message);
         this.name = 'MessageCauseError';
     }
+}
+
+export function askedMessageCause(message: { chatId: string; id: string }) {
+    return {
+        askedChatId: message.chatId,
+        askedMessageId: message.id,
+        kind: 'message',
+    } satisfies AskedMessageCause;
 }
 
 export async function resolveMessageCause(
@@ -88,7 +102,7 @@ export async function resolveMessageCause(
             summary: triggerKindSummary(row.kind),
             title: row.title,
             triggerId: row.triggerId,
-        } satisfies ResolvedMessageCause;
+        } satisfies ResolvedFireCause;
     }
     if (input.cause.startsWith('rmf_')) {
         const [row] = await db
@@ -134,7 +148,7 @@ export async function resolveMessageCause(
             reminderId: row.reminderId,
             summary: reminderCadenceSummary(row.repeat),
             title: row.title,
-        } satisfies ResolvedMessageCause;
+        } satisfies ResolvedFireCause;
     }
     throw new MessageCauseError(
         `${input.cause} is not a Trigger or Reminder fire id; use the fire id from the wake envelope.`
@@ -145,38 +159,24 @@ export async function insertMessageCause(
     db: HausDatabase,
     input: {
         attribution: MessageCauseAttribution;
-        cause: ResolvedMessageCause;
+        cause: AttributedMessageCause['source'];
         messageId: string;
         serverId: string;
     }
 ) {
-    const snapshot = {
-        anchorChatId: input.cause.anchorChatId,
-        attribution: input.attribution,
-        description: input.cause.description,
-        firedAt: input.cause.firedAt,
-        messageId: input.messageId,
-        ownerAgentId: input.cause.ownerAgentId,
-        serverId: input.serverId,
-        summary: input.cause.summary,
-        title: input.cause.title,
-    };
+    const { attribution, cause, messageId, serverId } = input;
     await db
         .insert(messageCausesTable)
-        .values(
-            input.cause.kind === 'trigger_fire'
-                ? {
-                      ...snapshot,
-                      kind: 'trigger_fire' as const,
-                      triggerFireId: input.cause.fireId,
-                      triggerId: input.cause.triggerId,
-                  }
-                : {
-                      ...snapshot,
-                      kind: 'reminder_fire' as const,
-                      reminderFireId: input.cause.fireId,
-                      reminderId: input.cause.reminderId,
-                  }
-        )
+        .values({ ...causeColumns(cause), attribution, messageId, serverId })
         .onConflictDoNothing();
+}
+
+function causeColumns(cause: AttributedMessageCause['source']) {
+    if (cause.kind === 'message') {
+        return cause;
+    }
+    const { fireId, ...snapshot } = cause;
+    return snapshot.kind === 'trigger_fire'
+        ? { ...snapshot, triggerFireId: fireId }
+        : { ...snapshot, reminderFireId: fireId };
 }

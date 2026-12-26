@@ -1,11 +1,9 @@
 import { agentSendInputSchema } from '@haus/api';
 import type { FastifyInstance } from 'fastify';
-import { publishCommittedAgentActivity } from '../agent-delivery/activity-events.ts';
 import {
     announceRunEngagements,
     endChatEngagement,
 } from '../agent-delivery/chat-engagement-events.ts';
-import { publishAgentLifecycle } from '../agent-delivery/lifecycle.ts';
 import { isActiveRun } from '../agent-delivery/run-end.ts';
 import { AttachmentAssociationError } from '../attachments/message-attachments.ts';
 import { resolveAgentMessageCause } from '../automations/infer-message-cause.ts';
@@ -25,6 +23,7 @@ import type { ServerPostCommitWork } from '../server-post-commit-work.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { archiveAnsweredCrew } from '../tasks/archive-answered-crew.ts';
 import { announceTaskSessions, type TaskSessionWire } from '../tasks/task-session.ts';
+import { announceAgentSend } from './announce-agent-send.ts';
 import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
 import { resolveAgentSendTarget } from './resolve-send-target.ts';
 import { AgentTargetError } from './resolve-target.ts';
@@ -76,6 +75,7 @@ export function registerAgentMessageSendRoute(
                     ...runner,
                     cause: input.cause,
                     chatId,
+                    from: input.from,
                 });
                 const prepared = await prepareAgentSend(tx, runner, chatId, input);
                 if (prepared.kind === 'held') {
@@ -129,29 +129,11 @@ export function registerAgentMessageSendRoute(
             if (input.done) {
                 endChatEngagement(runner, chatId);
             }
-            for (const activity of result.activities) {
-                publishCommittedAgentActivity(activity);
-            }
-            publishAgentLifecycle({
-                agentId: runner.agentId,
+            await announceAgentSend(options, runner, {
                 chatId,
-                compositionId: input.compositionId ?? runner.runId,
-                phase: 'sending',
-                runId: runner.runId,
-                serverId: runner.serverId,
-                text: result.message.content,
+                compositionId: input.compositionId,
+                result,
             });
-            publishAgentLifecycle({
-                agentId: runner.agentId,
-                chatId,
-                phase: 'working',
-                runId: runner.runId,
-                serverId: runner.serverId,
-            });
-            for (const event of result.events) {
-                publishRealtime(event);
-            }
-            await options.postCommitWork.wakeAgents(options.agentDelivery, result.wakes);
             const failedImageGenerations = await readFailedImageGenerations(
                 options.db,
                 runner.serverId,
