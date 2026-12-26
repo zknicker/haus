@@ -21,12 +21,24 @@ export async function createTestChannel(
 
 export async function joinTestChannel(
     sql: SQL,
-    input: { agentIds: readonly string[]; chatId: string; serverId: string }
+    input: {
+        agentIds?: readonly string[];
+        chatId: string;
+        serverId: string;
+        userIds?: readonly string[];
+    }
 ) {
-    for (const agentId of input.agentIds) {
+    for (const agentId of input.agentIds ?? []) {
         await sql`
             insert into channel_members (server_id, chat_id, agent_id)
             values (${input.serverId}, ${input.chatId}, ${agentId})
+            on conflict do nothing
+        `;
+    }
+    for (const userId of input.userIds ?? []) {
+        await sql`
+            insert into channel_members (server_id, chat_id, user_id)
+            values (${input.serverId}, ${input.chatId}, ${userId})
             on conflict do nothing
         `;
     }

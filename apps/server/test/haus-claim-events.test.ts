@@ -2,9 +2,11 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { claimChangedTopic } from '../src/realtime/topics.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureTopic } from './realtime-capture.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -20,12 +22,12 @@ afterAll(async () => {
 });
 
 test('App status and assignment changes of a top-level claim name its Channel', async () => {
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Claim Events',
         slug: 'claim-events',
     });
     const chatId = server.channels[0].id;
-    const agentId = await addChannelAgent(server.id);
+    const agentId = await addChannelAgent(server.id, chatId);
     const created = await owner.trpc.claim.create.mutate({
         chatId,
         content: 'Name the right Chat',
@@ -75,7 +77,7 @@ test('App status and assignment changes of a top-level claim name its Channel', 
     delivered.stop();
 });
 
-async function addChannelAgent(serverId: string) {
+async function addChannelAgent(serverId: string, chatId: string) {
     const computerId = `cmp_${randomBytes(12).toString('base64url')}`;
     const agentId = `agt_${randomBytes(12).toString('base64url')}`;
     const [{ id: attachedByUserId }] = (await harness.sql`
@@ -92,5 +94,6 @@ async function addChannelAgent(serverId: string) {
         values (${agentId}, ${serverId}, ${computerId}, 'ada', 'Ada',
             'fake-model', 'fake', 'UTC', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId, serverId });
     return agentId;
 }

@@ -1,14 +1,15 @@
 import { expect, test } from 'bun:test';
 import { addClaimAgent, suiteState } from './haus-claims.fixture.ts';
+import { createTestServer } from './server.fixture.ts';
 
 export function registerRejectsAssigningRetiredAgentCases() {
     test('rejects assigning a retired Agent', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Agent Retired',
             slug: 'claim-agent-retired',
         });
         const chatId = server.channels[0].id;
-        const agent = await addClaimAgent(server.id);
+        const agent = await addClaimAgent(server.id, chatId);
         await suiteState.harness.sql`
         update agents set retired_at = now()
         where server_id = ${server.id} and id = ${agent.agentId}

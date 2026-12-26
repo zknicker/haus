@@ -7,8 +7,10 @@ import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { testSqlAgentHome } from './agent-home.ts';
 import { FakeTransport } from './background-claim.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -167,7 +169,7 @@ function assign(runner: ResolvedRunner, number: number, assignee: string) {
 }
 
 async function createServer(slug: string) {
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: slug,
         slug: `perm-${slug}`,
     });
@@ -192,6 +194,11 @@ async function seedAgent(server: { chatId: string; id: string; target: string },
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${server.id}, ${handle}, ${handle}, 'UTC', ${await testSqlAgentHome(harness.sql, server.id)})
     `;
+    await joinTestChannel(harness.sql, {
+        agentIds: [agentId],
+        chatId: server.chatId,
+        serverId: server.id,
+    });
     return {
         agentId,
         capabilities: [],
