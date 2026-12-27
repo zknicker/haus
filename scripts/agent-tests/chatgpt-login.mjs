@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { insertStackLogin } from './stack-login.mjs';
+import { insertStackLogin, stackSecretsKey } from './stack-login.mjs';
 
 export const codexAuthPath = path.join(homedir(), '.codex', 'auth.json');
 
 export async function seedChatgptLogin(harness, { label, env = process.env } = {}) {
+    const secretsKey = stackSecretsKey(env, 'chatgpt');
     const credential = codexCredential(readCodexAuth());
     // WARNING: ChatGPT refresh tokens rotate. A refresh here signs the Codex CLI out.
     if (credential.expires - Date.now() < minimumValidityMs) {
@@ -15,9 +16,9 @@ export async function seedChatgptLogin(harness, { label, env = process.env } = {
     }
     return await insertStackLogin(harness, {
         credential: { credential, kind: 'oauth' },
-        env,
         label,
         provider: 'chatgpt',
+        secretsKey,
     });
 }
 

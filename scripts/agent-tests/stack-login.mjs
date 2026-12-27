@@ -4,19 +4,24 @@ import { connectHausDatabase } from '../../apps/server/src/postgres/connection.t
 import { parseSecretsKey } from '../../apps/server/src/secrets/sealed-secret.ts';
 import { createDevStackStatePaths } from '../dev-stack-shared.mjs';
 
-export async function insertStackLogin(harness, { credential, env, label, provider }) {
+export function stackSecretsKey(env, provider) {
     if (!env.HAUS_SECRETS_KEY) {
         throw new Error(
             `A ${provider} login on a dev stack needs HAUS_SECRETS_KEY: run through varlock.`
         );
     }
+    return parseSecretsKey(env.HAUS_SECRETS_KEY);
+}
+
+export async function insertStackLogin(harness, { credential, label, provider, secretsKey }) {
     const database = await connectHausDatabase(stackDatabaseUrl());
     try {
-        const connectionId = await insertSignedInConnection(
-            database.db,
-            parseSecretsKey(env.HAUS_SECRETS_KEY),
-            { credential, label, provider, serverId: harness.serverId }
-        );
+        const connectionId = await insertSignedInConnection(database.db, secretsKey, {
+            credential,
+            label,
+            provider,
+            serverId: harness.serverId,
+        });
         await harness.trpc('modelConnections.setWebSearch', {
             connectionId,
             enabled: true,

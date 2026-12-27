@@ -6,7 +6,7 @@ import {
     resolveServerUrl,
     selectServer,
 } from '../eval-connection.mjs';
-import { insertStackLogin } from './stack-login.mjs';
+import { insertStackLogin, stackSecretsKey } from './stack-login.mjs';
 
 export const thisMacLabel = 'This Mac';
 
@@ -21,9 +21,9 @@ export async function ensureThisMacLogin(harness, env = process.env) {
         own?.id ??
         (await insertStackLogin(harness, {
             credential: { kind: 'antigravity-login', loginId: 'this-mac' },
-            env,
             label: thisMacLabel,
             provider: 'gemini',
+            secretsKey: stackSecretsKey(env, 'gemini'),
         }))
     );
 }
