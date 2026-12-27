@@ -2,6 +2,7 @@ import type { LiveInput, LiveEvent, LiveSize } from '@haus/api';
 export interface ScreenSource {
     input(event: LiveInput): void;
     resize?(size: LiveSize): void;
+    restore?(): void;
     valid(): boolean;
 }
 export interface ScreenHost {

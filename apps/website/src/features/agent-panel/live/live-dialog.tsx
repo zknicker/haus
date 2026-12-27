@@ -1,6 +1,7 @@
 import { Button, Tooltip } from '@heroui/react';
 import { ArrowExpandIcon, ArrowShrinkIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
+import { UNSAFE_PortalProvider } from 'react-aria';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { TooltipGroupContent } from '../../../components/ui/tooltip-group.tsx';
 import { cn } from '../../../lib/utils.ts';
@@ -45,7 +46,9 @@ export function LiveDialog({
                 onCancel();
             }}
         >
-            {children}
+            <UNSAFE_PortalProvider getContainer={large ? () => overlay.current : null}>
+                {children}
+            </UNSAFE_PortalProvider>
         </dialog>
     );
 }

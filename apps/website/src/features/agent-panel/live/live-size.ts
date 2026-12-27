@@ -13,15 +13,20 @@ export function liveSizeOf(element: Pick<HTMLElement, 'clientHeight' | 'clientWi
 
 export function useLiveResize(
     canvas: React.RefObject<HTMLCanvasElement | null>,
-    send: (action: LiveAction) => void
+    send: (action: LiveAction) => void,
+    mode: 'dev-server' | 'control' | null = 'dev-server'
 ) {
     React.useEffect(() => {
         const element = canvas.current;
-        if (!element) {
+        if (!element || !mode) {
             return;
         }
         let timer: ReturnType<typeof setTimeout> | undefined;
-        let sent = JSON.stringify(liveSizeOf(element));
+        const initial = liveSizeOf(element);
+        if (mode === 'control') {
+            send({ kind: 'resize', ...initial });
+        }
+        let sent = JSON.stringify(initial);
         const observer = new ResizeObserver(() => {
             clearTimeout(timer);
             timer = setTimeout(() => {
@@ -38,7 +43,7 @@ export function useLiveResize(
             clearTimeout(timer);
             observer.disconnect();
         };
-    }, [canvas, send]);
+    }, [canvas, send, mode]);
 }
 
 function within(pixels: number) {
