@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { computerGitCredentialPath, computerGitIdentityPath } from '@haus/api';
 import { hashComputerSecret } from '../src/computers/service.ts';
+import { githubAccessLookup } from '../src/github/github-bot.ts';
+import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { fakeBotUserId } from './github-fake.ts';
 import { type GithubFixture, startGithubFixture } from './github.fixture.ts';
 
@@ -8,9 +10,11 @@ const secret = 'computer-git-secret';
 const installationId = 5150;
 let fixture: GithubFixture;
 let computerId: string;
+let connection: Awaited<ReturnType<typeof connectHausDatabase>>;
 
 beforeAll(async () => {
     fixture = await startGithubFixture('git_credential');
+    connection = await connectHausDatabase(fixture.harness.databaseUrl);
     const [home] = (await fixture.harness.sql`
         select computer_id from agents where id = ${fixture.agentId}
     `) as { computer_id: string }[];
@@ -49,6 +53,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+    await connection?.close();
     await fixture?.close();
 });
 
@@ -67,6 +72,15 @@ test('an open Agent command gets a token scoped to one repo with contents write'
         installationId,
         token: 'ghs_fake1',
     });
+});
+
+test('GitHub tools and git agree on which repos Agents may change', async () => {
+    const lookup = githubAccessLookup(connection.db);
+    const target = (owner: string, repo: string) => lookup(fixture.connectionId, { owner, repo });
+
+    expect(await target('Acme', 'Widgets')).toEqual({ installationId, listed: true });
+    expect(await target('acme', 'unlisted')).toEqual({ installationId, listed: false });
+    expect(await target('stranger', 'tools')).toBeNull();
 });
 
 test('git needs no Project grant of the GitHub connection, and a listed repo needs no folder on this Computer', async () => {

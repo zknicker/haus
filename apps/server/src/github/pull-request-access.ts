@@ -33,7 +33,9 @@ async function openAccess(
     db: HausDatabase,
     app: GithubApp,
     key: PullRequestKeyInput,
-    permissionsOf: (granted: GithubInstallationPermissions) => InstallationTokenScope['permissions']
+    permissionsOf: (
+        granted: GithubInstallationPermissions
+    ) => NonNullable<InstallationTokenScope['permissions']>
 ) {
     const [owner = '', name = ''] = key.repository.split('/');
     const installation = await liveInstallation(db, key.serverId, owner);
