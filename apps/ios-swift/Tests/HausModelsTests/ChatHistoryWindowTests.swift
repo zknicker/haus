@@ -213,6 +213,7 @@ final class ChatHistoryWindowTests: XCTestCase {
         let json = """
         {
           "attachments": [],
+          "channelPosts": [],
           "author": {"agentId":"agent_cove","kind":"agent"},
           "chatId":"chat_cove",
           "content":"\(content)",

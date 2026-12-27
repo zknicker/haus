@@ -6,8 +6,8 @@ import XCTest
 final class InboxReadModelsTests: XCTestCase {
     func testDecodesTheChatListsQuotedLastMessage() throws {
         let json = """
-        {"archivedAt":null,"archivedByUserId":null,"color":null,
-         "createdAt":"2026-09-01T00:00:00Z","icon":null,"id":"chat_1","isAll":false,
+        {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,
+         "createdAt":"2026-09-01T00:00:00Z","id":"chat_1",
          "kind":"channel","lastActivityAt":"2026-09-11T09:00:00.000Z",
          "lastMessage":{"authorDisplayName":"Marlow","content":"**Ship** the iPhone build",
            "createdAt":"2026-09-11T09:00:00.000Z"},
@@ -27,8 +27,8 @@ final class InboxReadModelsTests: XCTestCase {
 
     func testAChatWithNoLastMessageDecodesWithoutOne() throws {
         let json = """
-        {"archivedAt":null,"archivedByUserId":null,"color":null,
-         "createdAt":"2026-09-01T00:00:00Z","icon":null,"id":"chat_1","isAll":false,
+        {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,
+         "createdAt":"2026-09-01T00:00:00Z","id":"chat_1",
          "kind":"channel","lastActivityAt":null,"lastMessage":null,"lastMessageSequence":0,
          "name":"product","participantAgentIds":[],"participantUserIds":["user_1"],
          "peerAgentDisplayName":null,"peerAgentId":null,"peerAgentRetired":false,

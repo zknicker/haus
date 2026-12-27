@@ -96,7 +96,7 @@ final class TaskPlaceModelsTests: XCTestCase {
         {"activeRunId":null,"activity":"idle","agentId":null,"archivedAt":"2026-10-31T16:00:00Z","captainId":null,"chatId":null,
          "computerId":null,"createdAt":"2026-10-30T16:00:00Z","createdBy":{"agentId":"agent_zero","kind":"agent"},
          "description":"","descriptionContent":"","descriptionTaskLinks":[],"followed":false,"id":"task_1",
-         "mentions":[],"model":null,"origin":null,"projectId":"chat_security","pullRequests":[],
+         "mentions":[],"model":null,"origin":null,"projectId":"project_security","pullRequests":[],
          "reminders":[],"serverId":"server_1","shortId":"a1b2c3d4","title":"Old","titleCustom":false,
          "unreadCount":0,"updatedAt":"2026-10-30T16:00:00Z","version":1}
         """)
@@ -113,7 +113,7 @@ final class TaskPlaceModelsTests: XCTestCase {
         let list = try decode(ChatUnreadPreviewList.self, """
         {"previews":[
           {"chatId":"chat_task_12","earlierUnreadCount":2,"messages":[\(Self.messageJSON("m1", chatID: "chat_task_12"))],
-           "task":{"archivedAt":null,"projectId":"chat_security","shortId":"k3mq7xta","taskId":"task_12","title":"Rate-limit"}},
+           "task":{"archivedAt":null,"projectId":"project_security","shortId":"k3mq7xta","taskId":"task_12","title":"Rate-limit"}},
           {"chatId":"chat_product","earlierUnreadCount":0,"messages":[\(Self.messageJSON("m2", chatID: "chat_product"))],"task":null},
           {"chatId":42}
         ]}
@@ -122,7 +122,7 @@ final class TaskPlaceModelsTests: XCTestCase {
         let task = try XCTUnwrap(list.taskPreviews.first)
         XCTAssertEqual(list.taskPreviews.count, 1)
         XCTAssertEqual(task.task, ChatUnreadPreviewTask(
-            projectID: "chat_security", shortID: "k3mq7xta", taskID: "task_12", title: "Rate-limit"
+            projectID: "project_security", shortID: "k3mq7xta", taskID: "task_12", title: "Rate-limit"
         ))
         XCTAssertEqual(task.unreadCount, 3)
     }
@@ -232,7 +232,7 @@ final class TaskPlaceModelsTests: XCTestCase {
      "chatId":"chat_task_12","computerId":"cmp_1","createdAt":"2026-10-30T16:00:00Z",
      "createdBy":{"agentId":"agent_forge","kind":"agent"},"description":"","descriptionContent":"",
      "descriptionTaskLinks":[],"followed":true,"id":"task_12","mentions":[],"model":"gpt-5.5",
-     "origin":{"chatId":"chat_security","messageId":"msg_origin"},"projectId":"chat_security",
+     "origin":{"chatId":"chat_security","messageId":"msg_origin"},"projectId":"project_security",
      "serverId":"server_1","shortId":"k3mq7xta","title":"Rate-limit","titleCustom":false,"unreadCount":3,
      "updatedAt":"2026-11-03T16:00:00Z","version":3,
      "pullRequests":[{"additions":10,"changedFiles":2,"checks":"passing","deletions":1,"headSha":"abc",
@@ -245,7 +245,7 @@ final class TaskPlaceModelsTests: XCTestCase {
 
     static func messageJSON(_ id: String, chatID: String) -> String {
         """
-        {"attachments":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"\(chatID)",
+        {"attachments":[],"channelPosts":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"\(chatID)",
          "content":"hi","createdAt":"2026-11-17T10:00:00Z","id":"\(id)","nonce":"n_\(id)",
          "runId":null,"sequence":7,"serverId":"server_1"}
         """
@@ -258,8 +258,8 @@ final class TaskPlaceModelsTests: XCTestCase {
     private func chatJSON(kind: String, peerAgentID: String? = nil, retired: Bool = false, extra: String = "") -> String {
         let peer = peerAgentID.map { #""\#($0)""# } ?? "null"
         return """
-        {"archivedAt":null,"archivedByUserId":null,"color":null,"createdAt":"2026-01-01T00:00:00Z","icon":null,
-         "id":"chat_\(kind)","isAll":false,"kind":"\(kind)","lastActivityAt":null,"lastMessage":null,
+        {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,"createdAt":"2026-01-01T00:00:00Z",
+         "id":"chat_\(kind)","kind":"\(kind)","lastActivityAt":null,"lastMessage":null,
          "lastMessageSequence":0,"name":"launches","participantAgentIds":[],"participantUserIds":[],
          "peerAgentDisplayName":null,"peerAgentId":\(peer),"peerAgentRetired":\(retired),"peerUserId":null,
          "serverId":"server_1","unreadCount":0\(extra)}

@@ -67,7 +67,7 @@ struct DecisionModelsTests {
     func openDecisionList() throws {
         let json = """
         [{"decision":{\(base),"status":"open"},
-          "message":{"attachments":[],"author":{"kind":"agent","agentId":"agt_blippy"},
+          "message":{"attachments":[],"channelPosts":[],"author":{"kind":"agent","agentId":"agt_blippy"},
            "body":{"kind":"decision","decision":{\(base),"status":"open"}},
            "chatId":"cht_shop","content":"@zach Join Etsy Cyber Specials?","createdAt":"2026-12-01T12:00:00Z",
            "id":"msg_decision","nonce":"n-1","sequence":7,"serverId":"srv_1"},

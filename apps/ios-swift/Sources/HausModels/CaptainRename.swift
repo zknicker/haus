@@ -41,6 +41,6 @@ public struct CaptainRename: Sendable {
         let warning = handleChange == nil
             ? "Changing back sends another announcement."
             : "@\(previousHandle) will stop working and may be claimed by someone else. Drive moves to agents/\(handle)/."
-        return "\(previousName) @\(previousHandle) → \(name) @\(handle)\n\n\(name) will announce the change in #all. \(warning)"
+        return "\(previousName) @\(previousHandle) → \(name) @\(handle)\n\n\(name) will announce the change in its Captain chat. \(warning)"
     }
 }

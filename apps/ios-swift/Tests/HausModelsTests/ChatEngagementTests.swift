@@ -141,6 +141,7 @@ final class ChatEngagementTests: XCTestCase {
             author: .agent(agentID: agent, profile: nil),
             body: .text,
             cause: nil,
+            channelPosts: [],
             chatID: "chat_1",
             content: "Done.",
             createdAt: date(seconds),

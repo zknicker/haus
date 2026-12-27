@@ -11,7 +11,7 @@ final class MentionOptionModelsTests: XCTestCase {
           "insertText": "#product",
           "kind": "chat",
           "label": "product",
-          "metadata": { "chatColor": "violet", "chatIcon": "RocketIcon" },
+          "metadata": {},
           "projection": "chat-reference",
           "sourceLabel": "Channels"
         }
@@ -22,24 +22,20 @@ final class MentionOptionModelsTests: XCTestCase {
         XCTAssertEqual(option.kind, .chat)
         XCTAssertEqual(option.id, "chat://cht_product")
         XCTAssertEqual(option.insertText, "#product")
-        XCTAssertEqual(option.metadata?.chatColor, "violet")
-        XCTAssertEqual(option.metadata?.chatIcon, "RocketIcon")
         XCTAssertNil(option.metadata?.userHandle)
 
-        // A human option carries different metadata keys and no appearance.
         let human = try HausJSON.decoder().decode(
             MentionOption.self,
             from: Data(json
                 .replacingOccurrences(of: "\"kind\": \"chat\"", with: "\"kind\": \"user\"")
                 .replacingOccurrences(
-                    of: "{ \"chatColor\": \"violet\", \"chatIcon\": \"RocketIcon\" }",
-                    with: "{ \"userHandle\": \"ada\", \"userAvatarUrl\": null }"
+                    of: "\"metadata\": {}",
+                    with: "\"metadata\": { \"userHandle\": \"ada\", \"userAvatarUrl\": null }"
                 ).utf8)
         )
 
         XCTAssertEqual(human.kind, .user)
         XCTAssertEqual(human.metadata?.userHandle, "ada")
-        XCTAssertNil(human.metadata?.chatIcon)
     }
 
     func testDecodesSkillMentionOptionAndToleratesAnUnknownKind() throws {

@@ -54,6 +54,7 @@ final class HausModelsTests: XCTestCase {
           "messages": [
             {
               "attachments": [{"filename":"brief.pdf","id":"attachment_1","mediaType":"application/pdf","sizeBytes":42}],
+              "channelPosts": [],
               "author": {"kind":"human","userId":"user_1","profile":{"avatarUrl":null,"deleted":false,"description":null,"displayName":"Zach"}},
               "chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1",
               "claim": {"assigneeAgentId":"agent_1","chatId":"chat_1","claimedAt":null,"createdAt":"2026-08-15T14:00:00Z","createdByAgentId":null,"createdByUserId":"user_1","live":false,"messageId":"message_1","number":1,"origin":"converted","status":"todo","tier":"tracked","updatedAt":"2026-08-15T14:00:00Z","version":1}
@@ -180,7 +181,7 @@ final class HausModelsTests: XCTestCase {
             ChatMessage.self,
             from: Data(
                 """
-                {"attachments":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"chat_1","content":"On it.","createdAt":"2026-08-15T14:00:02Z","id":"message_2","nonce":"nonce_2","runId":"run_1","sequence":2,"serverId":"server_1","sessionGeneration":4}
+                {"attachments":[],"channelPosts":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"chat_1","content":"On it.","createdAt":"2026-08-15T14:00:02Z","id":"message_2","nonce":"nonce_2","runId":"run_1","sequence":2,"serverId":"server_1","sessionGeneration":4}
                 """.utf8
             )
         )
@@ -195,7 +196,7 @@ final class HausModelsTests: XCTestCase {
             ChatMessage.self,
             from: Data(
                 """
-                {"attachments":[],"author":{"kind":"human","userId":"user_1"},"chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1","sessionGeneration":null}
+                {"attachments":[],"channelPosts":[],"author":{"kind":"human","userId":"user_1"},"chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1","sessionGeneration":null}
                 """.utf8
             )
         )
@@ -205,7 +206,7 @@ final class HausModelsTests: XCTestCase {
             ChatMessage.self,
             from: Data(
                 """
-                {"attachments":[],"author":{"kind":"human","userId":"user_1"},"chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1"}
+                {"attachments":[],"channelPosts":[],"author":{"kind":"human","userId":"user_1"},"chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1"}
                 """.utf8
             )
         )
@@ -219,8 +220,8 @@ final class HausModelsTests: XCTestCase {
         let json = """
         {
           "messages": [
-            {"attachments":[],"author":{"kind":"human","userId":"user_1"},"chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1","sessionGeneration":null},
-            {"attachments":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"chat_1","content":"Reviewed.","createdAt":"2026-08-15T14:00:02Z","id":"message_2","nonce":"nonce_2","runId":"run_1","sequence":2,"serverId":"server_1","sessionGeneration":7}
+            {"attachments":[],"channelPosts":[],"author":{"kind":"human","userId":"user_1"},"chatId":"chat_1","content":"Please review this.","createdAt":"2026-08-15T14:00:00Z","id":"message_1","nonce":"nonce_1","runId":null,"sequence":1,"serverId":"server_1","sessionGeneration":null},
+            {"attachments":[],"channelPosts":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"chat_1","content":"Reviewed.","createdAt":"2026-08-15T14:00:02Z","id":"message_2","nonce":"nonce_2","runId":"run_1","sequence":2,"serverId":"server_1","sessionGeneration":7}
           ],
           "nextBeforeSequence": null,
           "scannedThroughSequence": 1
@@ -241,49 +242,7 @@ final class HausModelsTests: XCTestCase {
         XCTAssertEqual(HausPreviewFixtures.chats.last?.kind, .captain)
         XCTAssertEqual(HausPreviewFixtures.chats.last?.captainID, "agent_blippy")
         XCTAssertEqual(HausPreviewFixtures.agents.first?.captainChatID, "chat_blippy")
-        XCTAssertEqual(HausPreviewFixtures.chats.first?.name, "all")
+        XCTAssertEqual(HausPreviewFixtures.chats.first?.name, "planning")
         XCTAssertEqual(HausPreviewFixtures.messages.first?.content, "Welcome to Haus.")
-    }
-
-    func testDecodesChannelAppearance() throws {
-        let json = """
-        {
-          "archivedAt": null,
-          "archivedByUserId": null,
-          "color": "amber",
-          "createdAt": "2026-01-01T00:00:00Z",
-          "icon": "CompassIcon",
-          "id": "chat_launches",
-          "isAll": false,
-          "kind": "channel",
-          "lastActivityAt": null,
-          "lastMessageSequence": 4,
-          "name": "launches",
-          "participantAgentIds": [],
-          "participantUserIds": ["user_1"],
-          "peerAgentDisplayName": null,
-          "peerAgentId": null,
-          "peerAgentRetired": false,
-          "peerUserId": null,
-          "serverId": "server_1",
-          "unreadCount": 0
-        }
-        """
-
-        let channel = try HausJSON.decoder().decode(ChatSummary.self, from: Data(json.utf8))
-
-        XCTAssertEqual(channel.color, "amber")
-        XCTAssertEqual(channel.icon, "CompassIcon")
-
-        // A DM row, and any Server that predates the appearance columns, sends
-        // nulls. Decoding must keep the chat usable rather than fail the page.
-        let plain = try HausJSON.decoder().decode(
-            ChatSummary.self,
-            from: Data(json.replacingOccurrences(of: "\"amber\"", with: "null")
-                .replacingOccurrences(of: "\"CompassIcon\"", with: "null").utf8)
-        )
-
-        XCTAssertNil(plain.color)
-        XCTAssertNil(plain.icon)
     }
 }

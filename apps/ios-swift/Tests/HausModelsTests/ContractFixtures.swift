@@ -34,8 +34,8 @@ enum ContractFixtures {
     """
 
     static let chat = """
-    {"archivedAt":null,"archivedByUserId":null,"color":"violet","createdAt":"2026-11-20T10:00:00.000Z",
-     "description":null,"icon":null,"id":"chat_sec","isAll":false,"kind":"channel","lastActivityAt":null,
+    {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,"createdAt":"2026-11-20T10:00:00.000Z",
+     "id":"chat_sec","kind":"channel","lastActivityAt":null,
      "lastMessageSequence":0,"name":"sec","participantAgentIds":[],"participantUserIds":["user_1"],
      "peerAgentDisplayName":null,"peerAgentId":null,"peerAgentRetired":false,"peerUserId":null,
      "serverId":"server_1","unreadCount":0}
