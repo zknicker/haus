@@ -16,7 +16,7 @@ import { ComputerConnections } from './computers/connections.ts';
 import { startComputerAttachmentSocket } from './computers/socket.ts';
 import { productionComputerManifestUrl } from './computers/update.ts';
 import { githubDeliveryIngest } from './github/deliveries.ts';
-import { createGithubBot, githubInstallationLookup } from './github/github-bot.ts';
+import { createGithubBot, githubAccessLookup } from './github/github-bot.ts';
 import { githubSignedInHook } from './github/installation-sweep.ts';
 import { createHausContextFactory, type HausContextDependencies } from './haus-api/context.ts';
 import { startHausWebSocketServer } from './haus-api/ws.ts';
@@ -124,7 +124,7 @@ export async function createHausServerApplication(options: HausServerApplication
         const triggerRateLimiter = new TriggerRateLimiter();
         const startedMcpRuntime = new McpRuntime(connectedHaus.db, runtime, {
             githubBot: options.githubApp
-                ? createGithubBot(options.githubApp, githubInstallationLookup(connectedHaus.db))
+                ? createGithubBot(options.githubApp, githubAccessLookup(connectedHaus.db))
                 : undefined,
             hostedMcps,
         });

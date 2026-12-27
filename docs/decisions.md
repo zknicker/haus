@@ -230,6 +230,10 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **Repos belong to the Server, not a Project,** because work crosses Projects.
 - **Clones and pushes use the Haus GitHub App, never the machine's login.** That login would let any
   member reach any private repo the person can.
+- **Agents change only listed repos on GitHub, through git or GitHub's own tools.** The App is often
+  installed on a whole account, so a tool that changes a repo gets a token for that one repo. Reads
+  are not limited, because Agents look things up in public repos. A GitHub tool whose name does not
+  mark it as a read counts as a change.
 
 ## Connections and Triggers
 
