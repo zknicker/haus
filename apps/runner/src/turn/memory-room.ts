@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 
 const roomForOneProcess = 512 * 1024 * 1024;
-const group = '/sys/fs/cgroup';
+const controlGroup = '/sys/fs/cgroup';
 
 export interface IdleProcesses {
     closeOldest(): Promise<unknown>;
@@ -10,7 +10,7 @@ export interface IdleProcesses {
 
 export type MemoryRoom = ReturnType<typeof createMemoryRoom>;
 
-export function createMemoryRoom(freeBytes = containerFreeBytes) {
+export function createMemoryRoom(freeBytes = () => containerFreeBytes()) {
     const pools: IdleProcesses[] = [];
     const longestIdle = () =>
         pools
@@ -35,13 +35,16 @@ export function createMemoryRoom(freeBytes = containerFreeBytes) {
     };
 }
 
-function containerFreeBytes() {
+export function containerFreeBytes(group = controlGroup) {
     if (!existsSync(`${group}/memory.max`)) {
         return Number.POSITIVE_INFINITY;
     }
     const limit = Number(readFileSync(`${group}/memory.max`, 'utf8'));
     const used = Number(readFileSync(`${group}/memory.current`, 'utf8'));
     const stat = readFileSync(`${group}/memory.stat`, 'utf8');
-    const reclaimable = Number(/^inactive_file (\d+)$/mu.exec(stat)?.[1] ?? 0);
+    const reclaimable = [...stat.matchAll(/^(?:active|inactive)_file (\d+)$/gmu)].reduce(
+        (sum, [, bytes]) => sum + Number(bytes),
+        0
+    );
     return Number.isNaN(limit) ? Number.POSITIVE_INFINITY : limit - used + reclaimable;
 }

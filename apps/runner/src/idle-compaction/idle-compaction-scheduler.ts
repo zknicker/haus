@@ -21,6 +21,7 @@ export interface IdleCompactionOptions<Process> {
     dueAt?: (snapshot: IdleCompactionSnapshot) => number | null;
     hooks: IdleCompactionHooks<Process>;
     now?: () => number;
+    onCompactionEnd?: () => void;
 }
 
 export interface ParkedLookup<Process> {
@@ -151,6 +152,7 @@ export class IdleCompactionScheduler<Process extends IdleCompactable> {
             if (this.running.get(agentId) === run) {
                 this.running.delete(agentId);
             }
+            this.options.onCompactionEnd?.();
         });
         compaction
             .then(

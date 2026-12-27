@@ -95,8 +95,10 @@ docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-
   a Mac, about 90 MB of it program code that all of them share. Eight at 250 MB, six Codex at 300 MB
   and the runner's own 166 MB come to 3.97 GB. Linux was not measured.
 - Six Claude processes on top of those do not fit. Before the runner opens a process with less than
-  512 MB free, it closes the one that has been idle longest, whichever program it is. Nothing closes a
-  busy one.
+  512 MB free, it closes the one that has been idle longest, whichever program it is, unless it is
+  compacting. Cached files count as free. Nothing closes a busy one or makes a turn wait for memory:
+  the most the container had ever used by 2026-12-26, before Gemini, was 1.7 GB, and eight Antigravity
+  processes add about 2 GB to that.
 - `haus_runner_data` holds every Agent's session. Losing it costs their context, not Haus history.
 - If the start or the proof fails, the previous image comes back and the Server stays on the new
   release.

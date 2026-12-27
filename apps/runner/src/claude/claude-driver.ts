@@ -47,6 +47,7 @@ export function createClaudeHarness(options: {
         hooks: options.hooks,
         idleMs: warmIdleMs,
         maxWarm: options.maxWarm,
+        onCompactionEnd: () => slots.parked(),
     });
     const closeAll = (connections: readonly ClaudeConnection[]) => {
         for (const connection of connections) {

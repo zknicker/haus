@@ -56,6 +56,7 @@ export function createPooledHarness<Thread extends PooledThread>(options: {
         hooks: options.hooks,
         idleMs: warmIdleMs,
         maxWarm: options.maxWarm,
+        onCompactionEnd: () => slots.parked(),
     });
     const running = new Map<string, Thread>();
     const closeAll = (threads: readonly Thread[]) =>
