@@ -177,6 +177,38 @@ test('a reminder fires in an archived channel and leaves it archived', async () 
     expect((await owner.trpc.chat.get.query(chat)).archivedAt).toBeString();
 });
 
+test('someone removed from the Server is gone from every list of a channel’s members', async () => {
+    const { harness, mintRunner, orbitAgentId, outsider, owner, serverId } = fixture;
+    const channel = await open('goodbye', [orbitAgentId]);
+    const [cass] = await harness.sql`
+        select user_id as id from server_memberships where handle = 'cass'
+    `;
+    await add(channel.id, { userIds: [cass.id] });
+    expect(await listed(outsider, channel.id)).toMatchObject({
+        participantUserIds: expect.arrayContaining([cass.id]),
+    });
+
+    await owner.trpc.member.remove.mutate({ confirmation: 'notify-hq', serverId, userId: cass.id });
+
+    expect(await listed(owner, channel.id)).toMatchObject({
+        participantUserIds: [fixture.ownerUserId],
+    });
+    const { token } = await mintRunner(orbitAgentId, 'run_goodbye', channel.id);
+    const read = async (path: string) => {
+        const response = await fetch(new URL(path, harness.url), {
+            headers: { authorization: `Bearer ${token}` },
+        });
+        return await response.json();
+    };
+    const { channels } = (await read('/api/agent/channels')) as {
+        channels: Array<{ members: string[]; name: string }>;
+    };
+    expect(channels.find(({ name }) => name === 'goodbye')?.members).toEqual(['orbit', 'ada']);
+    expect(await read('/api/agent/channels/members?target=%23goodbye')).toMatchObject({
+        members: [{ handle: 'orbit' }, { handle: 'ada' }],
+    });
+});
+
 async function open(name: string, agentIds: string[] = []) {
     return await createTestChannel(fixture.owner, { agentIds, name, serverId: fixture.serverId });
 }

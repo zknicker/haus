@@ -154,9 +154,11 @@ async function seedProjectChannels(database: SQL) {
     await database.begin(async (tx) => {
         await tx`SET LOCAL session_replication_role = replica`;
         await tx`INSERT INTO servers (id, slug, display_name) VALUES ('srv_a', 'a', 'A')`;
-        await tx`INSERT INTO users (id, auth_subject) VALUES ('usr_ada', 'subject-ada')`;
-        await tx`INSERT INTO server_memberships (id, server_id, user_id, role)
-            VALUES ('mem_a', 'srv_a', 'usr_ada', 'owner')`;
+        await tx`INSERT INTO users (id, auth_subject)
+            VALUES ('usr_ada', 'subject-ada'), ('usr_gone', 'subject-gone')`;
+        await tx`INSERT INTO server_memberships (id, server_id, user_id, role, revoked_at)
+            VALUES ('mem_a', 'srv_a', 'usr_ada', 'owner', null),
+                ('mem_gone', 'srv_a', 'usr_gone', 'member', now())`;
         await tx`INSERT INTO task_keys (id, server_id, key, next_number)
             VALUES ('tky_tech', 'srv_a', 'TECH', 1), ('tky_old', 'srv_a', 'OLD', 1)`;
         await tx`INSERT INTO chats (id, server_id, kind, name, is_all, color, icon, description,
@@ -170,7 +172,7 @@ async function seedProjectChannels(database: SQL) {
             VALUES ('cht_tech', 'srv_a', 'tky_tech'), ('cht_old', 'srv_a', 'tky_old')`;
         await tx`INSERT INTO channel_participants (server_id, chat_id, user_id)
             VALUES ('srv_a', 'cht_all', 'usr_ada'), ('srv_a', 'cht_tech', 'usr_ada'),
-                ('srv_a', 'cht_old', 'usr_ada')`;
+                ('srv_a', 'cht_old', 'usr_ada'), ('srv_a', 'cht_tech', 'usr_gone')`;
         await tx`INSERT INTO chats (id, server_id, kind, parent_chat_id, parent_chat_kind)
             VALUES ('cht_task', 'srv_a', 'task', 'cht_tech', 'channel')`;
         await tx`INSERT INTO tasks (id, server_id, short_id, title, project_id, chat_id, created_by_user_id)

@@ -1,6 +1,6 @@
 -- A channel is a group chat with members. A Project is where Tasks and Issues live, and has no chat.
 -- Each Project keeps its id and takes its name and look from the channel it used to be. That channel
--- keeps its id and history, with the people already in it and the Captains homed there as members.
+-- keeps its id and history, with the people still in it and the Captains homed there as members.
 -- `projects.chat_id` is renamed, so every foreign key onto it still holds.
 -- SET CONSTRAINTS ALL IMMEDIATE settles the checks the UPDATE queued, so an older database can take
 -- every migration in one transaction.
@@ -49,7 +49,11 @@ CREATE TABLE "channel_members" (
 	CONSTRAINT "channel_members_shape" CHECK (num_nonnulls("channel_members"."user_id", "channel_members"."agent_id") = 1)
 );--> statement-breakpoint
 INSERT INTO "channel_members" ("server_id", "chat_id", "user_id", "created_at")
-SELECT "server_id", "chat_id", "user_id", "created_at" FROM "channel_participants";--> statement-breakpoint
+SELECT "participant"."server_id", "participant"."chat_id", "participant"."user_id", "participant"."created_at"
+FROM "channel_participants" "participant"
+JOIN "server_memberships" "membership" ON "membership"."server_id" = "participant"."server_id"
+    AND "membership"."user_id" = "participant"."user_id"
+WHERE "membership"."revoked_at" IS NULL;--> statement-breakpoint
 INSERT INTO "channel_members" ("server_id", "chat_id", "agent_id")
 SELECT "channel"."server_id", "channel"."id", "agent"."id"
 FROM "chats" "channel"
