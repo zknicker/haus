@@ -1,5 +1,6 @@
 import {
     Archive02Icon,
+    BrowserIcon,
     Building06Icon,
     ChartColumnIcon,
     CommandIcon,
@@ -128,7 +129,20 @@ export const settingsNavItems = [
         icon: LaptopIcon,
         id: 'computers',
         label: 'Devices',
-        rows: ['Add device', 'Browser', 'Secrets', '1Password', 'Updates'],
+        rows: ['Add device', 'Secrets', '1Password', 'Updates'],
+    },
+    {
+        access: 'everyone',
+        icon: BrowserIcon,
+        id: 'browser',
+        label: 'Browser',
+        rows: [
+            'Site restrictions',
+            'Domains',
+            'Required device',
+            'Chrome access',
+            'Cookies and site data',
+        ],
     },
     {
         access: 'everyone',
@@ -202,7 +216,16 @@ export const settingsNavSections = [
     { id: 'captains', itemIds: ['models', 'git', 'skills', 'connections'], label: 'Captains' },
     {
         id: 'haus',
-        itemIds: ['general', 'members', 'projects', 'github', 'computers', 'usage', 'archived'],
+        itemIds: [
+            'general',
+            'members',
+            'projects',
+            'github',
+            'computers',
+            'browser',
+            'usage',
+            'archived',
+        ],
         label: 'Haus',
     },
 ] as const satisfies ReadonlyArray<{

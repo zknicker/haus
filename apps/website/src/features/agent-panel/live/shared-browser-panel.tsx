@@ -7,7 +7,6 @@ import { useAppForegrounded } from '../../../hooks/shell/use-app-foregrounded.ts
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { BrowserPage } from '../../shell/browser-page.tsx';
 import { AgentPanelFrame } from '../agent-panel-frame.tsx';
-import { BrowserRoutes } from './browser-routes.tsx';
 import { LiveDialog, LiveDialogBar, LiveExpandButton } from './live-dialog.tsx';
 import { setBrowserOpen, useBrowserOpen } from './live-state.ts';
 import { LiveCloseButton } from './live-viewer-controls.tsx';
@@ -30,25 +29,16 @@ function BrowserHost({ agentId, server, panelKey, opened }: Props & { opened: bo
     );
     return opened ? (
         <AgentPanelFrame label="Haus browser" size="work">
-            <SharedTab
-                shared={shared}
-                server={server}
-                agentId={agentId}
-                onClose={() => setBrowserOpen(panelKey, false)}
-            />
+            <SharedTab shared={shared} onClose={() => setBrowserOpen(panelKey, false)} />
         </AgentPanelFrame>
     ) : null;
 }
 
 function SharedTab({
     shared,
-    server,
-    agentId,
     onClose,
 }: {
     shared: ReturnType<typeof useSharedBrowser>;
-    server: ServerDetail;
-    agentId: string;
     onClose: () => void;
 }) {
     const tab = useBrowserView(shared.id);
@@ -71,14 +61,6 @@ function SharedTab({
                             >
                                 Close pop-up
                             </Button>
-                        ) : null}
-                        {!expanded ? (
-                            <BrowserRoutes
-                                server={server}
-                                agentId={agentId}
-                                toolbar
-                                clear={shared.clear}
-                            />
                         ) : null}
                         <LiveExpandButton expanded={expanded} onChange={setExpanded} />
                         <LiveCloseButton onClose={onClose} />

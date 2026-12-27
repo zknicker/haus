@@ -248,10 +248,6 @@ function createBrowserWorkspace(
                 );
                 return;
             }
-            if (input.kind === 'clear' && tab) {
-                shared.delete(id);
-                return tab.clear();
-            }
             if (input.kind === 'dismiss-popup' && tab) {
                 return tab.dismissPopup();
             }

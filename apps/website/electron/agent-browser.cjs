@@ -32,8 +32,26 @@ function protectSession(session, domains) {
 }
 
 const activeTabs = new WeakMap();
+const clearing = new WeakSet();
 
-function agentBrowser({ window, WebContentsView, session, page, domains, show }) {
+async function clearAgentSession(session) {
+    if (clearing.has(session)) {
+        throw new Error('Already clearing browser data.');
+    }
+    clearing.add(session);
+    try {
+        activeTabs.get(session)?.();
+        await session.closeAllConnections();
+        await Promise.all([session.clearStorageData(), session.clearCache()]);
+    } finally {
+        clearing.delete(session);
+    }
+}
+
+function agentBrowser({ window, WebContentsView, session, page, domains, show, onStop }) {
+    if (clearing.has(session)) {
+        throw new Error('Clearing browser data.');
+    }
     activeTabs.get(session)?.();
     const guard = protectSession(session, domains);
     const stack = [];
@@ -125,6 +143,7 @@ function agentBrowser({ window, WebContentsView, session, page, domains, show })
             return;
         }
         ended = true;
+        onStop?.();
         activeTabs.delete(session);
         guard.stop();
         for (const entry of stack.splice(0).reverse()) {
@@ -136,34 +155,32 @@ function agentBrowser({ window, WebContentsView, session, page, domains, show })
         show(undefined);
         void session.closeAllConnections().catch(() => undefined);
     }
-    async function clear() {
-        if (ended) {
-            throw new Error('The shared tab closed.');
-        }
-        stop();
-        await Promise.all([session.clearStorageData(), session.clearCache()]);
-    }
     function dismissPopup() {
         if (stack.length > 1) {
             stack.at(-1).view.webContents.close({ waitForBeforeUnload: false });
         }
     }
     activeTabs.set(session, stop);
-    return { run, stop, clear, dismissPopup };
+    return { run, stop, dismissPopup };
 }
 
 function connectAgentBrowser({ getSession, ...options }) {
     let tab;
     const open = () => {
-        tab ??= agentBrowser({ ...options, session: getSession() });
+        tab ??= agentBrowser({
+            ...options,
+            session: getSession(),
+            onStop: () => {
+                tab = undefined;
+            },
+        });
         return tab;
     };
     return {
         run: (args) => open().run(args),
         stop: () => tab?.stop(),
-        clear: () => open().clear(),
         dismissPopup: () => tab?.dismissPopup(),
     };
 }
 
-module.exports = { agentBrowser, connectAgentBrowser };
+module.exports = { agentBrowser, connectAgentBrowser, clearAgentSession };

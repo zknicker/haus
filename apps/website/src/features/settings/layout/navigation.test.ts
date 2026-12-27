@@ -26,6 +26,7 @@ test('the rail groups pages by whose settings they are', () => {
                 'Projects',
                 'GitHub',
                 'Devices',
+                'Browser',
                 'Usage',
                 'Archived chats',
             ],
@@ -36,7 +37,7 @@ test('the rail groups pages by whose settings they are', () => {
 test('Devices is an operator page, so members never see it; GitHub is everyone’s', () => {
     assert.deepEqual(railShape({ canOperate: false, query: '' }).at(-1), {
         label: 'Haus',
-        rows: ['General', 'Members', 'Projects', 'GitHub', 'Usage', 'Archived chats'],
+        rows: ['General', 'Members', 'Projects', 'GitHub', 'Browser', 'Usage', 'Archived chats'],
     });
 });
 
@@ -62,6 +63,9 @@ test('search matches at the start of a word, not inside one', () => {
 });
 
 test('search finds a page by a row on it and names the row', () => {
+    assert.deepEqual(railShape({ canOperate: true, query: 'restrictions' }), [
+        { label: 'Haus', rows: ['Browser · Site restrictions'] },
+    ]);
     assert.deepEqual(railShape({ canOperate: true, query: 'timezone' }), [
         { label: 'You', rows: ['Profile · Timezone'] },
     ]);
