@@ -96,11 +96,12 @@ function openScreen(id: string, view: LiveView, context: Attach) {
         if (screenControl.owns(id) && source?.valid()) {
             try {
                 source.input({ kind: 'release' });
+                source.restore?.();
             } catch {
                 source = undefined;
             }
         }
-        screenControl.release(id, serverId, view.agentId, 'disconnect');
+        screenControl.release(id, 'disconnect');
         controller.abort();
         if (active?.id === id) {
             active = null;
@@ -140,6 +141,13 @@ function openScreen(id: string, view: LiveView, context: Attach) {
             }
             fail(startFailureText(view));
         });
+    function resize(size: LiveSize) {
+        if (isOwnTab && !source) {
+            sizeBeforeReady = size;
+        } else if (isOwnTab || screenControl.owns(id)) {
+            source?.resize?.(size);
+        }
+    }
     function command(action: LiveCommand['action']) {
         lastSeen = Date.now();
         if (action.kind === 'close') {
@@ -150,11 +158,7 @@ function openScreen(id: string, view: LiveView, context: Attach) {
             return;
         }
         if (action.kind === 'resize') {
-            if (source) {
-                source.resize?.(action);
-            } else {
-                sizeBeforeReady = action;
-            }
+            resize(action);
             return;
         }
         if (!source || !hasFrame || !source.valid()) {
@@ -175,7 +179,8 @@ function openScreen(id: string, view: LiveView, context: Attach) {
             } else if (screenControl.owns(id)) {
                 if (action.kind === 'return' || action.kind === 'switch') {
                     source.input({ kind: 'release' });
-                    screenControl.release(id, serverId, view.agentId, action.kind);
+                    source.restore?.();
+                    screenControl.release(id, action.kind);
                     send({ kind: 'control', active: false });
                 } else if (action.kind === 'input') {
                     source.input(action.event);

@@ -136,11 +136,29 @@ export function streamPage(host: ScreenHost, page: BrowserPage, closedText: stri
         }
         pressed.clear();
     }
+    let viewport: LiveSize | undefined;
+    function fit({ width, height, scale }: LiveSize) {
+        dispatch('Emulation.setDeviceMetricsOverride', {
+            width,
+            height,
+            deviceScaleFactor: scale,
+            mobile: false,
+        });
+    }
+    function restore() {
+        if (viewport) {
+            dispatch('Emulation.clearDeviceMetricsOverride');
+            viewport = undefined;
+        }
+    }
     const targets = page.targetId
         ? browserTargets(page.targetId, send, (popup) => {
               if (popup) {
                   release();
                   dispatch('Page.stopScreencast');
+                  if (viewport) {
+                      dispatch('Emulation.clearDeviceMetricsOverride');
+                  }
               } else {
                   pressed.clear();
               }
@@ -151,11 +169,22 @@ export function streamPage(host: ScreenHost, page: BrowserPage, closedText: stri
               if (popup) {
                   dispatch('Page.enable');
               }
+              if (viewport) {
+                  fit(viewport);
+              }
               startScreencast();
           })
         : null;
     return {
-        resize: (size) => pageSize?.resize(size),
+        restore,
+        resize(size) {
+            if (pageSize) {
+                pageSize.resize(size);
+                return;
+            }
+            viewport = size;
+            fit(size);
+        },
         valid: () => page.valid() && socket.readyState === 1,
         input(event) {
             if (event.kind === 'release') {

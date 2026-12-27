@@ -1,45 +1,42 @@
 import type { LiveActivity, LiveSurface } from '@haus/api';
 import { textResult, type OperationRunner } from '../invocations/operation.ts';
 
+interface Target {
+    agentId: string;
+    serverId: string;
+}
+
+function matches(target: Target, serverId: string, agentId: string) {
+    return target.serverId === serverId && target.agentId === agentId;
+}
+
 export class ScreenControl {
     private running = 0;
-    private holder: string | null = null;
-    private pending: { serverId: string; agentId: string; complete: (ok: boolean) => void } | null =
-        null;
+    private holder: (Target & { id: string }) | null = null;
+    private pending: (Target & { complete: (ok: boolean) => void }) | null = null;
 
     take(id: string, serverId: string, agentId: string) {
-        if (
-            this.pending &&
-            (this.pending.serverId !== serverId || this.pending.agentId !== agentId)
-        ) {
+        if (this.pending && !matches(this.pending, serverId, agentId)) {
             return false;
         }
         if (this.holder !== null || this.running) {
             return false;
         }
-        this.holder = id;
+        this.holder = { id, serverId, agentId };
         return true;
     }
 
     owns(id: string) {
-        return this.holder === id;
+        return this.holder?.id === id;
     }
 
-    release(
-        id: string,
-        serverId: string,
-        agentId: string,
-        reason: 'return' | 'switch' | 'disconnect'
-    ) {
-        if (!this.owns(id)) {
+    release(id: string, reason: 'return' | 'switch' | 'disconnect') {
+        if (this.holder?.id !== id) {
             return;
         }
+        const { serverId, agentId } = this.holder;
         this.holder = null;
-        if (
-            reason !== 'switch' &&
-            this.pending?.serverId === serverId &&
-            this.pending.agentId === agentId
-        ) {
+        if (reason !== 'switch' && this.pending && matches(this.pending, serverId, agentId)) {
             this.pending.complete(reason === 'return');
         }
     }
@@ -54,17 +51,20 @@ export class ScreenControl {
             const { agentId, invocationId, signal } = context;
             const report = (phase: LiveActivity['phase']) =>
                 send({ type: 'live-activity', agentId, surface: kind, invocationId, phase });
-            if (this.holder || this.pending) {
+            const handoff =
+                'args' in operation &&
+                Array.isArray(operation.args) &&
+                operation.args[0] === 'handoff';
+            if (
+                this.pending ||
+                (this.holder && !(handoff && matches(this.holder, serverId, agentId)))
+            ) {
                 return textResult(
                     'failed',
                     'A person is taking over this Computer. Wait for them to give it back.'
                 );
             }
-            if (
-                'args' in operation &&
-                Array.isArray(operation.args) &&
-                operation.args[0] === 'handoff'
-            ) {
+            if (handoff) {
                 if (signal.aborted) {
                     return textResult('cancelled', '');
                 }

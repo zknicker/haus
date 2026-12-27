@@ -32,8 +32,31 @@ function fixture() {
     const handoff = () => browser({ kind: 'browser', args: ['handoff'] }, context);
     const snapshot = () =>
         desktop({ kind: 'desktop', args: ['snapshot'] }, { ...context, agentId: 'other' });
-    return { activity, control, controller, context, handoff, snapshot };
+    const readPage = () => browser({ kind: 'browser', args: ['snapshot'] }, context);
+    return { activity, control, controller, context, handoff, snapshot, readPage };
 }
+test('a handoff joins an early takeover and waits for the person to return control', async () => {
+    const { activity, control, handoff, readPage } = fixture();
+    expect(control.take('live', 'server', 'agent')).toBe(true);
+    const result = handoff();
+    expect(activity.map((e) => e.phase)).toEqual(['request']);
+    expect((await readPage()).outcome).toBe('failed');
+    expect((await handoff()).outcome).toBe('failed');
+    control.release('live', 'return');
+    expect((await result).outcome).toBe('completed');
+    expect((await readPage()).outcome).toBe('completed');
+});
+
+test('an early takeover belongs to one Agent on one Server', async () => {
+    const { control, handoff, activity } = fixture();
+    expect(control.take('live', 'server', 'someone-else')).toBe(true);
+    expect((await handoff()).outcome).toBe('failed');
+    control.release('live', 'return');
+    expect(control.take('other', 'elsewhere', 'agent')).toBe(true);
+    expect((await handoff()).outcome).toBe('failed');
+    expect(activity).toEqual([]);
+});
+
 test('only the matching session can complete a request and unblock the Computer', async () => {
     const { activity, control, handoff, snapshot } = fixture();
     const result = handoff();
@@ -41,12 +64,12 @@ test('only the matching session can complete a request and unblock the Computer'
     expect(control.take('x', 'other', 'agent')).toBe(false);
     expect(control.take('x', 'server', 'other')).toBe(false);
     expect(control.take('owner', 'server', 'agent')).toBe(true);
-    control.release('x', 'server', 'agent', 'return');
+    control.release('x', 'return');
     expect(control.owns('owner')).toBe(true);
     expect((await snapshot()).outcome).toBe('failed');
-    control.release('owner', 'server', 'agent', 'switch');
+    control.release('owner', 'switch');
     expect(control.take('second', 'server', 'agent')).toBe(true);
-    control.release('second', 'server', 'agent', 'return');
+    control.release('second', 'return');
     expect((await result).outcome).toBe('completed');
     expect((await snapshot()).outcome).toBe('completed');
     expect(activity.map((e) => e.phase)).toEqual(['request', 'idle', 'work', 'idle']);
@@ -55,7 +78,7 @@ test('a cancelled invitation and a lost controller never imply that sign-in succ
     const { control, controller, handoff, snapshot } = fixture();
     const first = handoff();
     expect(control.take('a', 'server', 'agent')).toBe(true);
-    control.release('a', 'server', 'agent', 'disconnect');
+    control.release('a', 'disconnect');
     expect((await first).outcome).toBe('failed');
     const second = handoff();
     controller.abort();
