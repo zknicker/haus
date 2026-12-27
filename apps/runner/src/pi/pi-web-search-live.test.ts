@@ -17,7 +17,6 @@ afterEach(drainCleanups);
 
 function liveCredential(modelId: string) {
     const apiKeys = {
-        gemini: process.env.HAUS_RUNNER_TEST_GEMINI_API_KEY,
         openrouter: process.env.HAUS_RUNNER_TEST_OPENROUTER_API_KEY,
         xai: process.env.HAUS_RUNNER_TEST_XAI_API_KEY,
     };
@@ -72,10 +71,7 @@ async function searchedTurn(modelId: string) {
 
 function searchResults(events: readonly TurnEvent[]) {
     return events.flatMap((event) =>
-        event.type === 'tool-result' &&
-        (event.toolName === 'webSearch' || event.toolName === 'web_search')
-            ? [event.output]
-            : []
+        event.type === 'tool-result' && event.toolName === 'webSearch' ? [event.output] : []
     );
 }
 
@@ -86,17 +82,6 @@ describe('native web search against live providers', () => {
             const events = await searchedTurn('grok-4.7');
 
             expect(searchResults(events).length).toBeGreaterThan(0);
-            expect(events.at(-1)?.type).toBe('turn-finish');
-        },
-        180_000
-    );
-
-    liveTest(
-        'Gemini answers web_search with grounded sources',
-        async () => {
-            const events = await searchedTurn('gemini-2.5-pro');
-
-            expect(String(searchResults(events)[0])).toContain('Sources:');
             expect(events.at(-1)?.type).toBe('turn-finish');
         },
         180_000

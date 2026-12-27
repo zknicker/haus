@@ -40,7 +40,7 @@ export async function connectedRunner(
               book,
               link,
               log: () => undefined,
-              usageUrls: { chatgpt: `${server.url}/backend-api/wham/usage` },
+              sources: { chatgptUrl: `${server.url}/backend-api/wham/usage`, dataDir },
           })
         : null;
     const pi = createPiHarness({
@@ -71,7 +71,7 @@ export async function connectedRunner(
     await turnHost.recover(await ledger.recover());
     const opened = openServerLink({
         book,
-        config: { runnerToken, serverUrl: server.url },
+        config: { dataDir, runnerToken, serverUrl: server.url },
         journal,
         ledger,
         log: () => undefined,

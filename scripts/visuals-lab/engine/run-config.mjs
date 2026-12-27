@@ -60,7 +60,7 @@ export function selectItems(onlyFilter, battery = visualsBattery) {
 }
 
 function parseModelFlag(value) {
-    assert(value, 'pass --model <runtime>/<model>, e.g. --model gemini/gemini-3.5-flash-lite');
+    assert(value, 'pass --model <runtime>/<model>, e.g. --model gemini/gemini-4-neon');
     const separator = value.indexOf('/');
     assert(separator > 0, `--model expects <runtime>/<model>; received ${value}`);
     return [value.slice(0, separator), value.slice(separator + 1)];

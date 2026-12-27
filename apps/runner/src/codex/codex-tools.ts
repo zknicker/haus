@@ -5,7 +5,7 @@ import { computerTargetBounds, computerTargetDescription } from '../tools/comput
 import { webFetch } from '../web/web-fetch.ts';
 import { mendedArgs, withinOutputLimit } from './codex-tool-limits.ts';
 
-const computer = z
+export const computer = z
     .string()
     .min(computerTargetBounds.minLength)
     .max(computerTargetBounds.maxLength)
@@ -32,7 +32,7 @@ type RunCodexTool = (
     signal: AbortSignal
 ) => Promise<ToolOutcome>;
 
-function codexTool<Schema extends z.ZodType>(
+export function codexTool<Schema extends z.ZodType>(
     parameters: Schema,
     run: (
         tools: RunTools,
@@ -109,6 +109,12 @@ export function codexToolSpecs(descriptions: RunnerToolDescriptions = runnerTool
 }
 
 export type CodexToolSpecs = ReturnType<typeof codexToolSpecs>;
+
+export type McpToolSpecs = readonly {
+    readonly description: string;
+    readonly inputSchema: object;
+    readonly name: string;
+}[];
 
 export function runCodexTool(tools: RunTools, call: CodexToolCall) {
     if (!Object.hasOwn(codexTools, call.name)) {

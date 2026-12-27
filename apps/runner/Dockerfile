@@ -4,6 +4,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates git iptables \
     && rm -rf /var/lib/apt/lists/*
 
+COPY apps/runner/src/antigravity/antigravity-binary.ts apps/runner/src/antigravity/install-antigravity.ts /install/
+RUN bun /install/install-antigravity.ts
+
 WORKDIR /app
 COPY . .
 RUN bun install --frozen-lockfile --filter @haus/runner --production
@@ -21,6 +24,11 @@ WORKDIR /app/apps/runner
 # A Codex that cannot start fails the build here instead of every GPT Task after the deploy.
 RUN setpriv --reuid=haus-runner --regid=haus-runner --init-groups \
     env HOME=/home/haus-runner sh -c '"$(bun src/codex/print-binary.ts)" --version'
+
+# The same for Antigravity and Gemini. It needs glibc, so an Alpine base would fail here too.
+RUN setpriv --reuid=haus-runner --regid=haus-runner --init-groups \
+    env AGY_CLI_DISABLE_AUTO_UPDATE=true HOME=/home/haus-runner \
+    sh -c '"$(bun src/antigravity/install-antigravity.ts)" --version'
 
 ENTRYPOINT ["/app/apps/runner/container/entrypoint.sh"]
 CMD ["bun", "src/index.ts"]

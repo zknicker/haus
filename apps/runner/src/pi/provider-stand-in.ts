@@ -169,18 +169,6 @@ export function responsesAnswer(input: {
     ]);
 }
 
-export function geminiStream(chunks: readonly Record<string, unknown>[]) {
-    const body = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('');
-    return new Response(body, { headers: { 'content-type': 'text/event-stream' } });
-}
-
-export function geminiParts(parts: readonly Record<string, unknown>[], extra = {}) {
-    return {
-        candidates: [{ content: { parts, role: 'model' }, finishReason: 'STOP', ...extra }],
-        usageMetadata: { candidatesTokenCount: 5, promptTokenCount: 10, totalTokenCount: 15 },
-    };
-}
-
 function standInConnection(provider: ModelProvider, webSearch: boolean) {
     const connection: RunnerModelConnection = {
         credential: { key: `${provider}-key`, kind: 'api-key' },
@@ -198,8 +186,6 @@ function standInProvider(provider: ModelProvider, origin: string) {
     switch (provider) {
         case 'xai':
             return rebased(piProviderFor(provider), `${origin}/xai/v1`);
-        case 'gemini':
-            return rebased(piProviderFor(provider), `${origin}/google`);
         case 'openrouter':
             return rebased(
                 piProviderFor(provider),

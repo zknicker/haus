@@ -1,0 +1,54 @@
+import { formatCutRequest, formatEarlierMessages, formatSummarized } from '@haus/agent-prompt';
+import type { StandingContext, TurnRequest } from '../turn/runtime-driver.ts';
+import { turnText } from '../turn/runtime-driver.ts';
+
+const slashCommand = /(?:^|\s)\/[a-z][\w-]*(?=\s|$)/u;
+
+export function promptParts(text: string) {
+    return slashCommand.test(text)
+        ? [{ resource: { mimeType: 'text/plain', text, uri: 'haus://message' }, type: 'resource' }]
+        : [{ text, type: 'text' }];
+}
+
+export function openingText(
+    request: Pick<TurnRequest, 'context' | 'prompt'>,
+    earlier: readonly string[]
+) {
+    return joined(formatEarlierMessages(earlier), turnText(request));
+}
+
+export function hasStanding(text: string, context: StandingContext | undefined) {
+    return standing(context).every((block) => block === null || text.includes(block));
+}
+
+export function restatedText(input: {
+    readonly context: StandingContext | undefined;
+    readonly earlier: readonly string[];
+    readonly ofTurn: readonly string[];
+}) {
+    const blocks = standing(input.context).filter((block) => block !== null);
+    return blocks.length + input.earlier.length + input.ofTurn.length === 0
+        ? null
+        : joined(...blocks, formatSummarized(input));
+}
+
+export function cutRequestText(input: {
+    readonly context: StandingContext | undefined;
+    readonly done: readonly string[];
+    readonly earlier: readonly string[];
+    readonly ofTurn: readonly string[];
+}) {
+    return joined(
+        ...standing(input.context),
+        formatEarlierMessages(input.earlier),
+        formatCutRequest(input.ofTurn, input.done)
+    );
+}
+
+function standing(context: StandingContext | undefined) {
+    return [context?.current.rules ?? null, context?.current.memory ?? null];
+}
+
+function joined(...blocks: readonly (string | null)[]) {
+    return blocks.filter(Boolean).join('\n\n');
+}

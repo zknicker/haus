@@ -4,6 +4,7 @@ import {
     memoryWarningCharacters,
     type planRulesDelivery,
     renderAgentInstructions,
+    renderAntigravityTaskNote,
     renderClaudeTaskNote,
     renderCodexTaskNote,
     renderSkillListing,
@@ -41,6 +42,8 @@ function renderTask(
     task: NonNullable<RunnerSessionPolicy['task']>
 ) {
     switch (harness) {
+        case 'antigravity':
+            return renderAntigravityTaskNote(task);
         case 'claude-agent-sdk':
             return renderClaudeTaskNote(task);
         case 'codex-app-server':

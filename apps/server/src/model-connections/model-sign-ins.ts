@@ -1,14 +1,21 @@
 import type {
+    ModelPlanProvider,
     ModelSignIn,
     ModelSignInCancelResult,
-    ModelSignInProvider,
+    RunnerAntigravityLoginLinkFrame,
     RunnerSignInCodeFrame,
     RunnerSignInFinishedFrame,
 } from '@haus/api';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 
 const signInLifetimeMs = 15 * 60 * 1000;
-const runnerStates = new Set<ModelSignIn['state']>(['waiting-for-code', 'code']);
+const runnerStates = new Set<ModelSignIn['state']>([
+    'waiting-for-code',
+    'code',
+    'waiting-for-link',
+    'link',
+    'checking',
+]);
 
 interface PendingSignIn {
     expiresAt: number;
@@ -27,7 +34,7 @@ export class ModelSignIns {
 
     start(
         serverId: string,
-        provider: ModelSignInProvider,
+        provider: ModelPlanProvider,
         label: string,
         replaceConnectionId: string | null
     ) {
@@ -38,7 +45,7 @@ export class ModelSignIns {
             label,
             provider,
             signInId,
-            state: 'waiting-for-code',
+            state: provider === 'gemini' ? 'waiting-for-link' : 'waiting-for-code',
         };
         this.pending.set(signInId, { expiresAt, replaceConnectionId, serverId, view });
         return view;
@@ -61,6 +68,30 @@ export class ModelSignIns {
             verificationUri: frame.verificationUri,
         };
         return signIn.serverId;
+    }
+
+    showLink({ link, signInId }: RunnerAntigravityLoginLinkFrame) {
+        const signIn = this.pending.get(signInId);
+        if (signIn?.view.state !== 'waiting-for-link') {
+            return null;
+        }
+        signIn.view = { ...base(signIn.view), link, state: 'link' };
+        return signIn.serverId;
+    }
+
+    checkCode(signInId: string) {
+        const signIn = this.pending.get(signInId);
+        if (signIn?.view.state !== 'link') {
+            return null;
+        }
+        signIn.view = { ...base(signIn.view), state: 'checking' };
+        return signIn.serverId;
+    }
+
+    unfinishedIds() {
+        return [...this.pending].flatMap(([signInId, { view }]) =>
+            runnerStates.has(view.state) || view.state === 'storing' ? [signInId] : []
+        );
     }
 
     beginStoring(signInId: string) {

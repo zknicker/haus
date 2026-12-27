@@ -67,9 +67,9 @@ test('a finish that lands first refuses the cancel and stores exactly one connec
     expect(refused).toEqual({ cancelled: false, reason: 'completing' });
     expect(await readSignIn(signInId)).toMatchObject({ state: 'connected' });
     expect(await labels()).toEqual(['Later plan', 'Storing plan']);
-    expect(runner.frames.slice(seen).map((frame) => frame.type)).toEqual([
-        'runner-model-connections',
-    ]);
+    expect(runner.frames.slice(seen).filter(frameOfType('runner-model-connections'))).toHaveLength(
+        1
+    );
 });
 
 async function startedSignIn(label: string) {

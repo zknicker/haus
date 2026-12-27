@@ -30,6 +30,10 @@ test('a sign-in is named after the plan people sign into, and a key after the co
     expect(apiKey && connectionName({ authKind: apiKey.kind, provider: 'xai' })).toBe('xAI');
     expect(connectionName({ authKind: 'oauth', provider: 'chatgpt' })).toBe('ChatGPT');
     expect(connectionName({ authKind: 'api-key', provider: 'chatgpt' })).toBe('OpenAI');
+    expect(connectionName({ authKind: 'antigravity-login', provider: 'gemini' })).toBe('Gemini');
+    expect(connectionInfo({ authKind: 'antigravity-login', provider: 'gemini' })).toBe(
+        'Signed in with Google.'
+    );
     expect(connectionInfo({ authKind: 'oauth', provider: 'xai' })).toBe(
         'Signed in to SuperGrok with a device code. The Server keeps the login encrypted and refreshes it.'
     );
@@ -134,6 +138,10 @@ test('closing cancels a sign-in still waiting on the person, and waits out one b
             verificationUri: 'https://accounts.x.ai/device',
         })
     ).toBe('cancel');
+    expect(signInCloseStep({ ...base, provider: 'gemini', state: 'waiting-for-link' })).toBe(
+        'cancel'
+    );
+    expect(signInCloseStep({ ...base, provider: 'gemini', state: 'checking' })).toBe('cancel');
     expect(signInCloseStep({ ...base, state: 'storing' })).toBe('wait');
     expect(signInCloseStep({ ...base, detail: 'Expired.', state: 'failed' })).toBe('close');
     expect(signInCloseStep(undefined)).toBe('close');

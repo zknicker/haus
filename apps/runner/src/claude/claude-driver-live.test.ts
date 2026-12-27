@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createIdleCompactionReporter } from '../idle-compaction/idle-compaction-reporter.ts';
 import type { RunTools, ToolOutcome } from '../run-context.ts';
+import { createMemoryRoom } from '../turn/memory-room.ts';
 import type { RuntimeTurn } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { createClaudeHarness } from './claude-driver.ts';
@@ -51,6 +52,7 @@ liveTest(
             hooks: idleCompactionHooks(),
             maxClaude: 2,
             maxWarm: 2,
+            memory: createMemoryRoom(),
         });
         const session = await warm.driver(launch).openSession({
             resumeFrom: undefined,
@@ -98,6 +100,7 @@ liveTest(
             hooks: idleCompactionHooks(),
             maxClaude: 2,
             maxWarm: 2,
+            memory: createMemoryRoom(),
         });
         const resumed = await cold.driver(launch).openSession({
             resumeFrom: nativeSessionId,

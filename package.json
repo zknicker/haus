@@ -28,6 +28,7 @@
         "env:check": "VARLOCK_ENV=test bunx varlock@1.16.1 load --agent --skip-cache -p .env.schema",
         "env:contract": "bun run scripts/env-contract-check.ts",
         "env:load": "bunx varlock@1.16.1 load --agent",
+        "gemini:this-mac": "varlock run -- bun scripts/agent-tests/antigravity-login.mjs",
         "eval": "bun scripts/eval/cli.mjs",
         "eval:task-writing": "bun scripts/eval/task-writing.mjs",
         "eval:design": "bun scripts/design-eval.mjs",

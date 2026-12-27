@@ -1,8 +1,8 @@
 import type {
     ModelConnection,
     ModelConnectionCredential,
+    ModelPlanProvider,
     ModelProvider,
-    ModelSignInProvider,
 } from '@haus/api';
 import { Segment } from '@heroui-pro/react';
 import { Modal, toast } from '@heroui/react';
@@ -14,7 +14,6 @@ import {
     useModelSignIn,
     useStartModelSignIn,
 } from '../../../../hooks/servers/use-model-sign-in.ts';
-import { DeviceSignInFlow } from './device-sign-in.tsx';
 import {
     connectFlows,
     connectionErrorMessage,
@@ -25,6 +24,7 @@ import {
     signInCloseStep,
 } from './model-connection-model.ts';
 import { PastedCredentialForm } from './pasted-credential-form.tsx';
+import { PlanSignInFlow } from './plan-sign-in.tsx';
 
 export function ConnectDialog({
     onClose,
@@ -83,7 +83,7 @@ export function ConnectDialog({
         }
     };
 
-    const startSignIn = async (signInProvider: ModelSignInProvider, label: string) => {
+    const startSignIn = async (signInProvider: ModelPlanProvider, label: string) => {
         const started = await start.start({
             label,
             provider: signInProvider,
@@ -152,8 +152,8 @@ export function ConnectDialog({
                             {replacing ? `Reconnect ${replacing.label}` : `Connect ${name}`}
                         </Modal.Heading>
                     </Modal.Header>
-                    {flow.kind === 'oauth' ? (
-                        <DeviceSignInFlow
+                    {'signInProvider' in flow ? (
+                        <PlanSignInFlow
                             busy={busy}
                             cancelling={cancel.isPending}
                             defaultLabel={defaultLabel}
@@ -168,7 +168,7 @@ export function ConnectDialog({
                             starting={start.isPending}
                         >
                             {choice}
-                        </DeviceSignInFlow>
+                        </PlanSignInFlow>
                     ) : (
                         <PastedCredentialForm
                             busy={busy}

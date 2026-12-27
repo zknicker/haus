@@ -26,6 +26,7 @@ if (process.argv[2] === '__mcp-executor') {
         book,
         link,
         log,
+        sources: { dataDir: config.dataDir },
     });
     setInterval(() => void capacity.sweep(), capacitySweepMs).unref();
     const journal = createJournalUploads({

@@ -1,6 +1,6 @@
 {
-  "id": "f31aecff-fa42-4577-be66-3ce2c72197c8",
-  "prevId": "9ac26689-1998-454c-aeaf-087e724a870c",
+  "id": "9ac26689-1998-454c-aeaf-087e724a870c",
+  "prevId": "a7c1f9b8-6f0f-4719-b2a1-6ceb5e2d2e17",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1822,24 +1822,11 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
-        "cause": {
-          "name": "cause",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
         "chat_id": {
           "name": "chat_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "completes_reply": {
-          "name": "completes_reply",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "content": {
           "name": "content",
@@ -12847,7 +12834,7 @@
         },
         "model_connections_auth_kind": {
           "name": "model_connections_auth_kind",
-          "value": "(\"model_connections\".\"provider\" = 'claude' and \"model_connections\".\"auth_kind\" = 'setup-token')\n                or (\"model_connections\".\"provider\" in ('chatgpt', 'xai') and \"model_connections\".\"auth_kind\" in ('oauth', 'api-key'))\n                or (\"model_connections\".\"provider\" in ('gemini', 'openrouter') and \"model_connections\".\"auth_kind\" = 'api-key')"
+          "value": "(\"model_connections\".\"provider\" = 'claude' and \"model_connections\".\"auth_kind\" = 'setup-token')\n                or (\"model_connections\".\"provider\" in ('chatgpt', 'xai') and \"model_connections\".\"auth_kind\" in ('oauth', 'api-key'))\n                or (\"model_connections\".\"provider\" = 'gemini' and \"model_connections\".\"auth_kind\" in ('antigravity-login', 'api-key'))\n                or (\"model_connections\".\"provider\" = 'openrouter' and \"model_connections\".\"auth_kind\" = 'api-key')"
         },
         "model_connections_status": {
           "name": "model_connections_status",

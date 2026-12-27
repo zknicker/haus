@@ -28,6 +28,10 @@ export class WarmPool<Process> {
         return this.parked.size;
     }
 
+    get oldestParkedAt() {
+        return this.closable().next().value?.[1].parkedAt ?? null;
+    }
+
     isParked(agentId: string, process: Process) {
         return this.parked.get(agentId)?.process === process;
     }
@@ -50,7 +54,7 @@ export class WarmPool<Process> {
         this.parked.set(agentId, { ...identity, idleMs, parkedAt: now, process });
         const closing = previous && previous.process !== process ? [previous.process] : [];
         closing.push(...this.expire(now));
-        for (const [key, entry] of this.parked) {
+        for (const [key, entry] of this.closable()) {
             if (this.parked.size <= this.limits.maxWarm) {
                 break;
             }
@@ -83,7 +87,7 @@ export class WarmPool<Process> {
 
     evictOldest(alive: (process: Process) => boolean = () => true) {
         const evicted: Process[] = [];
-        for (const [agentId, entry] of this.parked) {
+        for (const [agentId, entry] of this.closable()) {
             this.parked.delete(agentId);
             evicted.push(entry.process);
             if (alive(entry.process)) {
@@ -95,8 +99,8 @@ export class WarmPool<Process> {
 
     expire(now: number) {
         const expired: Process[] = [];
-        for (const [key, entry] of this.parked) {
-            if (now - entry.parkedAt >= entry.idleMs && !this.limits.holds?.(key)) {
+        for (const [key, entry] of this.closable()) {
+            if (now - entry.parkedAt >= entry.idleMs) {
                 this.parked.delete(key);
                 expired.push(entry.process);
             }
@@ -108,5 +112,13 @@ export class WarmPool<Process> {
         const all = [...this.parked.values()].map((entry) => entry.process);
         this.parked.clear();
         return all;
+    }
+
+    private *closable() {
+        for (const [agentId, entry] of this.parked) {
+            if (!this.limits.holds?.(agentId)) {
+                yield [agentId, entry] as const;
+            }
+        }
     }
 }

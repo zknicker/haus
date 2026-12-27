@@ -1,13 +1,13 @@
 import { expect, test } from 'bun:test';
 import { modelProviderFor } from '@haus/api';
-import { curatedModels } from '../model-catalog.ts';
+import { runnerModelCatalog } from '../model-catalog.ts';
 import { type HarnessId, harnessFor } from './runtime-driver.ts';
 
 test('every curated model runs on one harness', () => {
-    const harnesses = curatedModels.map((family) => {
+    const harnesses = runnerModelCatalog().map((family) => {
         const picked = new Set<HarnessId>(
-            family.modelIds.map((modelId) =>
-                harnessFor({ modelId, provider: modelProviderFor(modelId) })
+            family.models.map(({ id }) =>
+                harnessFor({ modelId: id, provider: modelProviderFor(id) })
             )
         );
         return `${family.label}: ${[...picked].join(', ')}`;
@@ -17,13 +17,15 @@ test('every curated model runs on one harness', () => {
         'Claude: claude-agent-sdk',
         'ChatGPT: codex-app-server',
         'Grok: pi-durable',
-        'Gemini: pi-durable',
+        'Gemini: antigravity',
         'OpenRouter: pi-durable',
     ]);
 });
 
-test('a GPT model reached through OpenRouter stays on Pi', () => {
-    expect(harnessFor({ modelId: 'openai/gpt-6.2-sol', provider: 'openrouter' })).toBe(
-        'pi-durable'
+test('GPT and Gemini models reached through OpenRouter stay on Pi', () => {
+    const picked = ['openai/gpt-6.2-sol', 'google/gemini-4-neon'].map((modelId) =>
+        harnessFor({ modelId, provider: 'openrouter' })
     );
+
+    expect(picked).toEqual(['pi-durable', 'pi-durable']);
 });

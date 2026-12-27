@@ -59,6 +59,7 @@ export function setup(options: { busy?: boolean; idleMs?: number; maxWarm?: numb
     const reports: IdleCompactionResult[] = [];
     const skips: IdleCompactionSkip[] = [];
     const failures: unknown[] = [];
+    const freed: string[] = [];
     const reported = { current: Promise.withResolvers<void>() };
     const receipts = { current: Promise.resolve() };
     let busy = options.busy ?? false;
@@ -78,10 +79,12 @@ export function setup(options: { busy?: boolean; idleMs?: number; maxWarm?: numb
         idleMs: options.idleMs ?? 60 * minute,
         maxWarm: options.maxWarm ?? 16,
         now: time.now,
+        onCompactionEnd: () => freed.push('freed'),
     });
     return {
         events,
         failures,
+        freed,
         newSession: () => new Session(time.now()),
         pool,
         receipts,

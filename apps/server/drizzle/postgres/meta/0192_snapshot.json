@@ -1,5 +1,5 @@
 {
-  "id": "9ac26689-1998-454c-aeaf-087e724a870c",
+  "id": "a7c1f9b8-6f0f-4719-b2a1-6ceb5e2d2e17",
   "prevId": "6bfc9e2f-40bc-4484-90de-0d04332987d2",
   "version": "7",
   "dialect": "postgresql",
@@ -4930,12 +4930,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "archived_by_agent_id": {
-          "name": "archived_by_agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "archived_by_user_id": {
           "name": "archived_by_user_id",
           "type": "text",
@@ -4944,6 +4938,12 @@
         },
         "captain_agent_id": {
           "name": "captain_agent_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4963,6 +4963,12 @@
         },
         "deleted_by_user_id": {
           "name": "deleted_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -4991,11 +4997,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "icon": {
+          "name": "icon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "id": {
           "name": "id",
           "type": "text",
           "primaryKey": true,
           "notNull": true
+        },
+        "is_all": {
+          "name": "is_all",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "kind": {
           "name": "kind",
@@ -5029,6 +5048,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "parent_chat_id": {
+          "name": "parent_chat_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_chat_kind": {
+          "name": "parent_chat_kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "server_id": {
           "name": "server_id",
           "type": "text",
@@ -5047,9 +5078,9 @@
               "nulls": "last"
             },
             {
-              "expression": "lower(\"name\")",
+              "expression": "name",
+              "isExpression": false,
               "asc": true,
-              "isExpression": true,
               "nulls": "last"
             }
           ],
@@ -5120,6 +5151,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "chats_server_all_key": {
+          "name": "chats_server_all_key",
+          "columns": [
+            {
+              "expression": "server_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"chats\".\"is_all\" = true",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5166,6 +5213,23 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "chats_parent_fk": {
+          "name": "chats_parent_fk",
+          "tableFrom": "chats",
+          "tableTo": "chats",
+          "columnsFrom": [
+            "server_id",
+            "parent_chat_id",
+            "parent_chat_kind"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id",
+            "kind"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "chats_captain_agent_fk": {
           "name": "chats_captain_agent_fk",
           "tableFrom": "chats",
@@ -5200,6 +5264,25 @@
             "id",
             "kind"
           ]
+        },
+        "chats_server_id_parent_key": {
+          "name": "chats_server_id_parent_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "server_id",
+            "id",
+            "parent_chat_id"
+          ]
+        },
+        "chats_server_id_kind_is_all_key": {
+          "name": "chats_server_id_kind_is_all_key",
+          "nullsNotDistinct": false,
+          "columns": [
+            "server_id",
+            "id",
+            "kind",
+            "is_all"
+          ]
         }
       },
       "policies": {},
@@ -5212,13 +5295,17 @@
           "name": "chats_nonnegative_claim_number",
           "value": "\"chats\".\"last_claim_number\" >= 0"
         },
+        "chats_description_length": {
+          "name": "chats_description_length",
+          "value": "\"chats\".\"description\" is null or (\"chats\".\"kind\" = 'channel' and char_length(\"chats\".\"description\") between 1 and 500)"
+        },
         "chats_kind": {
           "name": "chats_kind",
           "value": "\"chats\".\"kind\" in ('captain', 'channel', 'dm', 'task')"
         },
         "chats_archive_shape": {
           "name": "chats_archive_shape",
-          "value": "num_nonnulls(\"chats\".\"archived_by_user_id\", \"chats\".\"archived_by_agent_id\") = num_nonnulls(\"chats\".\"archived_at\")"
+          "value": "(\"chats\".\"archived_at\" is null) = (\"chats\".\"archived_by_user_id\" is null)"
         },
         "chats_delete_shape": {
           "name": "chats_delete_shape",
@@ -5226,7 +5313,7 @@
         },
         "chats_shape": {
           "name": "chats_shape",
-          "value": "(\n                (\n                    \"chats\".\"kind\" = 'channel'\n                    and \"chats\".\"name\" is not null\n                    and \"chats\".\"captain_agent_id\" is null\n                    and \"chats\".\"dm_member_one_stint\" is null\n                    and \"chats\".\"dm_member_one_user_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is null\n                    and \"chats\".\"dm_member_two_user_id\" is null\n                )\n                or (\n                    \"chats\".\"kind\" = 'dm'\n                    and \"chats\".\"name\" is null\n                    and \"chats\".\"dm_member_one_stint\" is not null\n                    and \"chats\".\"dm_member_one_user_id\" is not null\n                    and \"chats\".\"captain_agent_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is not null\n                    and \"chats\".\"dm_member_two_user_id\" is not null\n                    and \"chats\".\"dm_member_one_user_id\" collate \"C\" < \"chats\".\"dm_member_two_user_id\" collate \"C\"\n                )\n                or (\n                    \"chats\".\"kind\" = 'task'\n                    and \"chats\".\"name\" is null\n                    and \"chats\".\"captain_agent_id\" is null\n                    and \"chats\".\"dm_member_one_stint\" is null\n                    and \"chats\".\"dm_member_one_user_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is null\n                    and \"chats\".\"dm_member_two_user_id\" is null\n                )\n                or (\n                    \"chats\".\"kind\" = 'captain'\n                    and \"chats\".\"name\" is null\n                    and \"chats\".\"captain_agent_id\" is not null\n                    and \"chats\".\"dm_member_one_stint\" is null\n                    and \"chats\".\"dm_member_one_user_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is null\n                    and \"chats\".\"dm_member_two_user_id\" is null\n                )\n            )"
+          "value": "(\n                (\n                    \"chats\".\"kind\" = 'channel'\n                    and \"chats\".\"name\" is not null\n                    and \"chats\".\"captain_agent_id\" is null\n                    and \"chats\".\"dm_member_one_stint\" is null\n                    and \"chats\".\"dm_member_one_user_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is null\n                    and \"chats\".\"dm_member_two_user_id\" is null\n                    and \"chats\".\"parent_chat_id\" is null\n                    and \"chats\".\"parent_chat_kind\" is null\n                    and (not \"chats\".\"is_all\" or \"chats\".\"name\" = 'all')\n                )\n                or (\n                    \"chats\".\"kind\" = 'dm'\n                    and \"chats\".\"name\" is null\n                    and \"chats\".\"color\" is null\n                    and \"chats\".\"icon\" is null\n                    and \"chats\".\"is_all\" = false\n                    and \"chats\".\"dm_member_one_stint\" is not null\n                    and \"chats\".\"dm_member_one_user_id\" is not null\n                    and \"chats\".\"parent_chat_id\" is null\n                    and \"chats\".\"parent_chat_kind\" is null\n                    and \"chats\".\"captain_agent_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is not null\n                    and \"chats\".\"dm_member_two_user_id\" is not null\n                    and \"chats\".\"dm_member_one_user_id\" collate \"C\" < \"chats\".\"dm_member_two_user_id\" collate \"C\"\n                )\n                or (\n                    \"chats\".\"kind\" = 'task'\n                    and \"chats\".\"name\" is null\n                    and \"chats\".\"color\" is null\n                    and \"chats\".\"icon\" is null\n                    and \"chats\".\"is_all\" = false\n                    and \"chats\".\"captain_agent_id\" is null\n                    and \"chats\".\"dm_member_one_stint\" is null\n                    and \"chats\".\"dm_member_one_user_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is null\n                    and \"chats\".\"dm_member_two_user_id\" is null\n                    and \"chats\".\"parent_chat_id\" is not null\n                    and \"chats\".\"parent_chat_kind\" = 'channel'\n                )\n                or (\n                    \"chats\".\"kind\" = 'captain'\n                    and \"chats\".\"name\" is null\n                    and \"chats\".\"color\" is null\n                    and \"chats\".\"icon\" is null\n                    and \"chats\".\"is_all\" = false\n                    and \"chats\".\"captain_agent_id\" is not null\n                    and \"chats\".\"dm_member_one_stint\" is null\n                    and \"chats\".\"dm_member_one_user_id\" is null\n                    and \"chats\".\"dm_member_two_stint\" is null\n                    and \"chats\".\"dm_member_two_user_id\" is null\n                    and \"chats\".\"parent_chat_id\" is null\n                    and \"chats\".\"parent_chat_kind\" is null\n                )\n            )"
         }
       },
       "isRLSEnabled": false
@@ -6423,16 +6510,10 @@
       },
       "isRLSEnabled": false
     },
-    "public.channel_members": {
-      "name": "channel_members",
+    "public.channel_participants": {
+      "name": "channel_participants",
       "schema": "",
       "columns": {
-        "agent_id": {
-          "name": "agent_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "chat_id": {
           "name": "chat_id",
           "type": "text",
@@ -6463,68 +6544,12 @@
           "name": "user_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {
-        "channel_members_user_key": {
-          "name": "channel_members_user_key",
-          "columns": [
-            {
-              "expression": "server_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "chat_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"channel_members\".\"user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "channel_members_agent_key": {
-          "name": "channel_members_agent_key",
-          "columns": [
-            {
-              "expression": "server_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "chat_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "agent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"channel_members\".\"agent_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "channel_members_user_idx": {
-          "name": "channel_members_user_idx",
+        "channel_participants_user_idx": {
+          "name": "channel_participants_user_idx",
           "columns": [
             {
               "expression": "server_id",
@@ -6534,27 +6559,6 @@
             },
             {
               "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "channel_members_agent_idx": {
-          "name": "channel_members_agent_idx",
-          "columns": [
-            {
-              "expression": "server_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "agent_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -6567,9 +6571,9 @@
         }
       },
       "foreignKeys": {
-        "channel_members_chat_fk": {
-          "name": "channel_members_chat_fk",
-          "tableFrom": "channel_members",
+        "channel_participants_chat_fk": {
+          "name": "channel_participants_chat_fk",
+          "tableFrom": "channel_participants",
           "tableTo": "chats",
           "columnsFrom": [
             "server_id",
@@ -6584,9 +6588,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "channel_members_membership_fk": {
-          "name": "channel_members_membership_fk",
-          "tableFrom": "channel_members",
+        "channel_participants_membership_fk": {
+          "name": "channel_participants_membership_fk",
+          "tableFrom": "channel_participants",
           "tableTo": "server_memberships",
           "columnsFrom": [
             "server_id",
@@ -6598,34 +6602,24 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "channel_members_agent_fk": {
-          "name": "channel_members_agent_fk",
-          "tableFrom": "channel_members",
-          "tableTo": "agents",
-          "columnsFrom": [
-            "server_id",
-            "agent_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
+      "compositePrimaryKeys": {
+        "channel_participants_server_id_chat_id_user_id_pk": {
+          "name": "channel_participants_server_id_chat_id_user_id_pk",
+          "columns": [
+            "server_id",
+            "chat_id",
+            "user_id"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "channel_members_kind": {
-          "name": "channel_members_kind",
-          "value": "\"channel_members\".\"chat_kind\" = 'channel'"
-        },
-        "channel_members_shape": {
-          "name": "channel_members_shape",
-          "value": "num_nonnulls(\"channel_members\".\"user_id\", \"channel_members\".\"agent_id\") = 1"
+        "channel_participants_kind": {
+          "name": "channel_participants_kind",
+          "value": "\"channel_participants\".\"chat_kind\" = 'channel'"
         }
       },
       "isRLSEnabled": false
@@ -11195,7 +11189,7 @@
           ],
           "columnsTo": [
             "server_id",
-            "id"
+            "chat_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -11920,7 +11914,7 @@
           ],
           "columnsTo": [
             "server_id",
-            "id"
+            "chat_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -11966,18 +11960,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "asked_chat_id": {
-          "name": "asked_chat_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_message_id": {
-          "name": "asked_message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "attribution": {
           "name": "attribution",
           "type": "text",
@@ -12001,7 +11983,7 @@
           "name": "fired_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "kind": {
           "name": "kind",
@@ -12019,7 +12001,7 @@
           "name": "owner_agent_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "reminder_fire_id": {
           "name": "reminder_fire_id",
@@ -12043,13 +12025,13 @@
           "name": "summary",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "title": {
           "name": "title",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "trigger_fire_id": {
           "name": "trigger_fire_id",
@@ -12106,28 +12088,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "message_causes_asked_message_idx": {
-          "name": "message_causes_asked_message_idx",
-          "columns": [
-            {
-              "expression": "server_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "asked_message_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"message_causes\".\"asked_message_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -12158,23 +12118,6 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "message_causes_asked_message_fk": {
-          "name": "message_causes_asked_message_fk",
-          "tableFrom": "message_causes",
-          "tableTo": "chat_messages",
-          "columnsFrom": [
-            "server_id",
-            "asked_chat_id",
-            "asked_message_id"
-          ],
-          "columnsTo": [
-            "server_id",
-            "chat_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -12187,11 +12130,11 @@
         },
         "message_causes_kind": {
           "name": "message_causes_kind",
-          "value": "\"message_causes\".\"kind\" in ('message', 'reminder_fire', 'trigger_fire')"
+          "value": "\"message_causes\".\"kind\" in ('reminder_fire', 'trigger_fire')"
         },
         "message_causes_shape": {
           "name": "message_causes_shape",
-          "value": "case \"message_causes\".\"kind\"\n                when 'message' then\n                    num_nonnulls(\"message_causes\".\"asked_chat_id\", \"message_causes\".\"asked_message_id\") = 2\n                    and num_nonnulls(\n                        \"message_causes\".\"trigger_id\", \"message_causes\".\"trigger_fire_id\", \"message_causes\".\"reminder_id\",\n                        \"message_causes\".\"reminder_fire_id\", \"message_causes\".\"anchor_chat_id\", \"message_causes\".\"description\",\n                        \"message_causes\".\"fired_at\", \"message_causes\".\"owner_agent_id\", \"message_causes\".\"summary\", \"message_causes\".\"title\"\n                    ) = 0\n                else\n                    num_nonnulls(\"message_causes\".\"asked_chat_id\", \"message_causes\".\"asked_message_id\") = 0\n                    and num_nonnulls(\n                        \"message_causes\".\"fired_at\", \"message_causes\".\"owner_agent_id\", \"message_causes\".\"summary\", \"message_causes\".\"title\"\n                    ) = 4\n                    and num_nonnulls(\"message_causes\".\"trigger_id\", \"message_causes\".\"trigger_fire_id\")\n                        = case when \"message_causes\".\"kind\" = 'trigger_fire' then 2 else 0 end\n                    and num_nonnulls(\"message_causes\".\"reminder_id\", \"message_causes\".\"reminder_fire_id\")\n                        = case when \"message_causes\".\"kind\" = 'reminder_fire' then 2 else 0 end\n            end"
+          "value": "(\n                \"message_causes\".\"kind\" = 'trigger_fire'\n                and \"message_causes\".\"trigger_id\" is not null\n                and \"message_causes\".\"trigger_fire_id\" is not null\n                and \"message_causes\".\"reminder_id\" is null\n                and \"message_causes\".\"reminder_fire_id\" is null\n            ) or (\n                \"message_causes\".\"kind\" = 'reminder_fire'\n                and \"message_causes\".\"reminder_id\" is not null\n                and \"message_causes\".\"reminder_fire_id\" is not null\n                and \"message_causes\".\"trigger_id\" is null\n                and \"message_causes\".\"trigger_fire_id\" is null\n            )"
         }
       },
       "isRLSEnabled": false
@@ -12834,7 +12777,7 @@
         },
         "model_connections_auth_kind": {
           "name": "model_connections_auth_kind",
-          "value": "(\"model_connections\".\"provider\" = 'claude' and \"model_connections\".\"auth_kind\" = 'setup-token')\n                or (\"model_connections\".\"provider\" in ('chatgpt', 'xai') and \"model_connections\".\"auth_kind\" in ('oauth', 'api-key'))\n                or (\"model_connections\".\"provider\" in ('gemini', 'openrouter') and \"model_connections\".\"auth_kind\" = 'api-key')"
+          "value": "(\"model_connections\".\"provider\" = 'claude' and \"model_connections\".\"auth_kind\" = 'setup-token')\n                or (\"model_connections\".\"provider\" in ('chatgpt', 'xai') and \"model_connections\".\"auth_kind\" in ('oauth', 'api-key'))\n                or (\"model_connections\".\"provider\" = 'gemini' and \"model_connections\".\"auth_kind\" in ('antigravity-login', 'api-key'))\n                or (\"model_connections\".\"provider\" = 'openrouter' and \"model_connections\".\"auth_kind\" = 'api-key')"
         },
         "model_connections_status": {
           "name": "model_connections_status",
@@ -12855,23 +12798,25 @@
       "name": "projects",
       "schema": "",
       "columns": {
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
+        "chat_id": {
+          "name": "chat_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
         },
-        "archived_by_user_id": {
-          "name": "archived_by_user_id",
+        "chat_is_all": {
+          "name": "chat_is_all",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "chat_kind": {
+          "name": "chat_kind",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "color": {
-          "name": "color",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'channel'"
         },
         "created_at": {
           "name": "created_at",
@@ -12886,42 +12831,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "deleted_by_user_id": {
-          "name": "deleted_by_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "icon": {
-          "name": "icon",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "server_id": {
           "name": "server_id",
           "type": "text",
@@ -12935,39 +12844,23 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "projects_server_name_key": {
-          "name": "projects_server_name_key",
-          "columns": [
-            {
-              "expression": "server_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "lower(\"name\")",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
-        "projects_server_id_servers_id_fk": {
-          "name": "projects_server_id_servers_id_fk",
+        "projects_chat_fk": {
+          "name": "projects_chat_fk",
           "tableFrom": "projects",
-          "tableTo": "servers",
+          "tableTo": "chats",
           "columnsFrom": [
-            "server_id"
+            "server_id",
+            "chat_id",
+            "chat_kind",
+            "chat_is_all"
           ],
           "columnsTo": [
-            "id"
+            "server_id",
+            "id",
+            "kind",
+            "is_all"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -13005,12 +12898,12 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "projects_server_id_key": {
-          "name": "projects_server_id_key",
+        "projects_server_id_chat_id_key": {
+          "name": "projects_server_id_chat_id_key",
           "nullsNotDistinct": false,
           "columns": [
             "server_id",
-            "id"
+            "chat_id"
           ]
         },
         "projects_task_key_id_key": {
@@ -13023,17 +12916,13 @@
       },
       "policies": {},
       "checkConstraints": {
-        "projects_archive_shape": {
-          "name": "projects_archive_shape",
-          "value": "(\"projects\".\"archived_at\" is null) = (\"projects\".\"archived_by_user_id\" is null)"
+        "projects_chat_kind": {
+          "name": "projects_chat_kind",
+          "value": "\"projects\".\"chat_kind\" = 'channel'"
         },
-        "projects_delete_shape": {
-          "name": "projects_delete_shape",
-          "value": "(\"projects\".\"deleted_at\" is null) = (\"projects\".\"deleted_by_user_id\" is null)"
-        },
-        "projects_description_length": {
-          "name": "projects_description_length",
-          "value": "\"projects\".\"description\" is null or char_length(\"projects\".\"description\") between 1 and 500"
+        "projects_chat_not_all": {
+          "name": "projects_chat_not_all",
+          "value": "\"projects\".\"chat_is_all\" = false"
         }
       },
       "isRLSEnabled": false
@@ -15608,9 +15497,26 @@
           ],
           "columnsTo": [
             "server_id",
-            "id"
+            "chat_id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "tasks_chat_project_fk": {
+          "name": "tasks_chat_project_fk",
+          "tableFrom": "tasks",
+          "tableTo": "chats",
+          "columnsFrom": [
+            "server_id",
+            "chat_id",
+            "project_id"
+          ],
+          "columnsTo": [
+            "server_id",
+            "id",
+            "parent_chat_id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         },
         "tasks_origin_fk": {

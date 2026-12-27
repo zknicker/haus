@@ -111,3 +111,23 @@ test('draining the pool at shutdown cancels every armed compaction', () => {
     time.advance(dueMs);
     expect(session.compactions).toBe(0);
 });
+
+test('no session is closed while it compacts, whether for room or for the warm limit', async () => {
+    const { freed, newSession, pool, reported, time } = setup({ idleMs: 240 * minute, maxWarm: 1 });
+    pool.setIdleCompaction(true);
+    const compacting = newSession();
+    pool.park('agent-a', identity, compacting, time.now());
+    time.advance(dueMs);
+    expect(pool.oldestParkedAt).toBeNull();
+    expect(pool.evictOldest()).toEqual([]);
+    const other = newSession();
+    expect(pool.park('agent-b', identity, other, time.now())).toEqual([other]);
+    expect(freed).toEqual([]);
+
+    compacting.finish?.(result);
+    await reported.current.promise;
+    await nextTurn();
+    expect(freed).toEqual(['freed']);
+    expect(pool.oldestParkedAt).toBe(0);
+    expect(pool.evictOldest()).toEqual([compacting]);
+});

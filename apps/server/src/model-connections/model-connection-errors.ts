@@ -35,6 +35,13 @@ export class ModelSignInNotFoundError extends Error {
     }
 }
 
+export class ModelSignInCodeError extends Error {
+    constructor() {
+        super("That is not Google's code. Copy it again.");
+        this.name = 'ModelSignInCodeError';
+    }
+}
+
 export class RunnerNotConnectedError extends Error {
     readonly reason = 'runner-not-connected' as const;
 

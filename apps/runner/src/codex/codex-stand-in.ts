@@ -8,6 +8,7 @@ import { createConnectionBook } from '../model-connections/connection-book.ts';
 import { connectionModels, piProviderFor } from '../pi/pi-models.ts';
 import type { RunTools } from '../run-context.ts';
 import { cleanups, startedRun } from '../runner-test-server.ts';
+import { createMemoryRoom } from '../turn/memory-room.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { chatGptConnection } from './codex-connections.fixture.ts';
@@ -158,7 +159,7 @@ export const captainPolicy: RunnerSessionPolicy = {
     warmIdleMs: 60 * 60_000,
 };
 
-const taskPolicy: RunnerSessionPolicy = {
+export const taskPolicy: RunnerSessionPolicy = {
     ...captainPolicy,
     idleCompaction: false,
     kind: 'task',
@@ -182,6 +183,7 @@ export async function codexRig(input: {
     await book.replace([connection]);
     const logs: string[] = [];
     const harness = createCodexHarness({
+        memory: createMemoryRoom(),
         hooks: {
             busy: () => false,
             compacted: () => Promise.resolve(),

@@ -2,6 +2,7 @@ import * as z from 'zod';
 
 const configSchema = z.object({
     HAUS_RUNNER_DATA_DIR: z.string().trim().min(1).default('/data'),
+    HAUS_RUNNER_MAX_ANTIGRAVITY: z.coerce.number().int().positive().max(64).default(8),
     HAUS_RUNNER_MAX_CLAUDE: z.coerce.number().int().positive().max(64).default(6),
     HAUS_RUNNER_MAX_CODEX: z.coerce.number().int().positive().max(64).default(6),
     HAUS_RUNNER_MAX_WARM: z.coerce.number().int().positive().max(256).default(16),
@@ -22,6 +23,7 @@ export function parseRunnerConfig(environment: Record<string, string | undefined
     const env = parsed.data;
     return {
         dataDir: env.HAUS_RUNNER_DATA_DIR,
+        maxAntigravity: env.HAUS_RUNNER_MAX_ANTIGRAVITY,
         maxClaude: env.HAUS_RUNNER_MAX_CLAUDE,
         maxCodex: env.HAUS_RUNNER_MAX_CODEX,
         maxWarm: env.HAUS_RUNNER_MAX_WARM,

@@ -23,7 +23,8 @@ test('a GPT Captain on the default effort reasons at its model default, not off'
 });
 
 test('every curated reasoning model gets a default level it supports', () => {
-    for (const runtime of runnerModelCatalog()) {
+    const onPi = runnerModelCatalog().filter(({ id }) => id !== 'gemini');
+    for (const runtime of onPi) {
         for (const listed of runtime.models) {
             const level = defaultThinkingLevel(curatedModel(runtime.id, listed.id));
             if (listed.reasoningEfforts) {

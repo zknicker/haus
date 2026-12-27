@@ -112,6 +112,55 @@ test('restores the latest dump into a throwaway database and drops it', async ()
     }
 });
 
+test('a runner backup restores everything but the Google logins', async () => {
+    const scratch = mkdtempSync(join(tmpdir(), 'haus-runner-backup-'));
+    try {
+        const [data, restored] = [join(scratch, 'data'), join(scratch, 'restored')];
+        const profile = 'agents/agt_1/antigravity/profile/antigravity-cli';
+        const kept = [
+            'agent-sessions/agt_1.json',
+            'agents/agt_1/antigravity/messages.json',
+            'agents/agt_1/session.json',
+            `${profile}/conversations/c1.pb`,
+            `${profile}/settings.json`,
+            'agents/agt_1/home/antigravity-oauth-token.md',
+        ];
+        const secret = [
+            'antigravity/logins/msi_1/.gemini/antigravity-cli/antigravity-oauth-token',
+            'antigravity/logins/msi_1/profiles/abc',
+            `${profile}/antigravity-oauth-token`,
+            `${profile}/antigravity-oauth-token.tmp`,
+        ];
+        for (const file of [...kept, ...secret]) {
+            mkdirSync(dirname(join(data, file)), { recursive: true });
+            writeFileSync(join(data, file), file);
+        }
+        const root = join(scratch, 'backups');
+
+        const backup = runScript(backupScript, {
+            ...environment,
+            HAUS_BACKUP_ROOT: root,
+            HAUS_BACKUP_RUNNER_DIRECTORY: data,
+        });
+
+        expect(backup.stderr).toBe('');
+        expect(backup.stdout).toContain(' runner=copied ');
+        const [stamp = ''] = readdirSync(join(root, 'nightly'));
+        const archive = join(root, 'nightly', stamp, 'runner-data.tar.gz');
+        mkdirSync(restored);
+        expect(Bun.spawnSync(['/usr/bin/tar', '-xzf', archive, '-C', restored]).exitCode).toBe(0);
+        const files = await Array.fromAsync(
+            new Bun.Glob('**/*').scan({ cwd: restored, dot: true })
+        );
+        expect(files.toSorted()).toEqual(kept.toSorted());
+        const verify = runScript(verifyScript, { ...environment, HAUS_BACKUP_ROOT: root });
+        expect(verify.exitCode).toBe(0);
+        expect(verify.stdout).toMatch(/ runner=entries=\d+\n$/u);
+    } finally {
+        rmSync(scratch, { force: true, recursive: true });
+    }
+});
+
 test('fails verification when the runner archive is truncated', () => {
     const latest = readdirSync(join(backupRoot, 'nightly')).sort().at(-1) ?? '';
     const scratch = mkdtempSync(join(tmpdir(), 'haus-truncated-backup-'));

@@ -44,6 +44,12 @@ signed-in runtime.
 - After changing a browser dependency, restart the stack so Vite rebuilds it.
 - Files go to a local S3 gateway. Set `HAUS_ARTIFACT_R2_ENDPOINT` and its keys to use a real bucket.
 
+### Gemini on this Mac's login
+
+`bun run gemini:this-mac` adds a Gemini connection named **This Mac** to the running stack. Google's CLI
+then reads the login it already keeps in your keychain, and Haus copies nothing. Sign in first with
+`agy`. Only a dev stack's runner accepts this connection.
+
 ### Demo data
 
 `apps/server/src/development/seed-*.ts` seeds one demo Server. Most seeds are idempotent and add what
@@ -65,7 +71,13 @@ Add a new Task UI state to `seed-task-showcase-specs*.ts`, and a new message sta
 - **Codex on the runner**: bump the exact `@openai/codex` version in `apps/runner/package.json`, then
   run `apps/runner/src/codex/`. Its tests run the real binary, and `codex-isolation.test.ts` lists
   every tool it may offer.
-- **A new model**: add it to `apps/runner/src/model-catalog.ts`. Nothing checks the id with the vendor,
+- **Antigravity on the runner**: change the version, the build number and the three hashes in
+  `antigravity-binary.ts` from Google's
+  [manifests](https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_arm64.json)
+  (also `darwin_arm64`, `linux_amd64`), then run `apps/runner/src/antigravity/`. Its tests run the
+  real binary: the isolation test lists every tool it may offer, and the compaction and failure tests
+  hold the texts and sizes Haus reads. Compare `antigravity-models.ts` with `agy models`.
+- **A new model**: add it to `apps/runner/src/model-catalog.ts`, or `antigravity-models.ts` for Gemini. Nothing checks the id with the vendor,
   so run one real turn in the [visuals lab](testing.md#visuals-lab) before shipping.
 
 ## iPhone in Simulator

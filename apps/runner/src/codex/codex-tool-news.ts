@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as z from 'zod';
+import { digest } from '../turn/pooled-harness.ts';
 import { contextPart } from './codex-context.ts';
-import { digest } from './codex-process.ts';
 import type { CodexToolSpecs } from './codex-tools.ts';
 
 const seenSchema = z.object({ threadId: z.string(), tools: z.record(z.string(), z.string()) });

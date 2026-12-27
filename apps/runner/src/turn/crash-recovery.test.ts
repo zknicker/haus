@@ -138,7 +138,7 @@ async function restartRunner(server: ServerStandIn, dataDir: string) {
     });
     const turnHost = createTurnHost({
         book,
-        config: { dataDir, maxClaude: 1, maxCodex: 1, maxWarm: 1 },
+        config: { dataDir, maxAntigravity: 1, maxClaude: 1, maxCodex: 1, maxWarm: 1 },
         journal,
         ledger,
         link,
@@ -147,7 +147,7 @@ async function restartRunner(server: ServerStandIn, dataDir: string) {
     await turnHost.recover(await ledger.recover());
     attached = openServerLink({
         book,
-        config: { runnerToken, serverUrl: server.url },
+        config: { dataDir, runnerToken, serverUrl: server.url },
         journal,
         ledger,
         log: () => undefined,

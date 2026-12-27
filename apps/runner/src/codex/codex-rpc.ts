@@ -211,7 +211,7 @@ export function wellFormedJson(message: object) {
     );
 }
 
-async function readLines(stream: ReadableStream<Uint8Array>, line: (text: string) => void) {
+export async function readLines(stream: ReadableStream<Uint8Array>, line: (text: string) => void) {
     const decoder = new TextDecoder();
     let rest = '';
     for await (const chunk of stream) {

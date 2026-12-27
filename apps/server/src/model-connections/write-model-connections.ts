@@ -1,10 +1,10 @@
 import {
     type ModelConnectionAddInput,
-    type ModelConnectionCredential,
     type ModelConnectionRenameInput,
     type ModelConnectionTargetInput,
     type ModelProvider,
     providerSearchesWeb,
+    type SignedInCredential,
 } from '@haus/api';
 import { and, asc, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -138,7 +138,7 @@ export async function insertSignedInConnection(
     db: HausDatabase,
     key: SecretsKey | null,
     input: {
-        credential: Extract<ModelConnectionCredential, { kind: 'oauth' }>;
+        credential: SignedInCredential;
         label: string;
         provider: ModelProvider;
         serverId: string;
@@ -157,7 +157,7 @@ export async function insertSignedInConnection(
         );
         const id = createOpaqueId('mcn');
         await tx.insert(modelConnectionsTable).values({
-            authKind: 'oauth',
+            authKind: input.credential.kind,
             id,
             label: freeLabel(input.label, taken),
             position: taken.size,

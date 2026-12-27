@@ -1,8 +1,6 @@
-import type { Provider } from '@earendil-works/pi-ai';
 import {
     hausAgentVersion,
     type InvocationStartedFrame,
-    type ModelSignInProvider,
     type RunnerDownFrame,
     type RunnerHello,
     type RunnerInventoryFrame,
@@ -18,7 +16,10 @@ import { type InvocationClock, systemInvocationClock } from './invocations/invoc
 import type { JournalUploads } from './journal/journal-uploads.ts';
 import { runnerModelCatalog } from './model-catalog.ts';
 import type { ConnectionBook } from './model-connections/connection-book.ts';
-import { createSignIns } from './pi/pi-sign-ins.ts';
+import {
+    type ConnectionFrameOptions,
+    createConnectionFrames,
+} from './model-connections/connection-frames.ts';
 import type { AgentReset, RunnerLink, TurnHost } from './run-context.ts';
 import { createRunTools, type RunToolset } from './tools/run-tools.ts';
 import { harnessIds } from './turn/runtime-driver.ts';
@@ -31,13 +32,13 @@ const draining: RunnerUpFrame = { type: 'runner-draining' };
 
 export function openServerLink(input: {
     book: ConnectionBook;
-    config: Pick<RunnerConfig, 'runnerToken' | 'serverUrl'>;
+    config: Pick<RunnerConfig, 'dataDir' | 'runnerToken' | 'serverUrl'>;
+    connections?: ConnectionFrameOptions;
     invocationClock?: InvocationClock;
     journal?: JournalUploads;
     ledger: DispatchLedger;
     log?: (line: string) => void;
     reconnectDelaysMs?: readonly number[];
-    signInProvider?: (provider: ModelSignInProvider) => Provider;
     turnHost: TurnHost;
 }) {
     const log = input.log ?? ((line: string) => process.stderr.write(`${line}\n`));
@@ -67,9 +68,12 @@ export function openServerLink(input: {
             }
         },
     };
-    const signIns = createSignIns({
+    const connections = createConnectionFrames({
+        book: input.book,
+        dataDir: input.config.dataDir,
         link,
-        ...(input.signInProvider ? { provider: input.signInProvider } : {}),
+        log,
+        options: input.connections ?? {},
     });
 
     const resetAgent = (agentId: string, reset: AgentReset) =>
@@ -110,16 +114,8 @@ export function openServerLink(input: {
                 return input.journal?.acknowledge(frame);
             case 'runner-runtime-settings':
                 return input.turnHost.runtimeSettings(frame);
-            case 'runner-model-connections':
-                return void input.book.replace(frame.connections);
-            case 'runner-connection-credential-ack':
-                return void input.book.acknowledge(frame, link);
-            case 'runner-sign-in-start':
-                return signIns.start(frame);
-            case 'runner-sign-in-cancel':
-                return signIns.cancel(frame);
             default:
-                return frame satisfies never;
+                return connections.handle(frame);
         }
     };
 
@@ -219,7 +215,7 @@ export function openServerLink(input: {
                     current.send(JSON.stringify(frame));
                     return true;
                 });
-                void input.book.resend(link);
+                connections.attached();
                 ready.resolve();
                 return;
             }
@@ -251,6 +247,7 @@ export function openServerLink(input: {
         },
         close() {
             closed = true;
+            void connections.close();
             if (retry) {
                 clearTimeout(retry);
             }

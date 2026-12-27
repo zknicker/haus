@@ -71,11 +71,11 @@ export interface RunTurnInput {
 export async function runTurn(input: RunTurnInput) {
     const { start } = input;
     const context = await readAgentContext(input);
+    const { kind } = context.policy;
     const harness = harnessFor({
         modelId: start.modelId,
         provider: input.connection.provider,
     });
-    const { kind } = context.policy;
     const composed = composeInstructions(start, context.skills, harness, context.policy);
     const assigned = {
         generation: start.sessionGeneration,

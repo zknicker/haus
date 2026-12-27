@@ -1,9 +1,15 @@
 export type { AgentInboxItem, PullRequestChange } from './agent-inbox-item.ts';
 export { formatMessageAskedIn } from './asked-in-format.ts';
-export { renderClaudeTaskNote, renderCodexTaskNote } from './task-note.ts';
+export {
+    renderClaudeTaskNote,
+    renderCodexTaskNote,
+    renderAntigravityTaskNote,
+} from './task-note.ts';
 export { composeDriveConflictInput } from './inbox-drive-conflict-format.ts';
 export { composeProcessExitInput } from './inbox-process-exit-format.ts';
 export { carriedHistoryCut } from './carried-history.ts';
+export { formatCutRequest, formatEarlierMessages, formatSummarized } from './earlier-messages.ts';
+export { formatToolResultCut } from './tool-result-cut.ts';
 export { composeTurnCutInput } from './inbox-turn-cut-format.ts';
 export {
     composeInboxDrain,

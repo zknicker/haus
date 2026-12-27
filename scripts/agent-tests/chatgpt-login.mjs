@@ -1,20 +1,12 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { insertSignedInConnection } from '../../apps/server/src/model-connections/write-model-connections.ts';
-import { connectHausDatabase } from '../../apps/server/src/postgres/connection.ts';
-import { parseSecretsKey } from '../../apps/server/src/secrets/sealed-secret.ts';
-import { createDevStackStatePaths } from '../dev-stack-shared.mjs';
+import { insertStackLogin, stackSecretsKey } from './stack-login.mjs';
 
 export const codexAuthPath = path.join(homedir(), '.codex', 'auth.json');
 
 export async function seedChatgptLogin(harness, { label, env = process.env } = {}) {
-    const encodedKey = env.HAUS_SECRETS_KEY;
-    if (!encodedKey) {
-        throw new Error(
-            'A ChatGPT eval login needs HAUS_SECRETS_KEY: run through `bun run eval` or varlock.'
-        );
-    }
+    const secretsKey = stackSecretsKey(env, 'chatgpt');
     const credential = codexCredential(readCodexAuth());
     // WARNING: ChatGPT refresh tokens rotate. A refresh here signs the Codex CLI out.
     if (credential.expires - Date.now() < minimumValidityMs) {
@@ -22,27 +14,12 @@ export async function seedChatgptLogin(harness, { label, env = process.env } = {
             'The Codex CLI access token expires within 6 hours; run any `codex` command to refresh it, then rerun.'
         );
     }
-    const database = await connectHausDatabase(stackDatabaseUrl());
-    try {
-        const connectionId = await insertSignedInConnection(
-            database.db,
-            parseSecretsKey(encodedKey),
-            {
-                credential: { credential, kind: 'oauth' },
-                label,
-                provider: 'chatgpt',
-                serverId: harness.serverId,
-            }
-        );
-        await harness.trpc('modelConnections.setWebSearch', {
-            connectionId,
-            enabled: true,
-            serverId: harness.serverId,
-        });
-        return connectionId;
-    } finally {
-        await database.close();
-    }
+    return await insertStackLogin(harness, {
+        credential: { credential, kind: 'oauth' },
+        label,
+        provider: 'chatgpt',
+        secretsKey,
+    });
 }
 
 export function codexCredential(auth) {
@@ -73,18 +50,4 @@ function readCodexAuth() {
     } catch (cause) {
         throw new Error(`No Codex CLI login at ${codexAuthPath}; run \`codex login\`.`, { cause });
     }
-}
-
-function stackDatabaseUrl() {
-    const { postgresSocketRoot } = createDevStackStatePaths({
-        baseEnvironment: process.env,
-        repositoryRoot: process.cwd(),
-    });
-    const socket = readdirSync(postgresSocketRoot).find((entry) =>
-        /^\.s\.PGSQL\.\d+$/u.test(entry)
-    );
-    if (!socket) {
-        throw new Error(`No PostgreSQL socket under ${postgresSocketRoot}; is the dev stack up?`);
-    }
-    return `postgres://haus@127.0.0.1:${socket.split('.').at(-1)}/haus`;
 }

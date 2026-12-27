@@ -15,7 +15,7 @@ export function openTurnNotices(input: {
     onDelivered(receipt: NoticeReceipt): void;
     primaryNotice: string | null;
     runtimeDir: string;
-    session: Pick<RuntimeSession, 'steer'>;
+    session: Pick<RuntimeSession, 'steer' | 'steersDuringCalls'>;
 }) {
     let lastDelivered = input.primaryNotice;
     const inFlight = new Set<Promise<boolean>>();
@@ -42,7 +42,7 @@ export function openTurnNotices(input: {
         delivery.then(forget, forget);
         return delivery;
     };
-    const coordinator = noticeCoordinator(tracked);
+    const coordinator = noticeCoordinator(tracked, input.session.steersDuringCalls);
     const deliver = async (notice: string, receipt?: NoticeReceipt) => {
         const accepted =
             notice === input.primaryNotice
@@ -79,7 +79,10 @@ export function openTurnNotices(input: {
     };
 }
 
-export function noticeCoordinator(deliver: (notice: string) => Promise<boolean>) {
+export function noticeCoordinator(
+    deliver: (notice: string) => Promise<boolean>,
+    deliversDuringCalls = false
+) {
     let pending: { notice: string; resolvers: ((accepted: boolean) => void)[] } | null = null;
     const inFlightToolCalls = new Set<string>();
     let closed = false;
@@ -102,6 +105,9 @@ export function noticeCoordinator(deliver: (notice: string) => Promise<boolean>)
             }
         }
     };
+    const release = () => {
+        flush().catch((error: unknown) => console.error('Notice delivery failed.', error));
+    };
     return {
         close() {
             closed = true;
@@ -115,16 +121,22 @@ export function noticeCoordinator(deliver: (notice: string) => Promise<boolean>)
             }
             return new Promise<boolean>((resolve) => {
                 pending = { notice, resolvers: [...(pending?.resolvers ?? []), resolve] };
+                if (deliversDuringCalls && inFlightToolCalls.size > 0) {
+                    release();
+                }
             });
         },
         toolCallSettled(toolCallId: string) {
             inFlightToolCalls.delete(toolCallId);
             if (inFlightToolCalls.size === 0) {
-                flush().catch((error: unknown) => console.error('Notice delivery failed.', error));
+                release();
             }
         },
         toolCallStarted(toolCallId: string) {
             inFlightToolCalls.add(toolCallId);
+            if (deliversDuringCalls) {
+                release();
+            }
         },
     };
 }

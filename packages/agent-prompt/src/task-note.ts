@@ -3,20 +3,33 @@ import type { TaskPromptRenderInput } from './task-session-instructions.ts';
 
 type NoteTask = TaskPromptRenderInput['task'];
 
+const claudeNote = {
+    paths: '',
+    runner: " The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach.",
+    written:
+        'The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read.',
+};
+
+const deadPaths = ' A file path on a Computer opens nothing for the people reading.';
+
 /** What a Task on Claude Code needs to know about Haus, appended to Claude Code's own system prompt. */
 export function renderClaudeTaskNote(task: NoteTask) {
+    return renderTaskNote(task, claudeNote);
+}
+
+/** What a Task on Antigravity needs to know about Haus, appended to Google's own system prompt. */
+export function renderAntigravityTaskNote(task: NoteTask) {
     return renderTaskNote(task, {
-        paths: '',
-        runner: " The working directory and platform in your environment section describe Haus's own runner, which your tools cannot reach.",
-        written:
-            'The text you write, between tool calls and at the end of your turn, is posted to that chat as you finish it, and it is what the people following this Task read.',
+        ...claudeNote,
+        paths: ' A file path or a `file://` link opens nothing for the people reading, so a file is named by its path in backticks.',
+        runner: " The workspace and the artifact directory in your user information are on Haus's own runner, which your tools cannot reach, so a report goes in the chat or in Drive.",
     });
 }
 
 /** What a Task on Codex needs to know about Haus, given to Codex as its developer instructions. */
 export function renderCodexTaskNote(task: NoteTask) {
     return renderTaskNote(task, {
-        paths: ' A file path on a Computer opens nothing for the people reading.',
+        paths: deadPaths,
         runner: '',
         written:
             'Every message you write, in `commentary` and in `final`, is posted to that chat as you finish it and stays in view there. It is what the people following this Task read, so the final message adds to the ones above it.',

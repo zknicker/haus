@@ -6,9 +6,9 @@ import { SQL } from 'bun';
 import { migrateHausDatabase } from '../src/postgres/migrations.ts';
 import { startEmptyDatabase } from './postgres-cluster.ts';
 
-const migrationTag = '0193_channels-for-anyone';
+const migrationTag = '0194_channels-for-anyone';
 
-test('0193 splits each Project from its channel and keeps who was in it', async () => {
+test('0194 splits each Project from its channel and keeps who was in it', async () => {
     const cluster = await startEmptyDatabase();
     const folder = await mkdtemp(join(tmpdir(), 'haus-channels-'));
     const database = new SQL({ max: 1, url: cluster.databaseUrl });

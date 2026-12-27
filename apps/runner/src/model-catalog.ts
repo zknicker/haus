@@ -1,11 +1,11 @@
 import type { Api, Model, Provider } from '@earendil-works/pi-ai';
 import { createModels } from '@earendil-works/pi-ai/models';
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
-import { googleProvider } from '@earendil-works/pi-ai/providers/google';
 import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex';
 import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
 import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
 import type { AgentReasoningEffort, ComputerRuntime } from '@haus/api';
+import { antigravityCatalog } from './antigravity/antigravity-models.ts';
 import { noAmbientAuth } from './pi/pi-models.ts';
 
 export const curatedModels = [
@@ -28,12 +28,6 @@ export const curatedModels = [
         provider: xaiProvider,
     },
     {
-        id: 'gemini',
-        label: 'Gemini',
-        modelIds: ['gemini-4-argon', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'],
-        provider: googleProvider,
-    },
-    {
         id: 'openrouter',
         label: 'OpenRouter',
         modelIds: [
@@ -52,7 +46,7 @@ export const curatedModels = [
 }[];
 
 export function runnerModelCatalog() {
-    return curatedModels.map((family) => {
+    const families = curatedModels.map((family) => {
         const provider = family.provider();
         const models = createModels({ authContext: noAmbientAuth });
         models.setProvider(provider);
@@ -69,6 +63,8 @@ export function runnerModelCatalog() {
         };
         return runtime;
     });
+    const gemini: ComputerRuntime = { id: 'gemini', label: 'Gemini', models: antigravityCatalog() };
+    return families.toSpliced(-1, 0, gemini);
 }
 
 function catalogModel(model: Model<Api>) {

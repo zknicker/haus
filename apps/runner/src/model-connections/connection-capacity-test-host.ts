@@ -93,7 +93,7 @@ export async function capacityRunner(
         link: runner.link,
         log: (line) => logs.push(line),
         now: () => new Date(clock.at),
-        usageUrls: { chatgpt: `${server.url}${chatgptPath}` },
+        sources: { chatgptUrl: `${server.url}${chatgptPath}`, dataDir: runner.dataDir },
     });
     return { clock, logs, reader, runner, server };
 }

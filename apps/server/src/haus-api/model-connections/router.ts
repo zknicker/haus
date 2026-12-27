@@ -12,6 +12,7 @@ import { setModelConnectionEnabledProcedure } from './set-enabled.ts';
 import { setModelConnectionWebSearchProcedure } from './set-web-search.ts';
 import { modelSignInProcedure } from './sign-in.ts';
 import { startModelSignInProcedure } from './start-sign-in.ts';
+import { submitModelSignInCodeProcedure } from './submit-sign-in-code.ts';
 
 export const modelConnectionsRouter = createRouter({
     add: addModelConnectionProcedure,
@@ -27,4 +28,5 @@ export const modelConnectionsRouter = createRouter({
     setWebSearch: setModelConnectionWebSearchProcedure,
     signIn: modelSignInProcedure,
     startSignIn: startModelSignInProcedure,
+    submitSignInCode: submitModelSignInCodeProcedure,
 });

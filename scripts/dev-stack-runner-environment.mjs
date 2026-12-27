@@ -18,6 +18,7 @@ export function createRunnerProcessEnvironment({
     startupEnvironment,
 }) {
     const environment = {
+        HAUS_DEV_ANTIGRAVITY_THIS_MAC: '1',
         HAUS_RUNNER_DATA_DIR: runnerDataRoot,
         HAUS_RUNNER_TOKEN: runnerToken,
         HAUS_SERVER_URL: serverUrl,

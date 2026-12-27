@@ -91,6 +91,14 @@ docker exec -u haus-runner haus-runner /app/apps/runner/container/prove-network-
   reopens from disk. On a Mac, text work took 104 to 176 MB. Sixty 0.7 MB screenshots took 327 MB over
   WebSocket, 1.5 GB over the HTTP fallback, and 275 MB after reopening, which takes 55 ms. Linux was
   not measured.
+- Eight Antigravity processes may run on top of those, six of them for Tasks. One took 226 to 250 MB on
+  a Mac, about 90 MB of it program code that all of them share. Eight at 250 MB, six Codex at 300 MB
+  and the runner's own 166 MB come to 3.97 GB. Linux was not measured.
+- Six Claude processes on top of those do not fit. Before the runner opens a process with less than
+  512 MB free, it closes the one that has been idle longest, whichever program it is, unless it is
+  compacting. Cached files count as free. Nothing closes a busy one or makes a turn wait for memory:
+  the most the container had ever used by 2026-12-26, before Gemini, was 1.7 GB, and eight Antigravity
+  processes add about 2 GB to that.
 - `haus_runner_data` holds every Agent's session. Losing it costs their context, not Haus history.
 - If the start or the proof fails, the previous image comes back and the Server stays on the new
   release.
@@ -113,7 +121,8 @@ The database has three roles: `haus_bootstrap` migrates, `haus_runtime` reads an
 ## Backups
 
 `apps/server/operations/backup-haus` writes a checked database dump and the runner volume to `backups/nightly/`,
-keeping 14 nights and 4 weeks. It does not cover `data/attachments`, which also holds Skool sessions,
+keeping 14 nights and 4 weeks. It leaves out the Google logins Gemini uses, because each works like a
+password. It does not cover `data/attachments`, which also holds Skool sessions,
 and nothing leaves the mini.
 
 Its nightly job, `com.haus.local-backup`, was not installed when checked on 2026-12-22. Look for a
@@ -151,6 +160,9 @@ docker run --rm --network none -v haus_runner_data:/data \
   "$(docker inspect --format '{{.Config.Image}}' haus-postgres)" \
   -c 'rm -rf /data/* && tar -xzf /backup/runner-data.tar.gz -C /data'
 ```
+
+The archive holds no Google logins, so after this a person signs in again to each Gemini plan in
+Settings → Models. Until then its Agents fail with that request.
 
 Then start the Server and check `/healthz`:
 
