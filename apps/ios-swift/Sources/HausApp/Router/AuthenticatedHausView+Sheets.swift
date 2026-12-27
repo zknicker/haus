@@ -10,11 +10,20 @@ extension AuthenticatedHausView {
         switch sheet {
         case .askAnything:
             askAnythingCard
+        case .newChannel:
+            NewChannelFormView(others: store.channelCandidates) { name, members in
+                let chatID = try await store.createChannel(name: name, members: members)
+                router.open(.channel(chatID: chatID), from: .outside)
+            }
+        case .renameChannel(let chatID):
+            if let name = store.chatsByID[chatID]?.name {
+                RenameChannelFormView(name: name) { try await store.renameChannel(chatID: chatID, to: $0) }
+            }
         case .newProject:
-            NewChannelFormView(
-                create: { [store] draft in try await store.createNativeChannel(draft) },
-                onCreated: { router.open(.channel(chatID: $0.id), from: .outside) }
-            )
+            NewProjectFormView { name in
+                let project = try await store.projects.create(name: name)
+                router.open(.projectSettings(projectID: project.id), from: .outside)
+            }
         case .newCaptain:
             NewCaptainFormView(
                 projects: askProjects,
@@ -23,16 +32,13 @@ extension AuthenticatedHausView {
                 create: { draft in try await createCaptain(draft) }
             )
             .task { await loadAskChoices() }
-        case .archivedProjects:
+        case .archivedChannels:
             ArchivedChannelsView(
                 load: { [store] in
                     guard let serverID = await store.activeServer?.id else { throw HausStoreError.serverUnavailable }
                     return try await store.archivedChannelPresentations(serverID: serverID)
                 },
-                restore: { [store] channel in
-                    guard let serverID = await store.activeServer?.id else { throw HausStoreError.serverUnavailable }
-                    _ = try await store.unarchiveChannel(chatID: channel.id, serverID: serverID)
-                },
+                restore: { [store] channel in try await store.restoreChannel(chatID: channel.id) },
                 onRestored: { router.open(.channel(chatID: $0.id), from: .outside) }
             )
         case .chatDetails(let conversation):
@@ -40,6 +46,7 @@ extension AuthenticatedHausView {
                 ChatDetailsView(
                     chat: destination,
                     server: server,
+                    membership: destination.durableChat.flatMap { store.channelMembership(chatID: $0.id) },
                     currentActivity: currentActivity(for: destination),
                     loadAgentActivity: { [store] agentID in try await store.agentActivityPresentations(agentID: agentID) },
                     agentWakePause: { store.agentWakePause(agentID: $0) },

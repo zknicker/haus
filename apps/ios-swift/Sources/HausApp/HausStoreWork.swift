@@ -49,13 +49,11 @@ extension HausStore {
         try? await drive.loadRecent(folder: folder)
     }
 
-    /// The Drive folder a place's files live in: a Project's or a Captain's.
+    /// The Drive folder a place's files live in: a Task's Project's, or a
+    /// Captain's. A channel has none.
     func workFolder(_ place: HausWorkPlace) -> String? {
         switch place {
         case .chat(let chatID):
-            if let project = tasks.projects?.first(where: { $0.chatID == chatID }) {
-                return DriveArea.project(key: project.key.rawValue).path + "/"
-            }
             guard let agentID = chatsByID[chatID]?.captainID, let agent = agentsByID[agentID] else { return nil }
             return DriveArea.agent(handle: agent.handle).path + "/"
         case .task(let taskID):

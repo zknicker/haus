@@ -21,8 +21,9 @@ extension AuthenticatedHausView {
             onMarkRead: { chatID in Task { await store.markInboxRowRead(id: chatID) } },
             onRefresh: refreshHome,
             onNewCaptain: store.canManageServer ? { router.present(.newCaptain) } : nil,
+            onNewChannel: { router.present(.newChannel) },
             onNewProject: { router.present(.newProject) },
-            onOpenArchivedProjects: { router.present(.archivedProjects) },
+            onOpenArchivedChannels: { router.present(.archivedChannels) },
             onCompose: { router.composeTask() },
             onOpenSettings: { router.openSettings() }
         )
@@ -121,9 +122,11 @@ extension AuthenticatedHausView {
             palette: store.searchPaletteContent,
             actions: SearchPaletteActions(
                 onSelectCaptain: { router.open(.captain(agentID: $0), from: origin) },
+                onSelectProject: { router.open(.projectSettings(projectID: $0), from: .outside) },
                 onSelectTask: { router.open(.task(taskID: $0), from: origin) },
                 onOpenPeople: { router.open(.settings(.people), from: .outside) },
                 onNewTask: { router.composeTask() },
+                onNewChannel: { router.present(.newChannel) },
                 onNewProject: { router.present(.newProject) },
                 onGoToTasks: { router.selectedTab = .tasks },
                 onGoToSettings: { router.openSettings() },
@@ -157,11 +160,12 @@ extension AuthenticatedHausView {
         }
     }
 
-    /// A fresh Server's next steps. Blank until the Chat list and, for
-    /// someone who can add Captains, the Devices have loaded.
+    /// A fresh Server's next steps. Blank until the Chat list, the Projects
+    /// and, for someone who can add Captains, the Devices have loaded.
     var firstRun: FirstRunPresentation? {
-        guard store.hasLoadedChats, !store.canManageServer || store.computers != nil else { return nil }
-        let projects = store.chats.filter { $0.kind == .channel && !$0.isAll }
+        guard store.hasLoadedChats, let projects = store.projects.activeProjects,
+              !store.canManageServer || store.computers != nil
+        else { return nil }
         guard let copy = FirstRunCopy.needed(
             projectCount: projects.count,
             captainCount: store.agents.count,

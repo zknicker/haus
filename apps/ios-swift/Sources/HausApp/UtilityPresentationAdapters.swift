@@ -44,28 +44,10 @@ extension HausStore {
 
     func archivedChannelPresentations(serverID: String) async throws -> [ArchivedChannelPresentation] {
         try await listArchivedChats(serverID: serverID)
-            .filter { $0.kind == .channel && $0.archivedAt != nil }
             .compactMap { chat in
-                guard let archivedAt = chat.archivedAt else { return nil }
-                return ArchivedChannelPresentation(
-                    id: chat.id,
-                    name: chat.name ?? (chat.isAll ? "all" : "Project"),
-                    archivedAt: archivedAt,
-                    appearance: ChannelAppearance(icon: chat.icon, color: chat.color)
-                )
+                guard chat.kind == .channel, let name = chat.name, let archivedAt = chat.archivedAt else { return nil }
+                return ArchivedChannelPresentation(id: chat.id, name: "#\(name)", archivedAt: archivedAt)
             }
-    }
-
-    @discardableResult
-    func createNativeChannel(_ draft: NewChannelDraft) async throws -> CreatedChannelPresentation {
-        guard let serverID = activeServer?.id else {
-            throw HausStoreError.serverUnavailable
-        }
-        let chat = try await createChannel(name: draft.name, serverID: serverID)
-        return CreatedChannelPresentation(
-            id: chat.id,
-            name: chat.name ?? draft.name
-        )
     }
 
     private func searchPlace(_ result: ChatSearchResult, chat: ChatSummary?) -> (String, MessageSearchChatKind)? {
@@ -79,10 +61,10 @@ extension HausStore {
         return (tasks.record(taskID: taskID)?.title ?? "Task", .task)
     }
 
-    private func searchChatPresentation(_ chat: ChatSummary) -> (String, MessageSearchChatKind) {
+    private func searchChatPresentation(_ chat: ChatSummary) -> (String, MessageSearchChatKind)? {
         switch chat.kind {
         case .channel:
-            return (chat.name ?? (chat.isAll ? "all" : "Project"), .channel)
+            return chat.name.map { ($0, .channel) }
         case .captain:
             let name = chat.captainID.flatMap { agentsByID[$0]?.displayName }
                 ?? chat.peerAgentDisplayName ?? "Captain"

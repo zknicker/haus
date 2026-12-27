@@ -14,8 +14,8 @@ extension HausStore {
         _ = lifecycleAvailability.count
         _ = agentsByID
         _ = membersByID
-        // Channel references resolve their label and appearance from the Chat
-        // list, so a renamed or recolored channel has to reach a drawn row.
+        // Channel references resolve their label from the Chat list, so a
+        // renamed channel has to reach a drawn row.
         _ = chatsByID
         // Shared artifact chips: the open Server's slug decides which links
         // are library links, and a loaded title retitles a chip.
@@ -35,7 +35,7 @@ extension HausStore {
     }
 
     /// The Chat list as an index, resolving a `chat://` reference's live name
-    /// and appearance without scanning every Chat per row.
+    /// without scanning every Chat per row.
     var chatsByID: [String: ChatSummary] {
         let list = chats
         if let cached = projections.chatsByID { return cached }
@@ -101,6 +101,7 @@ extension HausStore {
                 richBlocks: parsed.richBlocks,
                 visualBody: parsed.visuals,
                 cause: message.cause.flatMap(MessageCausePresentation.init),
+                channelPosts: message.channelPosts,
                 tasks: tasksByOrigin[message.id] ?? [],
                 decision: message.body?.decision.map { decisionCard($0, page: page) },
                 runID: message.runID
@@ -134,6 +135,7 @@ extension HausStore {
                 isPending: true,
                 isSendFailed: message.sendState.isFailed,
                 sendRefusal: message.sendState.refusal,
+                canAddAndSend: mentionedOutsiders(message, blocks: parsed.richBlocks) != nil,
                 richBlocks: parsed.richBlocks,
                 visualBody: parsed.visuals
             )

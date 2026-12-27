@@ -55,7 +55,7 @@ extension AuthenticatedHausView {
         let projects = askProjects
         let projectID = AskAnythingPlan.choice(projects.map(\.id), picked: ask.projectID)
         let machines = askMachines
-        let preferredMachine = projectID.flatMap { store.projects.project(chatID: $0)?.defaultMachine?.computerID }
+        let preferredMachine = projectID.flatMap { store.projects.project(id: $0)?.defaultMachine?.computerID }
         let computerID = AskAnythingPlan.choice(machines.map(\.id), picked: ask.computerID, preferred: preferredMachine)
         let models = askModels
         let model = AskAnythingPlan.choice(models.map(\.id), picked: ask.model)
@@ -94,11 +94,8 @@ extension AuthenticatedHausView {
     }
 
     var askProjects: [AskAnythingChoice] {
-        let projectChatIDs = AskAnythingPlan.projectChatIDs(chats: store.chats, projects: store.projects.projects)
-        return store.chatDestinations.compactMap { destination in
-            guard case .channel = destination.kind, let chat = destination.durableChat, projectChatIDs.contains(chat.id)
-            else { return nil }
-            return AskAnythingChoice(id: chat.id, name: chat.title, appearance: chat.appearance)
+        (store.projects.activeProjects ?? []).map { project in
+            AskAnythingChoice(id: project.id, name: project.name, appearance: ProjectAppearance(project))
         }
     }
 

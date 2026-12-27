@@ -58,18 +58,31 @@ extension HausStore {
         return TaskStartedByPresentation(
             person: author?.name ?? "Haus member",
             avatarURL: author?.avatarURL,
-            place: originPlace(chatsByID[origin.chatID]),
+            place: originPlace(chatID: origin.chatID),
             origin: origin
         )
     }
 
     /// Where an origin message was written, as desktop's `originPlace` says it.
-    func originPlace(_ chat: ChatSummary?) -> String {
-        switch chat?.kind {
-        case .channel?: "#\(chat?.name ?? "channel")"
-        case .captain?: chat?.peerAgentDisplayName.map { "\($0)\u{2019}s Captain chat" } ?? "Captain chat"
-        case .dm?, .unknown?, nil: "DM"
+    func originPlace(chatID: String) -> String {
+        chatsByID[chatID].map(originPlace) ?? unlistedPlace(chatID: chatID)
+    }
+
+    func originPlace(_ chat: ChatSummary) -> String {
+        switch chat.kind {
+        case .channel: "#\(chat.name ?? "channel")"
+        case .captain: chat.peerAgentDisplayName.map { "\($0)\u{2019}s Captain chat" } ?? "Captain chat"
+        case .dm: "DM"
+        case .unknown: "Chat"
         }
+    }
+
+    /// A Task's own chat is on no Chat list and goes by its Project, as
+    /// `TaskMessagePlace` names it.
+    private func unlistedPlace(chatID: String) -> String {
+        guard let taskID = taskID(forChatID: chatID) else { return "Chat" }
+        let projectID = tasks.record(taskID: taskID)?.projectID
+        return (tasks.projects ?? projects.projects)?.first { $0.id == projectID }?.name ?? "Task"
     }
 
     func isTaskChatLoaded(chatID: String?) -> Bool {
@@ -77,12 +90,15 @@ extension HausStore {
         return messagesByChatID[chatID] != nil
     }
 
-    /// Where a Chat sits, as a Task names it: `#product`, a Captain's name, or `DM`.
-    func conversationLabel(_ chat: ChatSummary) -> String {
-        switch chat.kind {
-        case .channel: chat.name.map { "#\($0)" } ?? "its project"
+    /// Where a Chat sits, as a Task names it: `#product`, a Captain's name, a
+    /// Task chat's Project, or `DM`, never its peer.
+    func conversationLabel(chatID: String) -> String {
+        guard let chat = chatsByID[chatID] else { return unlistedPlace(chatID: chatID) }
+        return switch chat.kind {
+        case .channel: "#\(chat.name ?? "channel")"
         case .captain: chat.peerAgentDisplayName ?? "its Captain"
-        case .dm, .unknown: "DM"
+        case .dm: "DM"
+        case .unknown: "Chat"
         }
     }
 }

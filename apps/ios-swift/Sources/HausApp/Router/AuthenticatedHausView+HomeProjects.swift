@@ -22,12 +22,14 @@ extension AuthenticatedHausView {
         }
     }
 
-    /// Home's reads: Chats, unread Task chats, the active Tasks, and the
-    /// viewer's Captain pins and folders, which no event carries.
+    /// Home's reads: Chats, unread Task chats, the active Tasks, the Projects
+    /// its first steps count, and the viewer's Captain pins and folders, which
+    /// no event carries.
     func refreshHome() async {
         async let inbox: Void = store.loadInbox()
         async let organization: Void = store.captainOrganization.refresh()
-        _ = await (inbox, organization)
+        async let projects: Void = store.projects.load()
+        _ = await (inbox, organization, projects)
     }
 
     func projectSettingsDestination(_ projectID: String) -> some View {
@@ -36,10 +38,7 @@ extension AuthenticatedHausView {
             project: projects.project(id: projectID),
             devices: (store.computers ?? []).map { ProjectSettingsDevice(id: $0.id, name: $0.name ?? "Device") },
             actions: ProjectSettingsActions(
-                save: { name, key in
-                    try await projects.update(chatID: projectID, name: name, key: key)
-                    await store.loadInbox()
-                },
+                save: { name, key in try await projects.update(projectID: projectID, name: name, key: key) },
                 setDefaultMachine: { try await projects.setDefaultMachine(projectID: projectID, computerID: $0) }
             )
         )
