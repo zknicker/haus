@@ -16,7 +16,6 @@ import { AntigravityDone } from './antigravity-done.ts';
 import { AntigravityEvents } from './antigravity-events.ts';
 import { refusedTool } from './antigravity-failure.ts';
 import { isHausTool, isSearch } from './antigravity-home.ts';
-import { type AntigravityMessage, texts } from './antigravity-messages.ts';
 import { cutRequestText, hasStanding, openingText, restatedText } from './antigravity-prompt.ts';
 import { AntigravityPrompts } from './antigravity-prompts.ts';
 import { keepsNotes } from './antigravity-summary.ts';
@@ -32,7 +31,6 @@ export class AntigravityTurn {
     readonly events = new EventQueue<TurnEvent>();
     private readonly done = new AntigravityDone();
     private readonly items: AntigravityEvents;
-    private readonly ofTurn: AntigravityMessage[] = [];
     private readonly prompts: AntigravityPrompts;
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new Set<string>();
@@ -73,8 +71,8 @@ export class AntigravityTurn {
         return this.deps.thread.client;
     }
 
-    private get cut() {
-        return this.deps.thread.messages.cutDuring(this.ofTurn);
+    private get messages() {
+        return this.deps.thread.messages;
     }
 
     get isSettled() {
@@ -106,12 +104,8 @@ export class AntigravityTurn {
         });
         void this.client.exited.then((error) => this.fail(error));
         signal.addEventListener('abort', this.onAbort, { once: true });
-        const { messages } = this.deps.thread;
-        const earlier = messages.cut;
-        const text = openingText(this.request, texts(earlier));
-        messages.gaveBack(earlier);
-        this.received(this.request.prompt);
-        void this.prompts.add(text);
+        const earlier = this.messages.beginTurn(this.request.prompt);
+        void this.prompts.add(openingText(this.request, earlier));
     }
 
     async steer(text: string) {
@@ -119,13 +113,10 @@ export class AntigravityTurn {
             return idle;
         }
         this.steers.add(text);
-        this.received(text);
-        await this.prompts.add(text, () => this.steers.delete(text));
+        if (await this.prompts.add(text, () => this.steers.delete(text))) {
+            this.messages.add(text);
+        }
         return delivered;
-    }
-
-    private received(text: string) {
-        this.ofTurn.push(this.deps.thread.messages.add(text));
     }
 
     private allows(toolName: string, toolCallId: string) {
@@ -210,6 +201,7 @@ export class AntigravityTurn {
             if (event.type === 'step-finish') {
                 this.usage = addTokenUsage(this.usage, event.usage);
                 this.deps.thread.sampled(event.contextTokens ?? 0);
+                this.messages.stepped();
             }
             if (event.type === 'text-delta') {
                 this.done.wrote(event.text);
@@ -217,36 +209,36 @@ export class AntigravityTurn {
             this.events.push(event);
             if (event.type === 'tool-result' && event.toolName === compactionToolName) {
                 this.hasCompacted = true;
+                this.messages.compacting();
             }
         }
     }
 
     private readSummary() {
-        const summary = this.hasCompacted ? this.deps.thread.messages.compactedInTurn() : null;
+        const found = this.hasCompacted ? this.messages.compactedInTurn() : null;
         this.hasCompacted = false;
-        if (summary !== null) {
+        if (found) {
             this.mustRestate = true;
-            this.losesNotes = !keepsNotes(summary);
-            this.losesStanding = !hasStanding(summary, this.request.context);
+            this.losesNotes = !keepsNotes(found.summary);
+            this.losesStanding = !hasStanding(found.sent, this.request.context);
         }
     }
 
     private missedWords() {
         this.readSummary();
-        return this.mustRestate && !this.hasGoneOn && this.cut.ofTurn.length > 0;
+        return this.mustRestate && !this.hasGoneOn && this.messages.cut.ofTurn.length > 0;
     }
 
     private goOn() {
-        const { all, earlier } = this.cut;
         this.hasGoneOn = true;
         this.mustRestate = false;
         const text = cutRequestText({
             context: this.request.context,
-            done: this.done.lines,
-            earlier,
-            ofTurn: texts(this.ofTurn),
+            done: this.done.record,
+            earlier: this.messages.cut.earlier,
+            ofTurn: this.messages.ofTurn,
         });
-        this.deps.thread.messages.gaveBack(all);
+        this.messages.gaveBack();
         void this.prompts.add(text);
     }
 
@@ -256,16 +248,14 @@ export class AntigravityTurn {
             return;
         }
         this.mustRestate = false;
-        const { all, earlier, ofTurn } = this.cut;
         const context = this.losesStanding ? this.request.context : undefined;
         const text = restatedText({
             context,
-            done: this.losesNotes ? this.done.lines : [],
-            earlier,
-            ofTurn,
+            done: this.losesNotes ? this.done.record : null,
+            ...this.messages.cut,
         });
         if (text !== null && (await this.prompts.add(text))) {
-            this.deps.thread.messages.gaveBack(all);
+            this.messages.gaveBack();
         }
     }
 

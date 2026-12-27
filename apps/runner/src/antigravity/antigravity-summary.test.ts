@@ -20,8 +20,8 @@ async function compactedWith(notes: string, compactAtTokens: number) {
     await ask(session, `${'Shelf log. '.repeat(900)}Read a lot.`);
     const process = join(rig.dir, 'agt_1');
     return {
-        logged: loggedSummary(process, session.sessionId) ?? '',
-        sent: sentSummary(process, session.sessionId) ?? '',
+        logged: loggedSummary(process, session.sessionId)?.summary ?? '',
+        sent: sentSummary(process, session.sessionId)?.summary ?? '',
     };
 }
 

@@ -143,6 +143,7 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   compaction. At the real 256,000 both fit. The session's database has the summary as it was sent, once the
   next step has run. The transcript cuts it at about 49,000 characters, so only an idle compaction, which
   no step follows, is read from there. After one, a message in the missing part comes back once too often.
+  A message sent while Gemini compacts stands after the summary or arrives a step later, so it is not cut.
 - **Haus gives Gemini back only what a compaction cut.** Cut messages come back with the next tool call or
   at the start of the next turn, because Antigravity compacts without a word and takes nothing in before
   its next step. A turn that ends with its own message cut goes on, once, because Gemini has stopped

@@ -1,9 +1,10 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import * as z from 'zod';
-import { loggedSummary, sentSummary } from './antigravity-summary.ts';
+import { loggedSummary, type ReadSummary, sentSummary } from './antigravity-summary.ts';
 
-const mostBytes = 64_000;
+const mostEarlierBytes = 64_000;
+const headCharacters = 100;
 
 const messageSchema = z.object({ id: z.string(), text: z.string() });
 
@@ -13,12 +14,15 @@ const storedSchema = z.object({
     threadId: z.string(),
 });
 
-export type AntigravityMessage = z.infer<typeof messageSchema>;
+type AntigravityMessage = z.infer<typeof messageSchema>;
 
 export class AntigravityMessages {
+    private before: ReadonlySet<string> = new Set();
     private due: readonly string[] = [];
     private messages: readonly AntigravityMessage[] = [];
     private readonly path: string;
+    private steps: readonly ReadonlySet<string>[] = [];
+    private turn = new Set<string>();
 
     constructor(
         agentDir: string,
@@ -35,21 +39,41 @@ export class AntigravityMessages {
     }
 
     get cut() {
-        return this.messages.filter(({ id }) => this.due.includes(id));
+        const cut = this.messages.filter(({ id }) => this.due.includes(id));
+        return {
+            earlier: texts(cut.filter(({ id }) => !this.turn.has(id))),
+            ofTurn: texts(cut.filter(({ id }) => this.turn.has(id))),
+        };
     }
 
-    cutDuring(turn: readonly AntigravityMessage[]) {
-        const ofTurn = new Set(turn.map(({ id }) => id));
-        const own = this.cut.filter(({ id }) => ofTurn.has(id));
-        const earlier = this.cut.filter(({ id }) => !ofTurn.has(id));
-        return { all: [...earlier, ...own], earlier: texts(earlier), ofTurn: texts(own) };
+    get ofTurn() {
+        return texts(this.messages.filter(({ id }) => this.turn.has(id)));
+    }
+
+    beginTurn(prompt: string) {
+        this.turn = new Set();
+        this.messages = limited(this.messages, this.turn);
+        const { earlier } = this.cut;
+        this.due = [];
+        this.add(prompt);
+        this.steps = [this.ids()];
+        return earlier;
     }
 
     add(text: string) {
-        const message: AntigravityMessage = { id: crypto.randomUUID(), text };
-        this.messages = latest([...this.messages, message]);
+        const id = crypto.randomUUID();
+        this.turn.add(id);
+        this.messages = limited([...this.messages, { id, text }], this.turn);
         this.save();
-        return message;
+    }
+
+    // WARNING: Antigravity ends the compaction itself as a step, so the last step ended after it began.
+    stepped() {
+        this.steps = [...this.steps, this.ids()].slice(-2);
+    }
+
+    compacting() {
+        this.before = this.steps[0] ?? this.ids();
     }
 
     compactedInTurn() {
@@ -57,24 +81,33 @@ export class AntigravityMessages {
     }
 
     compactedWhileIdle() {
-        return this.keptIn(loggedSummary);
+        this.before = this.ids();
+        this.keptIn(loggedSummary);
     }
 
-    gaveBack(messages: readonly AntigravityMessage[]) {
-        const given = new Set(messages.map(({ id }) => id));
-        this.due = this.due.filter((id) => !given.has(id));
+    gaveBack() {
+        this.due = [];
         this.save();
     }
 
-    private keptIn(read: (processDir: string, threadId: string) => string | null) {
+    private ids() {
+        return new Set(this.messages.map(({ id }) => id));
+    }
+
+    private keptIn(read: (processDir: string, threadId: string) => ReadSummary | null) {
         try {
-            const summary = read(this.processDir, this.threadId);
-            if (summary !== null) {
-                const cut = this.messages.filter(({ text }) => !summary.includes(text.trim()));
+            const found = read(this.processDir, this.threadId);
+            if (found) {
+                const cut = this.messages.filter(({ id, text }) => {
+                    const wasThere =
+                        this.before.has(id) ||
+                        found.summary.includes(text.trim().slice(0, headCharacters));
+                    return wasThere && !found.sent.includes(text.trim());
+                });
                 this.due = cut.map(({ id }) => id);
                 this.save();
             }
-            return summary;
+            return found;
         } catch (error) {
             this.log(`Haus could not read what a Gemini summary kept: ${String(error)}`);
             return null;
@@ -90,17 +123,21 @@ export class AntigravityMessages {
     }
 }
 
-export function texts(messages: readonly AntigravityMessage[]) {
+function texts(messages: readonly AntigravityMessage[]) {
     return messages.map(({ text }) => text);
 }
 
-function latest(messages: readonly AntigravityMessage[]) {
+function limited(messages: readonly AntigravityMessage[], turn: ReadonlySet<string>) {
+    const earlier = messages.filter(({ id }) => !turn.has(id));
     let bytes = 0;
-    const cut = messages.findLastIndex(({ text }) => {
+    const cut = earlier.findLastIndex(({ text }) => {
         bytes += Buffer.byteLength(text);
-        return bytes > mostBytes;
+        return bytes > mostEarlierBytes;
     });
-    return messages.slice(Math.min(cut + 1, messages.length - 1));
+    return [
+        ...earlier.slice(Math.min(cut + 1, earlier.length - 1)),
+        ...messages.filter(({ id }) => turn.has(id)),
+    ];
 }
 
 function read(path: string) {
