@@ -3,6 +3,11 @@ import type { RunFailure } from './work-summary.ts';
 
 export type RunFailureNotice =
     | {
+          readonly description: string | null;
+          readonly kind: 'checkout';
+          readonly title: string;
+      }
+    | {
           readonly description: string;
           readonly kind: 'connection';
           readonly title: string;
@@ -14,6 +19,8 @@ export type RunFailureNotice =
           readonly showsOutput: boolean;
           readonly title: string;
       };
+
+const checkoutTitle = 'Repo could not be opened';
 
 export function describeRunFailure(input: {
     failure: RunFailure | null;
@@ -29,6 +36,14 @@ export function describeRunFailure(input: {
             description: `${providerName} is disconnected${place}.`,
             kind: 'connection',
             title: 'Agent could not reply',
+        };
+        return notice;
+    }
+    if (input.failureKind === 'checkout') {
+        const notice: RunFailureNotice = {
+            description: failure?.detail?.split('\n').slice(1).join('\n').trim() || null,
+            kind: 'checkout',
+            title: failure?.detail ? (failure.reason ?? checkoutTitle) : checkoutTitle,
         };
         return notice;
     }

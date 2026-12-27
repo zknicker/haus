@@ -15,7 +15,7 @@ import type { ShowcaseEntry } from './seed-task-showcase-runs.ts';
 export interface ShowcaseTask {
     readonly captain: 'blippy' | 'tiny';
     readonly conversationTokens?: number;
-    readonly delivery?: 'failed' | 'live' | 'stopped';
+    readonly delivery?: 'failed' | 'live' | 'no-repo' | 'stopped';
     readonly entries: readonly ShowcaseEntry[];
     readonly model: string;
     readonly pullRequest?: ShowcasePullRequest;

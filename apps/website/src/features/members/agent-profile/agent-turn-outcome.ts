@@ -59,6 +59,7 @@ export function isCompacting(turn: AgentActivityTurn) {
 
 export const failureReasons: Readonly<Record<string, string>> = {
     authentication: 'Needs sign-in',
+    checkout: 'Repo could not be opened',
     configuration: 'Configuration error',
     input: 'Context too long',
     'rate-limit': 'Rate limited',

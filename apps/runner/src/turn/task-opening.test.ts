@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import type { AgentStartCommand, RunnerSessionPolicy } from '@haus/api';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 import { composeTaskOpening, extractBriefDrivePaths } from './task-opening.ts';
+import { turnFailureFields } from './turn-failure.ts';
 
 afterEach(drainCleanups);
 
@@ -89,5 +90,35 @@ describe('task opening Drive preloading', () => {
         expect(opening).toBe(
             '## Attached Drive files\n\n### projects/JOYH/runbook.md\n\n# Runbook\nAlways check Printful stock first.'
         );
+    });
+});
+
+test('a starting repo that does not open stops the opening with the reason', async () => {
+    const { run, server } = await startedRun({
+        '/api/agent/tasks/replay': () => Response.json({ messages: [], omitted: 0, total: 0 }),
+    });
+    const task = taskPolicy.task;
+    const opening = composeTaskOpening({
+        authority: run.authority,
+        log: () => undefined,
+        policy: { ...taskPolicy, task: task && { ...task, repo: { name: 'acme/app', ref: null } } },
+        signal: live(),
+        start: run.start,
+        tools: run.tools,
+    }).catch((error: unknown) => error);
+    await server.frame('invocation-request');
+    const reason = 'Could not clone acme/app: the Haus GitHub App needs access to acme/app.';
+    server.answer({
+        outcome: 'failed',
+        output: { kind: 'text', text: reason },
+        runId: run.start.runId,
+        seq: 0,
+        toolCallId: 'task-checkout',
+    });
+
+    expect(turnFailureFields(await opening)).toMatchObject({
+        failureCode: 'checkout-failed',
+        failureKind: 'checkout',
+        failureReason: reason,
     });
 });

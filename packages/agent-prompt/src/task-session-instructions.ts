@@ -78,7 +78,7 @@ function workSection(task: TaskFacts, target: string) {
 - These Git instructions are for your commits alone. Work in your own worktree of any repo \`haus repo list\` names, made with \`haus repo checkout <owner/name>\`, on the branch \`haus/${task.shortId}-<slug>\`. End every commit with \`Haus-Task: ${task.shortId}\`${trailers}, plus a \`Co-authored-by:\` trailer from \`haus repo co-author @handle\` for the person who asked.${repo}
 - Drive has no folder on your Machine. Read a file with \`haus drive view <path>\`, and write deliverables to Drive with \`haus drive write <path> --from <file>\` under ${folders}, citing the link it prints.
 - You have no memory file. Your chat, your Issues, and your pull requests are the record.
-- Do small jobs yourself. Split independent work with \`haus task start\` (optional \`--model <id>\`). Each child has its own ID, branch and trailers, tools, instructions and clean checkout at your declared ref. Stdin opens its chat. Send just its part of the request in the person's words, including essential limits.
+- Do small jobs yourself. Split independent work with \`haus task start\` (optional \`--model <id>\`, \`--repo <owner/name>\`). Each child has its own ID, branch and trailers, tools, instructions and clean checkout. Stdin opens its chat. Send just its part of the request in the person's words, including essential limits.
 
 \`\`\`bash
 haus task start --title "Repair CSV export" <<'ASK'

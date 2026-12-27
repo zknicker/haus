@@ -78,7 +78,21 @@ test('retries that stay disconnected between two messages show one notice, the l
             disconnected('run_5', 25, 26),
         ],
     });
-    assert.deepEqual([...placement.disconnectedAgain], ['run_1', 'run_3']);
+    assert.deepEqual([...placement.failsAgain], ['run_1', 'run_3']);
+    assert.equal(placement.awaitsRepoRunId, null);
+});
+
+test('a Task waits for its repo only while its latest run is the one that could not open it', () => {
+    const unopened = {
+        ...settled('run_1', 2, 3),
+        failureKind: 'checkout',
+        status: 'failed' as const,
+    };
+    const waiting = (runs: Parameters<typeof placeTaskRuns>[0]['runs']) =>
+        placeTaskRuns({ hasOlderHistory: false, messages: [human('msg_ask', 1)], runs })
+            .awaitsRepoRunId;
+    assert.equal(waiting([unopened]), 'run_1');
+    assert.equal(waiting([unopened, { runId: 'run_2', status: 'running' }]), null);
 });
 
 test('work after a finished run breaks a person’s messages only once its outline shows some', () => {

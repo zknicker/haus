@@ -1,0 +1,3 @@
+ALTER TABLE "task_start_drafts" DROP CONSTRAINT "task_start_drafts_shape";--> statement-breakpoint
+ALTER TABLE "task_start_drafts" ADD COLUMN "no_repo" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "task_start_drafts" ADD CONSTRAINT "task_start_drafts_shape" CHECK ("task_start_drafts"."session_generation" > 0 and ("task_start_drafts"."repo_ref" is null or "task_start_drafts"."repo" is not null) and not ("task_start_drafts"."no_repo" and "task_start_drafts"."repo" is not null));

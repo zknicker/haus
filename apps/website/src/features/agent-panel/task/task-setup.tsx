@@ -13,14 +13,16 @@ import { TaskFactLabel } from './task-facts.tsx';
 
 export function TaskSetup({ task }: { task: TaskDetail }) {
     const collapse = useCaptainListCollapse();
-    const checkout = useTaskCheckouts(task)?.[0];
+    const checkouts = useTaskCheckouts(task) ?? [];
     const machine = useTaskMachineLabel(task);
     const model = useModelLabels(task.serverId).get(task.model ?? '') ?? task.model;
     const facts = [
-        { icon: SourceCodeSquareIcon, label: 'Repo', value: checkout?.repo },
-        { icon: GitBranchIcon, label: 'Branch', value: checkout?.branch },
-        { icon: LaptopIcon, label: 'Machine', value: machine },
-        { icon: Asterisk02Icon, label: 'Model', value: model },
+        ...checkouts.flatMap(({ branch, repo }) => [
+            { icon: SourceCodeSquareIcon, id: `repo:${repo}`, label: 'Repo', value: repo },
+            { icon: GitBranchIcon, id: `branch:${repo}`, label: 'Branch', value: branch },
+        ]),
+        { icon: LaptopIcon, id: 'machine', label: 'Machine', value: machine },
+        { icon: Asterisk02Icon, id: 'model', label: 'Model', value: model },
     ].filter((fact) => fact.value);
     if (!facts.length) {
         return null;
@@ -32,8 +34,8 @@ export function TaskSetup({ task }: { task: TaskDetail }) {
                 className="captain-facts captain-facts--panel"
                 variant="secondary"
             >
-                {facts.map(({ icon, label, value }) => (
-                    <ListView.Item key={label} id={label} textValue={label + ' ' + value}>
+                {facts.map(({ icon, id, label, value }) => (
+                    <ListView.Item key={id} id={id} textValue={label + ' ' + value}>
                         <ListView.ItemContent>
                             <TaskFactLabel icon={icon} label={label} />
                             <ListView.Title className="captain-facts__value">

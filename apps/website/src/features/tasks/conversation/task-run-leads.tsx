@@ -12,7 +12,11 @@ export interface TaskRunTranscript {
     readonly outlines: ReadonlyMap<string, AgentExecutionOutline>;
     readonly placement: TaskRunPlacement;
     readonly serverId: string;
-    readonly task: { readonly computerId: string | null; readonly model: string | null };
+    readonly task: {
+        readonly computerId: string | null;
+        readonly id: string;
+        readonly model: string | null;
+    };
     readonly turnBreaks: ReadonlySet<string>;
 }
 
@@ -98,7 +102,8 @@ function WorkBlock({
         <TaskWorkStretchRow
             agentId={transcript.agentId}
             className={className}
-            failsAgain={transcript.placement.disconnectedAgain.has(stretch.run.runId)}
+            awaitsRepo={transcript.placement.awaitsRepoRunId === stretch.run.runId}
+            failsAgain={transcript.placement.failsAgain.has(stretch.run.runId)}
             outline={transcript.outlines.get(stretch.run.runId) ?? null}
             run={stretch.run}
             serverId={transcript.serverId}

@@ -171,6 +171,34 @@ export const stoppedTask: ShowcaseTask = {
     title: 'Stopped run: add three channel icons',
 };
 
+export const unopenedRepoTask: ShowcaseTask = {
+    captain: 'blippy',
+    delivery: 'no-repo',
+    entries: [
+        {
+            content: 'Add a dry run flag to the nightly export.',
+            kind: 'owner',
+            minutesAgo: 32,
+        },
+        {
+            end: {
+                error: `Haus could not open ${showcaseRepository}.\nCould not clone ${showcaseRepository} as the Haus GitHub App: The Haus GitHub App needs access to ${showcaseRepository}. Ask an Owner or Admin to install it on zknicker with access to ${showcaseRepository}.`,
+                failureKind: 'checkout',
+                seconds: 4,
+                status: 'failed',
+            },
+            kind: 'run',
+            minutesAgo: 31,
+            steps: [],
+            summary: 'The Agent turn did not complete.',
+        },
+    ],
+    model: 'gpt-5.6-sol',
+    repo: showcaseRepository,
+    startedByPerson: true,
+    title: 'Repo that will not open: add a dry run flag',
+};
+
 const { notes, page } = developmentShowcaseFiles;
 
 export const artifactTask: ShowcaseTask = {

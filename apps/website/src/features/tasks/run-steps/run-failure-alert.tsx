@@ -3,6 +3,7 @@ import { AlertCircleIcon, Unlink02Icon } from '@hugeicons-pro/core-stroke-rounde
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { useSettingsPageOpener } from '../../../hooks/shell/use-settings-opener.ts';
+import { useRetryTaskCheckout } from '../../../hooks/tasks/use-retry-task-checkout.ts';
 import { useServerContext } from '../../servers/server-context.ts';
 import { serverSettingsSectionRoute } from '../../servers/server-routes.ts';
 import { TraceFailure } from '../../turn-trace/turn-trace-call-body.tsx';
@@ -11,17 +12,19 @@ import { describeRunFailure, type RunFailureNotice } from './run-failure-notice.
 import type { RunFailure } from './work-summary.ts';
 
 export function FailedRunAlert({
+    awaitsRepo,
     failure,
     failureKind,
     onShowOutput,
     serverId,
     task,
 }: {
+    awaitsRepo: boolean;
     failure: RunFailure | null;
     failureKind: string | null;
     onShowOutput: () => void;
     serverId: string;
-    task: { computerId: string | null; model: string | null };
+    task: { computerId: string | null; id: string; model: string | null };
 }) {
     const machines = useMachineLabels(serverId);
     const notice = describeRunFailure({
@@ -30,13 +33,21 @@ export function FailedRunAlert({
         machineLabel: task.computerId ? (machines.get(task.computerId) ?? null) : null,
         modelId: task.model,
     });
-    return <RunFailureAlert notice={notice} onShowOutput={onShowOutput} />;
+    return (
+        <RunFailureAlert
+            actions={awaitsRepo ? <CheckoutActions serverId={serverId} taskId={task.id} /> : null}
+            notice={notice}
+            onShowOutput={onShowOutput}
+        />
+    );
 }
 
 export function RunFailureAlert({
+    actions = null,
     notice,
     onShowOutput,
 }: {
+    actions?: React.ReactNode;
     notice: RunFailureNotice;
     onShowOutput: () => void;
 }) {
@@ -60,6 +71,8 @@ export function RunFailureAlert({
             </Alert.Content>
             {notice.kind === 'connection' ? (
                 <ConnectAction />
+            ) : notice.kind === 'checkout' ? (
+                actions
             ) : detail ? (
                 <Button
                     aria-controls={expanded ? detailId : undefined}
@@ -81,6 +94,30 @@ export function RunFailureAlert({
                 </div>
             ) : null}
         </Alert>
+    );
+}
+
+function CheckoutActions({ serverId, taskId }: { serverId: string; taskId: string }) {
+    const { isRetrying, retry } = useRetryTaskCheckout({ serverId, taskId });
+    return (
+        <div className="flex shrink-0 items-center gap-1">
+            <Button
+                isDisabled={isRetrying}
+                onPress={() => retry({ withoutRepo: true })}
+                size="sm"
+                variant="ghost"
+            >
+                Start without repo
+            </Button>
+            <Button
+                isDisabled={isRetrying}
+                onPress={() => retry({ withoutRepo: false })}
+                size="sm"
+                variant="secondary"
+            >
+                Retry
+            </Button>
+        </div>
     );
 }
 

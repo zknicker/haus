@@ -52,6 +52,16 @@ test('crew finishes name each Task, include an unread preview when present, and 
     );
 });
 
+test('a Task whose starting repo did not open says why work has not begun', () => {
+    const reason = 'Could not clone acme/app: the Haus GitHub App\nneeds access.';
+    expect(composeCrewFinishInput([{ ...finish, ending: 'failed', reason }])).toContain(
+        [
+            '[Haus crew task:k3mq7xta GEN-12 failed] Rotate the signing key',
+            '  work has not begun: Could not clone acme/app: the Haus GitHub App needs access.',
+        ].join('\n')
+    );
+});
+
 test('a merge names its pull request and an archive names who did it, with no unread preview', () => {
     const { ending: _ending, ...task } = finish;
     const lines = composeCrewFinishInput([

@@ -30,6 +30,9 @@ function formatCrewFinishEntry(finish: CrewFinish) {
     if (finish.ending === 'merged' || finish.ending === 'archived') {
         return [header];
     }
+    if (finish.reason) {
+        return [header, `  work has not begun: ${flattened(finish.reason)}`];
+    }
     const preview = finish.latestMessage ? flattened(finish.latestMessage) : '';
     if (!preview) {
         return [header];

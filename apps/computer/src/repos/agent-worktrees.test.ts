@@ -50,6 +50,7 @@ describe('haus repo checkout', () => {
 
         expect(first).toEqual({
             branch: 'haus/agt_alpha/app',
+            fetchFailure: null,
             from: 'origin/main',
             path,
             reused: false,
@@ -74,6 +75,18 @@ describe('haus repo checkout', () => {
 
         expect(refused).toStartWith(`Could not fetch acme/app into ${folder}: `);
         expect(existsSync(path)).toBe(false);
+    });
+
+    test('a worktree that is already there still opens when the fetch fails, and says so', async () => {
+        const { checkout, cutOff, folder, path } = setup();
+        await checkout();
+        cutOff(folder);
+        const again = await checkout();
+
+        expect(again).toMatchObject({ path, reused: true });
+        expect(agentCheckoutText(again)).toContain(
+            `It has what was fetched before. Could not fetch acme/app into ${folder}: `
+        );
     });
 
     test('a new --ref moves a clean worktree, and refuses one with unpushed work', async () => {

@@ -16,7 +16,7 @@ let connection: HausConnection;
 beforeAll(async () => {
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
     await fixture.harness
-        .sql`insert into repos (server_id, repository) values (${fixture.serverId}, 'haus/web')`;
+        .sql`insert into repos (server_id, repository) values (${fixture.serverId}, 'haus/web'), (${fixture.serverId}, 'haus/api')`;
 });
 afterAll(async () => {
     await connection.close();
@@ -98,20 +98,41 @@ test('Home → parallel children → steer one → both results wake the parent 
     expect(await notices()).toHaveLength(0);
 });
 
-test('a child cannot move work to a different Machine, repo or ref, or take over the Issue', async () => {
+test('a child cannot move work to a different Machine or take over the Issue', async () => {
     const runner = await asTask(await home());
-    for (const overrides of [
-        { machine: 'elsewhere' },
-        { repo: 'haus/other' },
-        { repo: 'haus/web', ref: 'main' },
-        { issue: 'WEB-1' },
-    ]) {
+    for (const overrides of [{ machine: 'elsewhere' }, { issue: 'WEB-1' }]) {
         const response = await call(runner, '/api/agent/tasks/start', {
             brief: 'Check the importer.',
             ...overrides,
         });
         expect(response).toMatchObject({ status: 403, body: { code: 'TASK_START_SCOPE' } });
     }
+});
+
+test('a child starts in its parent’s repo and ref, or in any repo on the list, or in none', async () => {
+    const runner = await asTask(await home());
+    const startedIn = async (repo: Record<string, string | null>) => {
+        const title = `Check ${repo.repo} at ${repo.ref}`;
+        await started(runner, { brief: 'Check it.', title, ...repo });
+        const [task] = await fixture.harness
+            .sql`select repo, repo_ref from tasks where title = ${title}`;
+        return task;
+    };
+    expect(await startedIn({ repo: null })).toEqual({ repo: null, repo_ref: null });
+    const unlisted = await call(runner, '/api/agent/tasks/start', {
+        brief: 'Check another one.',
+        repo: 'haus/unlisted',
+    });
+    expect(unlisted.status).toBe(400);
+    expect(await startedIn({ repo: 'haus/api' })).toEqual({ repo: 'haus/api', repo_ref: null });
+    expect(await startedIn({ ref: 'main', repo: 'haus/web' })).toEqual({
+        repo: 'haus/web',
+        repo_ref: 'main',
+    });
+    expect(await startedIn({ repo: 'haus/web' })).toEqual({
+        repo: 'haus/web',
+        repo_ref: 'release',
+    });
 });
 
 test('the server serializes the last child slot, permits retries and blocks third-level delegation', async () => {
@@ -200,13 +221,18 @@ async function asTask(task: ReturnType<typeof place>) {
 }
 
 async function child(runner: { token: string }, brief: string, requestId: string) {
+    const reply = await started(runner, { brief, title: brief, requestId });
+    const { shortId } = reply.body.task as { shortId: string };
+    return place(await fixture.owner.trpc.task.get.query({ serverId: fixture.serverId, shortId }));
+}
+
+async function started(runner: { token: string }, body: Record<string, string | null>) {
     const path = '/api/agent/tasks/start';
-    const start = await call(runner, path, { brief, title: brief, requestId });
+    const start = await call(runner, path, body);
     const reply =
         start.body.state === 'held'
             ? await call(runner, path, { sendDraft: true, target: start.body.target })
             : start;
     expect(reply.body).toMatchObject({ state: 'started' });
-    const { shortId } = reply.body.task as { shortId: string };
-    return place(await fixture.owner.trpc.task.get.query({ serverId: fixture.serverId, shortId }));
+    return reply;
 }

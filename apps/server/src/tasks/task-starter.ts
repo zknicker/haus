@@ -107,14 +107,10 @@ function childRepo(
     parent: { repo: string | null; repoRef: string | null },
     requested: TaskStartRequest['repo']
 ) {
-    if (!parent.repo) {
-        return requested;
+    if (requested === undefined) {
+        return parent.repo ? { name: parent.repo, ref: parent.repoRef } : null;
     }
-    if (
-        requested &&
-        (requested.name !== parent.repo || (requested.ref && requested.ref !== parent.repoRef))
-    ) {
-        throw denied('Use the same repo and ref as your parent Task.');
-    }
-    return { name: parent.repo, ref: parent.repoRef };
+    return requested?.name === parent.repo && requested.ref === null
+        ? { name: requested.name, ref: parent.repoRef }
+        : requested;
 }

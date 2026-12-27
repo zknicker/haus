@@ -124,6 +124,23 @@ test('start --attach-drive appends deduped Drive links and rejects invalid or >5
     ).rejects.toThrow('at most 5');
 });
 
+test('start names a repo, none, or neither, and refuses both at once', async () => {
+    const { calls, run } = harness(() => started);
+
+    await run(runTaskStart, args({ values: { '--repo': 'acme/api' } }));
+    await run(runTaskStart, args({ flags: { '--no-repo': true } }));
+    await run(runTaskStart, args({}));
+    await expect(
+        run(runTaskStart, args({ flags: { '--no-repo': true }, values: { '--repo': 'acme/api' } }))
+    ).rejects.toThrow('not both');
+
+    expect(calls.map((call) => call.input?.body)).toMatchObject([
+        { repo: 'acme/api' },
+        { repo: null },
+        { repo: undefined },
+    ]);
+});
+
 test('a held start says its brief is saved and how to start it, revise it, or let it go', async () => {
     const { lines, run } = harness(() => ({
         formalMentionCount: 0,

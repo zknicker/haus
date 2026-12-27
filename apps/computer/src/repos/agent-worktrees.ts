@@ -58,12 +58,20 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
     }
     const before = existing ? await readMarker(path) : null;
     const branch = before?.branch ?? (await sessionBranch(input));
-    await runGit(['fetch', '--quiet', 'origin'], {
+    const fetchFailure = await runGit(['fetch', '--quiet', 'origin'], {
         action: `fetch ${input.repository} into ${input.folder}`,
         credentials: input.git,
         cwd: input.folder,
         signal: input.signal,
-    });
+    }).then(
+        () => null,
+        (error: unknown) => {
+            if (existing && error instanceof RepoCheckoutError && !input.signal?.aborted) {
+                return error.message;
+            }
+            throw error;
+        }
+    );
     const added = await addWorktree({
         branch,
         credentials: input.git,
@@ -82,6 +90,7 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
     await markSessionGeneration(path, input.sessionGeneration);
     return {
         branch,
+        fetchFailure,
         from: moved?.from ?? added.start,
         path,
         reused: !added.created,
@@ -104,6 +113,9 @@ export function agentCheckoutText(
     return [
         `${receipt.reused ? 'Reused' : 'Made'} the worktree ${receipt.path} on ${receipt.branch}, from ${receipt.from}.`,
         `${startsThere ? 'It is your working directory.' : `Run \`cd ${receipt.path}\` to work there.`} Once nothing in it is uncommitted or unpushed, ${goes}`,
+        ...(receipt.fetchFailure === null
+            ? []
+            : [`It has what was fetched before. ${receipt.fetchFailure}`]),
         ...(setup === null ? [] : [setup]),
         ...(rules === null ? [] : ['', rules]),
     ].join('\n');

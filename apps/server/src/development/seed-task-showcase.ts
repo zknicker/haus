@@ -21,7 +21,12 @@ import {
 } from './seed-task-showcase-files.ts';
 import { armShowcaseLiveRun } from './seed-task-showcase-live.ts';
 import { type ShowcaseAgent, writeShowcaseTimeline } from './seed-task-showcase-runs.ts';
-import { artifactTask, failedTask, stoppedTask } from './seed-task-showcase-specs-more.ts';
+import {
+    artifactTask,
+    failedTask,
+    stoppedTask,
+    unopenedRepoTask,
+} from './seed-task-showcase-specs-more.ts';
 import {
     finishedTask,
     liveTask,
@@ -31,7 +36,15 @@ import {
     thinkingTask,
 } from './seed-task-showcase-specs.ts';
 
-const showcaseTasks = [liveTask, finishedTask, thinkingTask, failedTask, stoppedTask, artifactTask];
+const showcaseTasks = [
+    liveTask,
+    finishedTask,
+    thinkingTask,
+    failedTask,
+    stoppedTask,
+    unopenedRepoTask,
+    artifactTask,
+];
 
 const runtimeId = 'codex';
 
@@ -165,6 +178,22 @@ async function writeShowcaseTask(
     await ensureDeliveryState(tx, agent);
     if (spec.delivery === 'stopped') {
         await setStopped(tx, { ...agent, stopped: true });
+    }
+    if (spec.delivery === 'no-repo') {
+        await tx
+            .update(agentDeliveryTable)
+            .set({
+                consecutiveFailures: 1,
+                lastFailureAt: new Date(now - 30 * 60_000),
+                lastFailureCode: 'checkout-failed',
+                lastFailureKind: 'checkout',
+                pausedAt: new Date(now - 30 * 60_000),
+                pauseStep: 0,
+                retryAfter: new Date(now + 30 * 60_000),
+                sameFailureStreak: 1,
+                updatedAt: new Date(now),
+            })
+            .where(eq(agentDeliveryTable.agentId, task.agentId));
     }
     if (spec.delivery === 'failed') {
         await tx

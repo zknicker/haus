@@ -35,6 +35,15 @@ export const taskArchiveInputSchema = z
 export const taskCompleteInputSchema = taskArchiveInputSchema.extend({
     issue: z.object({ id: idSchema, version: expectedVersionSchema }).strict().nullable(),
 });
+
+/**
+ * `task.retryCheckout`: try a Task's starting repo again after it did not open, or with
+ * `withoutRepo` begin the Task with no repo. Answers with `taskMutationResultSchema`.
+ */
+export const taskRetryCheckoutInputSchema = z
+    .object({ serverId: idSchema, taskId: idSchema, withoutRepo: z.boolean() })
+    .strict();
+export type TaskRetryCheckoutInput = z.infer<typeof taskRetryCheckoutInputSchema>;
 export type TaskCompleteInput = z.infer<typeof taskCompleteInputSchema>;
 
 /** `task.setFollow`: follow or unfollow a Task by hand. */
@@ -166,6 +175,7 @@ const agentTaskStartBriefSchema = z
             .string()
             .trim()
             .regex(/^[\w.-]+\/[\w.-]+$/u, 'Name the repo as owner/name.')
+            .nullable()
             .optional(),
         requestId: taskStartRequestIdSchema.optional(),
         sendDraft: z.literal(false).optional(),
@@ -181,7 +191,7 @@ const agentTaskStartBriefSchema = z
         message: 'Name the chat of the `from` message with `target`.',
         path: ['target'],
     })
-    .refine((input) => input.ref === undefined || input.repo !== undefined, {
+    .refine((input) => input.ref === undefined || Boolean(input.repo), {
         message: 'Name the repo of the `ref` with `repo`.',
         path: ['repo'],
     });

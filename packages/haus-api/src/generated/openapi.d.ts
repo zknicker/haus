@@ -2123,8 +2123,8 @@ export interface components {
             model?: string;
             /** @description The ref the Task checks `repo` out at. Needs `repo`. */
             ref?: string;
-            /** @description A Server repo, `owner/name`, the Task checks out before anything else. */
-            repo?: string;
+            /** @description A Server repo, `owner/name`, the Task starts in. Null starts it with no repo. A Task's child that leaves it out starts in its parent's repo and ref. */
+            repo?: string | null;
             /** @description The caller's idempotency key; a retry returns the same Task. */
             requestId?: string;
             /** @description The chat the Captain answers in, as a send target like `#security`. Its freshness hold runs first. */

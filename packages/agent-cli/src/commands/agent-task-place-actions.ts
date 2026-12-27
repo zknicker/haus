@@ -38,14 +38,16 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
     }
     if (from !== undefined && target === undefined) {
         throw new AgentCliError('INVALID_ARG', '--from needs the chat it is in as --target.', {
-            nextAction: 'haus task start --target "#security" --from 1a2b3c4d < brief.md',
+            nextAction:
+                'haus task start --target "#security" --from 1a2b3c4d <<< "Rotate the exposed key."',
         });
     }
     const issue = args.values['--issue'];
     const rawBrief = deps.stdinIsTty ? '' : (await deps.readStdin()).trim();
     if (!(rawBrief || issue)) {
         throw new AgentCliError('INVALID_ARG', 'Give the brief on stdin or use --issue <code>.', {
-            nextAction: 'haus task start --title "Rotate the signing key" < brief.md',
+            nextAction:
+                'haus task start --title "Rotate the signing key" <<< "Rotate the exposed key."',
         });
     }
     if (issue && Array.from(rawBrief).length > issueNoteMaxChars) {
@@ -60,6 +62,10 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
     }
     const attachedDrive = parseAttachDrivePaths(args);
     const brief = appendAttachedDriveFiles(rawBrief, attachedDrive);
+    const repo = args.values['--repo'];
+    if (args.flags['--no-repo'] && repo !== undefined) {
+        throw new AgentCliError('INVALID_ARG', 'Pass --repo or --no-repo, not both.');
+    }
     const body = {
         ...(brief ? { brief } : {}),
         from,
@@ -67,7 +73,7 @@ export async function runTaskStart(args: ParsedArgs, deps: TaskDeps) {
         machine: args.values['--machine'],
         model: args.values['--model'],
         ref: args.values['--ref'],
-        repo: args.values['--repo'],
+        repo: args.flags['--no-repo'] ? null : repo,
         requestId: args.values['--request-id'],
         target,
         title: args.values['--title'],
@@ -97,7 +103,10 @@ async function runTaskStartDraft(args: ParsedArgs, deps: TaskDeps) {
         );
     }
     assertAgentTarget(target);
-    const extra = savedStartFlags.filter((flag) => args.values[flag] !== undefined);
+    const extra = [
+        ...savedStartFlags.filter((flag) => args.values[flag] !== undefined),
+        ...(args.flags['--no-repo'] ? ['--no-repo'] : []),
+    ];
     if (extra.length > 0) {
         throw new AgentCliError(
             'INVALID_ARG',

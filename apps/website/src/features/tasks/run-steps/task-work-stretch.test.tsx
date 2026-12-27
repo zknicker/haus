@@ -25,7 +25,7 @@ test('a failed run keeps its place and shows no reason until its journal is read
             }}
             serverId="srv_1"
             span={wholeRun}
-            task={{ computerId: null, model: null }}
+            task={{ computerId: null, id: 'tsk_1', model: null }}
         />
     );
     expect(markup).toContain('<div class="row invisible" data-task-run-failure="run_1">');

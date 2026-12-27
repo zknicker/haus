@@ -18,16 +18,18 @@ export interface TaskWorkStretch {
 }
 
 export interface TaskRunPlacement {
+    readonly awaitsRepoRunId: string | null;
     readonly beforeMessage: ReadonlyMap<string, readonly TaskWorkStretch[]>;
-    readonly disconnectedAgain: ReadonlySet<string>;
+    readonly failsAgain: ReadonlySet<string>;
     readonly inTurn: ReadonlyMap<string, TaskWorkStretch>;
     readonly outlineRunIds: readonly string[];
     readonly trailing: readonly TaskWorkStretch[];
 }
 
 export const emptyTaskRunPlacement: TaskRunPlacement = {
+    awaitsRepoRunId: null,
     beforeMessage: new Map(),
-    disconnectedAgain: new Set(),
+    failsAgain: new Set(),
     inTurn: new Map(),
     outlineRunIds: [],
     trailing: [],
@@ -76,11 +78,12 @@ export function placeTaskRuns(input: {
             trailing.push(last);
         }
     }
+    const latest = input.runs.at(-1);
     const placement: TaskRunPlacement = {
+        awaitsRepoRunId:
+            latest?.status === 'failed' && latest.failureKind === 'checkout' ? latest.runId : null,
         beforeMessage,
-        disconnectedAgain: new Set(
-            [...beforeMessage.values(), trailing].flatMap(readDisconnectedAgain)
-        ),
+        failsAgain: new Set([...beforeMessage.values(), trailing].flatMap(readFailsAgain)),
         inTurn,
         outlineRunIds: shown
             .flatMap((run) => (run.status === 'running' ? [] : [run.runId]))
@@ -90,12 +93,14 @@ export function placeTaskRuns(input: {
     return placement;
 }
 
-function readDisconnectedAgain(stretches: readonly TaskWorkStretch[]) {
-    return stretches.flatMap(({ run }) => (isDisconnected(run) ? [run.runId] : [])).slice(0, -1);
+function readFailsAgain(stretches: readonly TaskWorkStretch[]) {
+    return stretches.flatMap(({ run }) => (isStuck(run) ? [run.runId] : [])).slice(0, -1);
 }
 
-function isDisconnected(run: TaskRun) {
-    return run.status === 'failed' && run.failureKind === 'authentication';
+function isStuck(run: TaskRun) {
+    return (
+        run.status === 'failed' && ['authentication', 'checkout'].includes(run.failureKind ?? '')
+    );
 }
 
 export function readTurnBreaks(

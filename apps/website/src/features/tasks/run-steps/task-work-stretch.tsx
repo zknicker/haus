@@ -13,6 +13,7 @@ import type { WorkWindow } from './work-window.ts';
 export function TaskWorkStretchRow({
     agentId,
     className,
+    awaitsRepo = false,
     failsAgain = false,
     outline,
     run,
@@ -22,12 +23,13 @@ export function TaskWorkStretchRow({
 }: {
     agentId: string;
     className: string;
+    awaitsRepo?: boolean;
     failsAgain?: boolean;
     outline: AgentExecutionOutline | null;
     run: TaskRun;
     serverId: string;
     span: WorkWindow;
-    task: { computerId: string | null; model: string | null };
+    task: { computerId: string | null; id: string; model: string | null };
 }) {
     const disclosure = useOpenedDisclosure(run.status === 'running');
     const [revealing, setRevealing] = React.useState(false);
@@ -66,6 +68,7 @@ export function TaskWorkStretchRow({
                     data-task-run-failure={run.runId}
                 >
                     <FailedRunAlert
+                        awaitsRepo={awaitsRepo}
                         failure={summary?.failure ?? null}
                         failureKind={failure.failureKind ?? null}
                         onShowOutput={() => {

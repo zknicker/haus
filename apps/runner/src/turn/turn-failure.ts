@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AgentTurnSummary } from '@haus/api';
+import { type AgentTurnSummary, turnFailureReasonMaxChars } from '@haus/api';
 import { isRuntimeResumeRejection } from './resume-rejected.ts';
 import type { SessionFailureTurnEvent } from './turn-event.ts';
 
@@ -22,6 +22,17 @@ export class ProviderFailureError extends Error {
     ) {
         super(message);
         this.name = 'ProviderFailureError';
+    }
+}
+
+export class StartingCheckoutError extends Error {
+    readonly reason: string;
+
+    constructor(repo: string, output: string) {
+        const cause = output.trim();
+        super(`Haus could not open ${repo}.\n${cause}`);
+        this.name = 'StartingCheckoutError';
+        this.reason = (cause || this.message).slice(0, turnFailureReasonMaxChars);
     }
 }
 
@@ -51,6 +62,7 @@ export function turnFailureFields(error: unknown) {
     return {
         ...classifyFailure(error),
         ...(fingerprint ? { failureFingerprint: fingerprint } : {}),
+        ...(error instanceof StartingCheckoutError ? { failureReason: error.reason } : {}),
     };
 }
 
@@ -67,6 +79,9 @@ export function classifyFailure(error: unknown) {
     }
     if (error instanceof ProviderFailureError) {
         return error.fields;
+    }
+    if (error instanceof StartingCheckoutError) {
+        return failure('checkout-failed', 'checkout');
     }
     if (error instanceof TurnStalledError) {
         return failure('turn-stalled', 'timeout');
