@@ -2,10 +2,15 @@ import { idSchema } from '@haus/api';
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod';
-import { agentsTable, browserRoutesTable, computersTable } from '../../postgres/schema.ts';
+import {
+    agentsTable,
+    browserRoutesTable,
+    computersTable,
+    serversTable,
+} from '../../postgres/schema.ts';
 import { requireMemberAgent } from '../../server-agents/agent-delivery-control.ts';
 import { browserProfile } from '../../server-browser/app-browsers.ts';
-import { browserRoute } from '../../server-browser/browser-target.ts';
+import { browserRoutes, browserPolicy } from '../../server-browser/browser-target.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
@@ -23,13 +28,13 @@ export const hostBrowser = memberProcedure.input(subject).subscription(async fun
 }) {
     do {
         await requireMemberAgent(ctx.hausDb, ctx.member, input);
-        const rule = await browserRoute(ctx.hausDb, input.serverId);
+        const rules = await browserRoutes(ctx.hausDb, input.serverId);
         const refresh = yield* ctx.computerConnections.appBrowsers.share(
             {
                 ...input,
                 userId: ctx.userId,
                 sessionId: ctx.sessionId,
-                domains: rule?.domains ?? [],
+                domains: rules.map((rule) => rule.domain),
             },
             signal
         );
@@ -62,49 +67,82 @@ export const profiles = memberProcedure.input(scope).query(async ({ ctx, input }
     return agents.map(({ agentId }) => browserProfile({ agentId, userId: ctx.userId, serverId }));
 });
 
-export const readRoute = memberProcedure.input(scope).query(async ({ ctx, input }) => {
+export const listSites = memberProcedure.input(scope).query(async ({ ctx, input }) => {
     await requireServerMembership(ctx.hausDb, ctx.member, input.serverId);
-    return browserRoute(ctx.hausDb, input.serverId);
+    return browserRoutes(ctx.hausDb, input.serverId);
 });
-export const saveRoute = memberProcedure
-    .input(
-        scope.extend({
-            rule: z
-                .object({ domains: z.array(domain).min(1).max(100), computerId: idSchema })
-                .nullable(),
-        })
-    )
+
+export const setSite = memberProcedure
+    .input(scope.extend({ domain, computerId: idSchema.nullable(), previous: idSchema.nullable() }))
     .mutation(async ({ ctx, input }) => {
-        const { serverId, rule } = input;
+        const { serverId, domain, computerId, previous } = input;
         const { role } = await requireServerMembership(ctx.hausDb, ctx.member, serverId);
         if (role !== 'admin' && role !== 'owner') {
             throw new TRPCError({ code: 'FORBIDDEN' });
         }
-        if (rule) {
-            const [device] = await ctx.hausDb
+        const devices = await ctx.hausDb.transaction(async (tx) => {
+            await tx
+                .select({ id: serversTable.id })
+                .from(serversTable)
+                .where(eq(serversTable.id, serverId))
+                .for('update');
+            const rules = await browserRoutes(tx, serverId);
+            const saved = rules.find((r) => r.domain === domain);
+            if ((saved?.computerId ?? null) !== previous) {
+                throw new TRPCError({
+                    code: 'CONFLICT',
+                    message: 'This rule changed. Review the current device.',
+                });
+            }
+            const devices = await tx
                 .select({ id: computersTable.id })
                 .from(computersTable)
-                .where(
-                    and(
-                        eq(computersTable.serverId, serverId),
-                        eq(computersTable.id, rule.computerId)
-                    )
-                );
-            if (!device) {
+                .where(eq(computersTable.serverId, serverId));
+            if (computerId === null) {
+                await tx
+                    .delete(browserRoutesTable)
+                    .where(
+                        and(
+                            eq(browserRoutesTable.serverId, serverId),
+                            eq(browserRoutesTable.domain, domain)
+                        )
+                    );
+                return devices;
+            }
+            if (!devices.some((device) => device.id === computerId)) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
                     message: 'Device not found on this Server.',
                 });
             }
-            await ctx.hausDb
+            if (!saved && rules.length >= 100) {
+                throw new TRPCError({
+                    code: 'CONFLICT',
+                    message: 'This Server already has 100 site rules.',
+                });
+            }
+            const overlap = rules.find(
+                (r) => r.domain.endsWith('.' + domain) || domain.endsWith('.' + r.domain)
+            );
+            if (overlap) {
+                throw new TRPCError({
+                    code: 'CONFLICT',
+                    message: 'This overlaps the rule for ' + overlap.domain + '.',
+                });
+            }
+            await tx
                 .insert(browserRoutesTable)
-                .values({ serverId, ...rule })
-                .onConflictDoUpdate({ target: browserRoutesTable.serverId, set: rule });
-        } else {
-            await ctx.hausDb
-                .delete(browserRoutesTable)
-                .where(eq(browserRoutesTable.serverId, serverId));
-        }
+                .values({ serverId, domain, computerId })
+                .onConflictDoUpdate({
+                    target: [browserRoutesTable.serverId, browserRoutesTable.domain],
+                    set: { computerId },
+                });
+            return devices;
+        });
+        const rules = await browserRoutes(ctx.hausDb, serverId);
         ctx.computerConnections.appBrowsers.revoke(serverId);
-        return browserRoute(ctx.hausDb, serverId);
+        for (const device of devices) {
+            ctx.computerConnections.send(device.id, browserPolicy(rules, device.id));
+        }
+        return rules;
     });

@@ -5,7 +5,7 @@ import type { HausUser } from '../../users/haus-user.ts';
 import type { HausContext } from '../context.ts';
 import { memberProcedure } from '../server/procedure.ts';
 import { createRouter } from '../trpc.ts';
-import { hostBrowser, answerBrowser, profiles, readRoute, saveRoute } from './app-browser.ts';
+import { hostBrowser, answerBrowser, profiles, listSites, setSite } from './app-browser.ts';
 import {
     browserGetInputSchema,
     browserSaveInputSchema,
@@ -16,8 +16,8 @@ export const browserRouter = createRouter({
     hostBrowser,
     answerBrowser,
     profiles,
-    readRoute,
-    saveRoute,
+    listSites,
+    setSite,
     onLive,
     get: memberProcedure
         .input(browserGetInputSchema)

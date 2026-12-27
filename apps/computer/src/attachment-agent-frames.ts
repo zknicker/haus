@@ -1,8 +1,9 @@
-import type { AgentSkillImportCommand } from '@haus/api';
+import { browserPolicySchema, type AgentSkillImportCommand } from '@haus/api';
 import { handleAgentResetFrame } from './agent-reset-frames.ts';
 import { handleAgentRetireFrame } from './agent-retire-frames.ts';
 import { handleAgentSkillFileRequest } from './agent-skill-files.ts';
 import type { AttachmentDaemonWork } from './attachment-daemon-work.ts';
+import { applyBrowserPolicy } from './browser/agent-command.ts';
 import { handleBrowserRequest } from './browser/requests.ts';
 import { dataRoot } from './computer-cli-context.ts';
 import { reportStateError } from './computer-report.ts';
@@ -43,6 +44,13 @@ export function handleAttachmentAgentFrame(frame: { type?: string }, context: Ag
         serverId,
         trackWriter,
     } = context;
+    if (frame.type === 'browser-policy') {
+        applyBrowserPolicy(
+            browserRoot,
+            browserPolicySchema.safeParse(frame).data?.blockedDomains ?? null
+        );
+        return;
+    }
     if (
         handleAgentRetireFrame(frame, {
             dataRoot,

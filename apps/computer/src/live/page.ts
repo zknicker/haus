@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { agentBrowserSession, runPreamble } from '../browser/agent-command.ts';
 import { SystemCdpProber } from '../browser/cdp-probe.ts';
-import { getBrowserService } from '../browser/service.ts';
+import { getBrowserService, type BrowserService } from '../browser/service.ts';
 import { readTabList } from '../browser/tab-plan.ts';
 import { runtimeSearchPath } from '../runtime-discovery.ts';
 import { webOrigin } from './browser-targets.ts';
@@ -57,6 +57,12 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
     const session = agentBrowserSession(root, agentId);
     return service.commandQueue.run(async () => {
         signal.throwIfAborted();
+        if (!service.blockedDomains) {
+            throw new Error('Site restrictions unavailable');
+        }
+        if (service.blockedDomains.length) {
+            return filteredPage(service, session, signal);
+        }
         const label = service.ownedTabs.get(session)?.at(-1);
         if (!label) {
             throw new Error('No owned tab');
@@ -103,6 +109,7 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
                         origin,
                         valid: () =>
                             getBrowserService() === service &&
+                            service.blockedDomains?.length === 0 &&
                             service.ownedTabs.get(session)?.at(-1) === label,
                     };
                 }
@@ -114,4 +121,25 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
             );
         }
     });
+}
+
+async function filteredPage(service: BrowserService, session: string, signal: AbortSignal) {
+    const chrome = service.filtered.get(session);
+    if (!chrome) {
+        throw new Error('No owned tab');
+    }
+    const { address, url, targetId } = await chrome.page();
+    const origin = webOrigin(url ?? '');
+    if (!origin) {
+        throw new Error('Tab changed');
+    }
+    return {
+        socket: await screenSocket(new WebSocket(address), signal),
+        targetId,
+        origin,
+        valid: () =>
+            service.filtered.get(session) === chrome &&
+            chrome.active() === targetId &&
+            chrome.alive(),
+    };
 }

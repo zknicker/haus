@@ -6,7 +6,7 @@ import {
     invocationCommandSchemas,
 } from '@haus/api';
 import { sendAgentHeld } from '../agent-held.ts';
-import { closeAgentBrowserSession } from '../browser/agent-command.ts';
+import { applyBrowserPolicy, closeAgentBrowserSession } from '../browser/agent-command.ts';
 import { attachmentSetups } from '../checkout-setup/attachment-setups.ts';
 import { agentDesktopToolsRoot } from '../desktop/agent-desktop-binary.ts';
 import { driveSyncFrames } from '../drive/drive-sync-frames.ts';
@@ -93,6 +93,7 @@ export function attachmentInvocations(
             arrivals.push({ kind: 'connected' });
         },
         disconnected: () => {
+            applyBrowserPolicy(join(serverRoot, 'browser'), null);
             if (handler) {
                 deliver(handler, { kind: 'disconnected' });
                 return;

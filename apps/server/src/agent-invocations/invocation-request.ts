@@ -10,7 +10,12 @@ import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { RunnerLink } from '../runner/runner-link.ts';
 import { browserInventory } from '../server-browser/browser-inventory.ts';
-import { appTarget, shareForRun } from '../server-browser/browser-target.ts';
+import {
+    appTarget,
+    browserPolicy,
+    browserRoutes,
+    shareForRun,
+} from '../server-browser/browser-target.ts';
 import type { DesktopLeases } from './desktop-lease.ts';
 import type { createFenceEpochs } from './fence-epochs.ts';
 import { offlineAnswer, settledAnswer } from './invocation-answers.ts';
@@ -188,6 +193,12 @@ export function createInvocationRequests(deps: {
         });
         if (show) {
             await preparePreview(frame, record, computerId);
+        }
+        if (command.operation.kind === 'browser' && !appTarget(computerId)) {
+            computers.send(
+                computerId,
+                browserPolicy(await browserRoutes(db, agent.serverId), computerId)
+            );
         }
         const invocation: OpenInvocation = {
             accepted: false,

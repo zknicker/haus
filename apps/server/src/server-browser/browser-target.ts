@@ -16,12 +16,21 @@ import type { AppBrowsers } from './app-browsers.ts';
 export function appTarget(id: string) {
     return id.startsWith('brw_');
 }
-export async function browserRoute(db: HausDatabase, serverId: string) {
-    const [route] = await db
-        .select()
+export function browserRoutes(db: Pick<HausDatabase, 'select'>, serverId: string) {
+    return db
+        .select({ domain: browserRoutesTable.domain, computerId: browserRoutesTable.computerId })
         .from(browserRoutesTable)
-        .where(eq(browserRoutesTable.serverId, serverId));
-    return route ?? null;
+        .where(eq(browserRoutesTable.serverId, serverId))
+        .orderBy(browserRoutesTable.domain);
+}
+type Rules = Awaited<ReturnType<typeof browserRoutes>>;
+export function browserPolicy(rules: Rules, computerId: string) {
+    return {
+        type: 'browser-policy' as const,
+        blockedDomains: rules
+            .filter((rule) => rule.computerId !== computerId)
+            .map((rule) => rule.domain),
+    };
 }
 interface Request {
     serverId: string;
@@ -103,23 +112,27 @@ async function precedingBrowser(db: HausDatabase, { frame, serverId }: Request) 
     return last;
 }
 
-function protectedOpen(args: string[], domains: string[]) {
-    if (!['open', 'goto', 'navigate', 'tab'].includes(args[0] ?? '')) {
-        return false;
+function siteRule(args: string[], rules: Rules) {
+    if (!['open', 'goto', 'navigate', 'visit', 'go', 'tab'].includes(args[0] ?? '')) {
+        return;
     }
-    return args.some((arg) => {
-        const host = URL.parse(arg)?.hostname.toLowerCase().replace(/\.+$/u, '');
-        return host && domains.some((domain) => host === domain || host.endsWith('.' + domain));
-    });
+    for (const arg of args.slice(1)) {
+        const hostname = URL.parse(arg)?.hostname || URL.parse('https://' + arg)?.hostname;
+        const host = hostname?.toLowerCase().replace(/\.+$/u, '');
+        const match = rules.find(({ domain }) => host === domain || host?.endsWith('.' + domain));
+        if (match) {
+            return match;
+        }
+    }
 }
-
 export async function toolTarget(db: HausDatabase, input: Request) {
     const { frame, home, serverId } = input;
     const requested = frame.computer;
     if (frame.operation.kind !== 'browser') {
         return resolveInvocationTarget(db, { home, requested, serverId });
     }
-    const rule = await browserRoute(db, serverId);
+    const rules = await browserRoutes(db, serverId);
+    const rule = siteRule(frame.operation.args, rules);
     const local = requested === 'Haus browser';
     if (requested && !local) {
         const picked = await resolveInvocationTarget(db, { home, requested, serverId });
@@ -129,29 +142,31 @@ export async function toolTarget(db: HausDatabase, input: Request) {
         return picked;
     }
     const { args } = frame.operation;
-    if (rule && protectedOpen(args, rule.domains)) {
+    if (rule) {
         return { kind: 'computer' as const, computerId: rule.computerId };
     }
-    return defaultTarget(db, input, args, rule, local);
+    return defaultTarget(db, input, args, rules, local);
 }
 
 async function defaultTarget(
     db: HausDatabase,
     input: Request,
     args: string[],
-    rule: Awaited<ReturnType<typeof browserRoute>>,
+    rules: Rules,
     local: boolean
 ) {
-    const opening = ['open', 'goto', 'navigate', 'tab'].includes(args[0] ?? '');
+    const opening =
+        ['open', 'goto', 'navigate', 'visit', 'go'].includes(args[0] ?? '') ||
+        (args[0] === 'tab' && args[1] === 'new');
     const prior = opening ? null : await precedingBrowser(db, input);
     if (!local && !prior?.app) {
-        return { kind: 'computer' as const, computerId: rule?.computerId ?? input.home };
+        return { kind: 'computer' as const, computerId: prior?.computer ?? input.home };
     }
     const host = await shareForRun(db, input);
     if (
         host &&
         (!prior?.app || host.id === prior.app) &&
-        JSON.stringify(host.domains) === JSON.stringify(rule?.domains ?? [])
+        JSON.stringify(host.domains) === JSON.stringify(rules.map((rule) => rule.domain))
     ) {
         return { kind: 'app' as const, computerId: host.id };
     }

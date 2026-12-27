@@ -21,6 +21,28 @@
         }
     },
     "lifecycleCandidates": {
+        "apps/computer/src/browser/filtered-chrome.ts": {
+            "disposition": "external-adapter",
+            "reason": "The Chrome debugging socket owns one disposable browser context, relay and network filter. Closing it rejects outstanding requests and releases all three resources. Each request clears its own deadline.",
+            "risks": {
+                "abortController": 1,
+                "catchAndIgnore": 0,
+                "finallyBlock": 2,
+                "manualPromise": 2,
+                "timer": 2
+            }
+        },
+        "apps/computer/src/browser/site-filter.ts": {
+            "disposition": "external-adapter",
+            "reason": "The loopback SOCKS server bounds each handshake with a socket timeout, clears it on connect and destroys both ends of every tunnel when the Chrome context closes.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 0,
+                "manualPromise": 0,
+                "timer": 2
+            }
+        },
         "apps/computer/src/browser/linux-chrome-detection.ts": {
             "disposition": "finite-cleanup",
             "reason": "Detection awaits each bounded --version probe and closes the ELF header file descriptor in lexical finally; it owns no detached work.",

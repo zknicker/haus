@@ -16,7 +16,6 @@ import {
 import { readComputerFacts } from '../computer-access/computer-facts.ts';
 import { desktopStoppedText, renderDesktopRefusal } from '../computer-use/computer-use-gate.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { browserRoute } from '../server-browser/browser-target.ts';
 import { desktopBusyText } from './invocation-desktop.ts';
 import {
     keyOf,
@@ -139,14 +138,7 @@ async function refusalText(
         return goneComputerText(refusal);
     }
     if (refusal === 'no-access' && record.operationKind === 'browser') {
-        const route = await browserRoute(db, record.serverId);
-        if (route && route.computerId !== computerId) {
-            return (
-                'Site restrictions limit Chrome to the assigned Computer. Use `computer` ' +
-                route.computerId +
-                ' for Chrome. If it’s offline, stop.'
-            );
-        }
+        return 'Chrome access denied. Check site restrictions and available Computers with `["browsers"]`.';
     }
     if (refusal === 'no-access' || refusal === 'desktop-busy') {
         const computer = await readComputerFacts(db, { computerId, serverId: record.serverId });

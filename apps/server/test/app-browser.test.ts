@@ -119,26 +119,29 @@ test('a protected domain stays on its device and never falls back to another Chr
     const { agentId, serverId, owner, harness } = setup;
     const runner = connectRunner(harness, testRunnerToken);
     await runner.next(frameOfType('runner-hello-accepted'));
-    const home = await connectComputer(harness, setup.computerCredential);
+    let home: Awaited<ReturnType<typeof connectComputer>> | undefined;
     const other = 'cmp_different0000000';
     const credential = await attachComputer(setup, { id: other, name: 'Office' });
     await harness.sql`update computers set agent_access_scope='shared' where id=${other}`;
     const subject = { serverId };
     try {
         await expect(
-            owner.trpc.browser.saveRoute.mutate({
+            owner.trpc.browser.setSite.mutate({
                 serverId,
-                rule: { computerId: 'cmp_nonexistent00000', domains: ['example.org'] },
+                computerId: 'cmp_nonexistent00000',
+                domain: 'example.org',
+                previous: null,
             })
         ).rejects.toMatchObject({ data: { code: 'NOT_FOUND' } });
-        await owner.trpc.browser.saveRoute.mutate({
+        await owner.trpc.browser.setSite.mutate({
             ...subject,
-            rule: { computerId: other, domains: ['Etsy.com'] },
-        });
-        expect(await owner.trpc.browser.readRoute.query(subject)).toMatchObject({
             computerId: other,
-            domains: ['etsy.com'],
+            domain: 'Etsy.com',
+            previous: null,
         });
+        expect(await owner.trpc.browser.listSites.query(subject)).toEqual([
+            { computerId: other, domain: 'etsy.com' },
+        ]);
         const { agent } = await createHomedAgent(owner, {
             computerId: setup.computerId,
             serverId,
@@ -156,10 +159,11 @@ test('a protected domain stays on its device and never falls back to another Chr
         ).toMatchObject({
             output: {
                 text: expect.stringContaining(
-                    '"restrictions":{"domains":["etsy.com"],"computer":"' + other + '"}'
+                    '"restrictions":[{"domain":"etsy.com","computer":"' + other + '"}'
                 ),
             },
         });
+        home = await connectComputer(harness, setup.computerCredential);
         const send = async (toolCallId: string, computer?: string) => {
             runner.send({
                 ...invocationRequest(agentId, 'run_pin', toolCallId),
@@ -169,13 +173,29 @@ test('a protected domain stays on its device and never falls back to another Chr
             return runner.next(frameOfType('invocation-result', { toolCallId }));
         };
         expect(await send('protected')).toMatchObject({ outcome: 'offline' });
+        runner.send({
+            ...invocationRequest(agentId, 'run_pin', 'with_port'),
+            operation: { kind: 'browser', args: ['tab', 'new', 'shop.etsy.com:443/listing'] },
+        });
+        expect(
+            await runner.next(frameOfType('invocation-result', { toolCallId: 'with_port' }))
+        ).toMatchObject({ outcome: 'offline' });
         expect(await send('wrong', setup.computerId)).toMatchObject({
             outcome: 'failed',
-            output: { text: expect.stringContaining('Site restrictions') },
+            output: { text: expect.stringContaining('site restrictions') },
         });
         expect(await send('override', 'Haus browser')).toMatchObject({ outcome: 'offline' });
         const assigned = await connectComputer(harness, credential);
         try {
+            await owner.trpc.browser.setSite.mutate({
+                serverId,
+                domain: 'example.net',
+                computerId: setup.computerId,
+                previous: null,
+            });
+            expect(await assigned.next(frameOfType('browser-policy'))).toMatchObject({
+                blockedDomains: ['example.net'],
+            });
             runner.send({
                 ...invocationRequest(agentId, 'run_pin', 'online'),
                 operation: { kind: 'browser', args: ['show', 'https://shop.etsy.com/'] },
@@ -188,8 +208,44 @@ test('a protected domain stays on its device and never falls back to another Chr
             assigned.close();
         }
         expect(home.frames.some((frame) => frame.type === 'invoke')).toBe(false);
+        for (const [runId, url] of [
+            ['other_site', 'https://example.net'],
+            ['unrestricted', 'https://notetsy.com'],
+        ] as const) {
+            runner.send({
+                ...invocationRequest(agentId, runId, runId),
+                operation: { kind: 'browser', args: ['open', url] },
+            });
+            await home.next(frameOfType('invoke', { runId }));
+        }
+        expect(home.frames).toContainEqual({
+            type: 'browser-policy',
+            blockedDomains: ['etsy.com'],
+        });
+        await owner.trpc.browser.setSite.mutate({
+            serverId,
+            domain: 'etsy.com',
+            computerId: setup.computerId,
+            previous: other,
+        });
+        await expect(
+            owner.trpc.browser.setSite.mutate({
+                serverId,
+                domain: 'etsy.com',
+                computerId: null,
+                previous: other,
+            })
+        ).rejects.toMatchObject({ data: { code: 'CONFLICT' } });
+        expect(
+            await owner.trpc.browser.setSite.mutate({
+                serverId,
+                domain: 'etsy.com',
+                computerId: null,
+                previous: setup.computerId,
+            })
+        ).toEqual([{ domain: 'example.net', computerId: setup.computerId }]);
     } finally {
-        home.close();
+        home?.close();
         runner.close();
         await setup.close();
     }

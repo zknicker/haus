@@ -4,7 +4,7 @@ import { agentExecutionJournalAckSchema } from './agent-execution-journal-upload
 import { invocationCommandSchemas } from './agent-invocations.ts';
 import { agentStopBackgroundCommandSchema, agentStopCommandSchema } from './agent-stop-commands.ts';
 import { agentSubagentWakeResultSchema } from './agent-subagent-wake-frames.ts';
-import { browserRequestSchema } from './browser-frames.ts';
+import { browserPolicySchema, browserRequestSchema } from './browser-frames.ts';
 import { liveCommandSchema } from './live-screen.ts';
 
 export * from './agent-delivery-frames.ts';
@@ -161,6 +161,7 @@ export const agentCommandSchema = z.discriminatedUnion('type', [
     hostSkillFileRequestSchema,
     agentWorkspaceRequestSchema,
     agentExecutionJournalAckSchema,
+    browserPolicySchema,
     browserRequestSchema,
     liveCommandSchema,
     computerSecretsRequestSchema,

@@ -1387,6 +1387,13 @@
       "when": 1798411988456,
       "tag": "0198_no-repo-task-drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 198,
+      "version": "7",
+      "when": 1798412582329,
+      "tag": "0199_site-devices",
+      "breakpoints": true
     }
   ]
 }

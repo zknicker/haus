@@ -49,6 +49,21 @@ test('0197 combines domains per Server and refuses conflicting devices without d
             },
             { server_id: 'srv_b', computer_id: 'cmp_c', domains: ['example.org'] },
         ]);
+        const sites = journal.entries.findIndex(
+            (entry: { tag: string }) => entry.tag === '0199_site-devices'
+        );
+        await writeFile(journalPath, through(sites));
+        await migrateHausDatabase(cluster.databaseUrl, 'haus', 'haus', folder);
+        await writeFile(journalPath, through(sites + 1));
+        expect(await migrateHausDatabase(cluster.databaseUrl, 'haus', 'haus', folder)).toEqual([
+            '0199_site-devices',
+        ]);
+        expect(await database`select * from browser_routes order by server_id,domain`).toEqual([
+            { server_id: 'srv_a', computer_id: 'cmp_a', domain: 'etsy.com' },
+            { server_id: 'srv_a', computer_id: 'cmp_a', domain: 'example.net' },
+            { server_id: 'srv_a', computer_id: 'cmp_a', domain: 'example.org' },
+            { server_id: 'srv_b', computer_id: 'cmp_c', domain: 'example.org' },
+        ]);
     } finally {
         await database.close();
         await cluster.stop();

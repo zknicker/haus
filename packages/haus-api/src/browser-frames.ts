@@ -6,6 +6,11 @@ import {
 } from './runtime/contracts.ts';
 import { traceCarrierSchema } from './trace-context.ts';
 
+export const browserPolicySchema = z.strictObject({
+    type: z.literal('browser-policy'),
+    blockedDomains: z.array(z.string().max(253)).max(100),
+});
+
 /**
  * Authenticated Browser request for one Computer attachment. Connection settings
  * go through Server; the App never accesses the Computer socket.

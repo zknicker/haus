@@ -4,7 +4,7 @@ import { readAccessibleComputerIds } from '../computer-access/agent-access.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable } from '../postgres/schema.ts';
-import { browserRoute, shareForRun } from './browser-target.ts';
+import { browserRoutes, shareForRun } from './browser-target.ts';
 
 type Connections = Pick<ComputerConnections, 'appBrowsers' | 'isOnline' | 'requestBrowser'>;
 
@@ -32,9 +32,9 @@ export async function browserInventory(
     const { agentId, runId, seq, toolCallId } = frame;
     const { serverId } = agent;
     const subject = { agentId, serverId };
-    const [host, rule, allowed, devices] = await Promise.all([
+    const [host, rules, allowed, devices] = await Promise.all([
         shareForRun(db, { frame, serverId, browsers: connections.appBrowsers }),
-        browserRoute(db, serverId),
+        browserRoutes(db, serverId),
         readAccessibleComputerIds(db, subject),
         db
             .select({ id: computersTable.id, inventory: computersTable.reportedInventory })
@@ -43,21 +43,22 @@ export async function browserInventory(
     ]);
     const chrome = await Promise.all(
         devices
-            .filter(({ id }) => allowed.has(id) && (!rule || rule.computerId === id))
+            .filter(({ id }) => allowed.has(id))
             .map(async ({ id, inventory }) => ({
                 computer: id,
                 name: inventory?.name,
-                default: id === (rule?.computerId ?? agent.computerId),
+                default: id === agent.computerId,
                 status: await chromeStatus(connections, id),
             }))
     );
     const inventory = {
         'Haus browser':
-            host && JSON.stringify(host.domains) === JSON.stringify(rule?.domains ?? [])
+            host &&
+            JSON.stringify(host.domains) === JSON.stringify(rules.map((rule) => rule.domain))
                 ? 'available'
                 : 'unavailable',
         chrome,
-        restrictions: rule ? { domains: rule.domains, computer: rule.computerId } : null,
+        restrictions: rules.map(({ domain, computerId }) => ({ domain, computer: computerId })),
     };
     return {
         type: 'invocation-result',

@@ -4,6 +4,7 @@ import { Effect } from 'effect';
 import { detectChromeApplications } from './chrome-detection.ts';
 import { BrowserCommandQueue } from './command-queue.ts';
 import { ExistingBrowserConnection } from './existing-browser.ts';
+import type { FilteredChrome } from './filtered-chrome.ts';
 import type { BrowserTarget } from './types.ts';
 
 export interface BrowserService {
@@ -11,6 +12,8 @@ export interface BrowserService {
     connection: AgentRuntimeBrowserConnection;
     contract: BrowserTarget;
     observer: ExistingBrowserConnection;
+    blockedDomains: readonly string[] | null;
+    filtered: Map<string, FilteredChrome>;
     ownedTabs: Map<string, readonly string[]>;
     root: string;
 }
@@ -26,6 +29,13 @@ export class BrowserServiceCoordinator {
 
     constructor(private readonly runtime: EffectRuntime<never>) {
         this.transitions = runtime.runSync(Effect.makeSemaphore(1));
+    }
+
+    private clear() {
+        for (const chrome of this.active?.filtered.values() ?? []) {
+            chrome.close();
+        }
+        this.active = null;
     }
 
     ownsRuntime(runtime: EffectRuntime<never>) {
@@ -46,7 +56,7 @@ export class BrowserServiceCoordinator {
                         const state = await desired();
                         if (!(state.enabled && state.connection)) {
                             if (this.active?.root === root) {
-                                this.active = null;
+                                this.clear();
                             }
                             return null;
                         }
@@ -57,7 +67,7 @@ export class BrowserServiceCoordinator {
                         ) {
                             return this.active;
                         }
-                        this.active = null;
+                        this.clear();
                         const application = (await detectChromeApplications()).find(
                             (app) => app.path === state.connection?.applicationPath
                         );
@@ -74,6 +84,8 @@ export class BrowserServiceCoordinator {
                             contract,
                             commandQueue: new BrowserCommandQueue(),
                             observer: new ExistingBrowserConnection(contract, application.version),
+                            filtered: new Map(),
+                            blockedDomains: null,
                             ownedTabs: new Map<string, readonly string[]>(),
                         };
                         return this.active;
@@ -88,7 +100,7 @@ export class BrowserServiceCoordinator {
             this.runtime,
             this.transitions.withPermits(1)(
                 Effect.sync(() => {
-                    this.active = null;
+                    this.clear();
                 })
             )
         );

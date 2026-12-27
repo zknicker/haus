@@ -88,13 +88,22 @@ test('only an Owner or Admin can relay Browser settings to this Server Computer'
 });
 
 test('members can see site restrictions but only operators can change them', async () => {
-    const rule = { computerId, domains: ['etsy.com'] };
-    await owner.trpc.browser.saveRoute.mutate({ serverId, rule });
+    const rule = { computerId, domain: 'etsy.com' };
+    await owner.trpc.browser.setSite.mutate({ serverId, ...rule, previous: null });
+    const removal = { serverId, previous: computerId, domain: rule.domain, computerId: null };
+    await expect(member.trpc.browser.setSite.mutate(removal)).rejects.toMatchObject({
+        data: { code: 'FORBIDDEN' },
+    });
+    expect(await member.trpc.browser.listSites.query({ serverId })).toEqual([rule]);
     await expect(
-        member.trpc.browser.saveRoute.mutate({ serverId, rule: null })
-    ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
-    expect(await member.trpc.browser.readRoute.query({ serverId })).toMatchObject(rule);
-    expect(await owner.trpc.browser.saveRoute.mutate({ serverId, rule: null })).toBeNull();
+        owner.trpc.browser.setSite.mutate({
+            serverId,
+            ...rule,
+            previous: null,
+            domain: 'shop.etsy.com',
+        })
+    ).rejects.toMatchObject({ data: { code: 'CONFLICT' } });
+    expect(await owner.trpc.browser.setSite.mutate(removal)).toEqual([]);
 });
 
 async function signIn(subject: string) {

@@ -2,6 +2,7 @@ import { type InvocationResultFrame, invocationQueueBoundMs } from '@haus/api';
 import { readAgentsBarredFrom } from '../computer-access/agent-access.ts';
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { browserPolicy, browserRoutes } from '../server-browser/browser-target.ts';
 import { settledAnswer } from './invocation-answers.ts';
 import { gateInvocation } from './invocation-gate.ts';
 import { readUnknownSince, recordSentRefusal } from './invocation-store.ts';
@@ -77,6 +78,12 @@ export function reattachInvocations(input: ReattachInput) {
             operation: invocation.command.operation,
             serverId: invocation.serverId,
         });
+        if (invocation.command.operation.kind === 'browser') {
+            computers.send(
+                invocation.computerId,
+                browserPolicy(await browserRoutes(db, invocation.serverId), invocation.computerId)
+            );
+        }
         if (open.get(invocationId) !== invocation || invocation.accepted) {
             return;
         }

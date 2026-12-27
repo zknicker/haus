@@ -139,7 +139,8 @@ export const settingsNavItems = [
         rows: [
             'Site restrictions',
             'Domains',
-            'Required device',
+            'Website',
+            'Device',
             'Chrome access',
             'Cookies and site data',
         ],

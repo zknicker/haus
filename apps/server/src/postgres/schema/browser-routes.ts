@@ -1,17 +1,14 @@
-import { sql } from 'drizzle-orm';
-import { check, pgTable, text } from 'drizzle-orm/pg-core';
+import { pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { serversTable } from './servers.ts';
 
 export const browserRoutesTable = pgTable(
     'browser_routes',
     {
         serverId: text('server_id')
-            .primaryKey()
+            .notNull()
             .references(() => serversTable.id, { onDelete: 'cascade' }),
+        domain: text('domain').notNull(),
         computerId: text('computer_id').notNull(),
-        domains: text('domains').array().notNull(),
     },
-    (table) => [
-        check('browser_routes_domains', sql`cardinality(${table.domains}) between 1 and 100`),
-    ]
+    (table) => [primaryKey({ columns: [table.serverId, table.domain] })]
 );
