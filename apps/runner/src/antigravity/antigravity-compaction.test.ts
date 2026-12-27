@@ -149,6 +149,27 @@ test('when a summary loses its notes, the turn gets the record of all it ran, ea
     expect(record).not.toContain('Run all three.');
 });
 
+test('a turn that had done nothing yet when the summary lost its notes is promised no record', async () => {
+    const rig = await antigravityRig({
+        answer: inTurn(
+            () => says('Ready.', 60_000),
+            () => says('A long note. '.repeat(3000), 60_500),
+            () => calls('bash', { command: 'first' }, 2000),
+            () => says('It ran.', 2100)
+        ),
+        settings: { compactAtTokens: 50_000 },
+        tools: { bash: () => ran('ok') },
+    });
+    const session = await rig.open();
+    await ask(session, 'Get ready.');
+    await ask(session, 'Run it.');
+    const texts = rig.gemini.requests.map((sent) => textsOf(sent).join('\n'));
+    expect(texts).toHaveLength(4);
+    expect(texts[2]).toContain('A long note.');
+    expect(texts[2]).not.toContain('</summary>');
+    expect(texts[3]).not.toContain('its own record');
+});
+
 test('a turn whose message the summary cut goes on once, knowing what it did and wrote', async () => {
     const long = `${'Visit notes. '.repeat(1000)}Then run the second command.`;
     const rig = await antigravityRig({

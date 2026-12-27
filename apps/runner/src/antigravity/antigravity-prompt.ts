@@ -33,8 +33,12 @@ export function restatedText(input: {
     readonly ofTurn: readonly string[];
 }) {
     const blocks = standing(input.context).filter((block) => block !== null);
+    const entries = (input.done?.leftOut ?? 0) + (input.done?.lines.length ?? 0);
+    const done = entries > 0 ? input.done : null;
     const isWhole = blocks.length + input.earlier.length + input.ofTurn.length === 0;
-    return isWhole && input.done === null ? null : joined(...blocks, formatSummarized(input));
+    return isWhole && done === null
+        ? null
+        : joined(...blocks, formatSummarized({ ...input, done }));
 }
 
 export function cutRequestText(input: {
