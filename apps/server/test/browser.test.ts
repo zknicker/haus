@@ -87,6 +87,16 @@ test('only an Owner or Admin can relay Browser settings to this Server Computer'
     );
 });
 
+test('members can see site restrictions but only operators can change them', async () => {
+    const rule = { computerId, domains: ['etsy.com'] };
+    await owner.trpc.browser.saveRoute.mutate({ serverId, rule });
+    await expect(
+        member.trpc.browser.saveRoute.mutate({ serverId, rule: null })
+    ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
+    expect(await member.trpc.browser.readRoute.query({ serverId })).toMatchObject(rule);
+    expect(await owner.trpc.browser.saveRoute.mutate({ serverId, rule: null })).toBeNull();
+});
+
 async function signIn(subject: string) {
     return createHausClient(harness, await harness.humans.mintSessionToken(subject));
 }

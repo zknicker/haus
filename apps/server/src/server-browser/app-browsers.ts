@@ -26,6 +26,16 @@ interface Host extends Share {
     send: (request: Request) => void;
     pending: Map<string, (result: InvokeResult) => void>;
 }
+export function browserProfile({
+    userId,
+    serverId,
+    agentId,
+}: Pick<Share, 'userId' | 'serverId' | 'agentId'>) {
+    return createHash('sha256')
+        .update(JSON.stringify([userId, serverId, agentId]))
+        .digest('hex');
+}
+
 export class AppBrowsers {
     private readonly hosts = new Map<string, Host>();
 
@@ -45,9 +55,7 @@ export class AppBrowsers {
         }
         this.hosts.set(id, host);
         try {
-            const profile = createHash('sha256')
-                .update(JSON.stringify([input.userId, input.serverId, input.agentId]))
-                .digest('hex');
+            const profile = browserProfile(input);
             yield { kind: 'ready' as const, browserId: id, profile, domains: input.domains };
             for await (const [request] of messages) {
                 if (request.kind === 'end') {
@@ -67,9 +75,9 @@ export class AppBrowsers {
         );
     }
 
-    revoke(serverId: string, agentId: string) {
+    revoke(serverId: string) {
         for (const host of this.hosts.values()) {
-            if (host.serverId === serverId && host.agentId === agentId) {
+            if (host.serverId === serverId) {
                 this.disconnect(host, true);
             }
         }

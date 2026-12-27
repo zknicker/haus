@@ -2,9 +2,9 @@ import { idSchema } from '@haus/api';
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod';
-import { isAgentAllowedOn } from '../../computer-access/agent-access.ts';
-import { browserRoutesTable } from '../../postgres/schema.ts';
+import { agentsTable, browserRoutesTable, computersTable } from '../../postgres/schema.ts';
 import { requireMemberAgent } from '../../server-agents/agent-delivery-control.ts';
+import { browserProfile } from '../../server-browser/app-browsers.ts';
 import { browserRoute } from '../../server-browser/browser-target.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
 import { memberProcedure } from '../server/procedure.ts';
@@ -23,7 +23,7 @@ export const hostBrowser = memberProcedure.input(subject).subscription(async fun
 }) {
     do {
         await requireMemberAgent(ctx.hausDb, ctx.member, input);
-        const rule = await browserRoute(ctx.hausDb, input);
+        const rule = await browserRoute(ctx.hausDb, input.serverId);
         const refresh = yield* ctx.computerConnections.appBrowsers.share(
             {
                 ...input,
@@ -50,52 +50,61 @@ export const answerBrowser = memberProcedure
             .strict()
     )
     .mutation(({ ctx, input }) => ctx.computerConnections.appBrowsers.reply(input, ctx.sessionId));
-export const readRoute = memberProcedure.input(subject).query(async ({ ctx, input }) => {
-    await requireMemberAgent(ctx.hausDb, ctx.member, input);
-    return browserRoute(ctx.hausDb, input);
+const scope = z.strictObject({ serverId: idSchema });
+
+export const profiles = memberProcedure.input(scope).query(async ({ ctx, input }) => {
+    const { serverId } = input;
+    await requireServerMembership(ctx.hausDb, ctx.member, serverId);
+    const agents = await ctx.hausDb
+        .select({ agentId: agentsTable.id })
+        .from(agentsTable)
+        .where(eq(agentsTable.serverId, serverId));
+    return agents.map(({ agentId }) => browserProfile({ agentId, userId: ctx.userId, serverId }));
+});
+
+export const readRoute = memberProcedure.input(scope).query(async ({ ctx, input }) => {
+    await requireServerMembership(ctx.hausDb, ctx.member, input.serverId);
+    return browserRoute(ctx.hausDb, input.serverId);
 });
 export const saveRoute = memberProcedure
     .input(
-        subject.extend({
+        scope.extend({
             rule: z
                 .object({ domains: z.array(domain).min(1).max(100), computerId: idSchema })
                 .nullable(),
         })
     )
     .mutation(async ({ ctx, input }) => {
-        const { serverId, agentId, rule } = input;
+        const { serverId, rule } = input;
         const { role } = await requireServerMembership(ctx.hausDb, ctx.member, serverId);
         if (role !== 'admin' && role !== 'owner') {
             throw new TRPCError({ code: 'FORBIDDEN' });
         }
-        await requireMemberAgent(ctx.hausDb, ctx.member, input);
         if (rule) {
-            if (
-                !(await isAgentAllowedOn(ctx.hausDb, {
-                    agentId,
-                    serverId,
-                    computerId: rule.computerId,
-                }))
-            ) {
+            const [device] = await ctx.hausDb
+                .select({ id: computersTable.id })
+                .from(computersTable)
+                .where(
+                    and(
+                        eq(computersTable.serverId, serverId),
+                        eq(computersTable.id, rule.computerId)
+                    )
+                );
+            if (!device) {
                 throw new TRPCError({
-                    code: 'FORBIDDEN',
-                    message: 'Choose a device this Agent can access.',
+                    code: 'NOT_FOUND',
+                    message: 'Device not found on this Server.',
                 });
             }
             await ctx.hausDb
                 .insert(browserRoutesTable)
-                .values({ serverId, agentId, ...rule })
-                .onConflictDoUpdate({ target: browserRoutesTable.agentId, set: rule });
+                .values({ serverId, ...rule })
+                .onConflictDoUpdate({ target: browserRoutesTable.serverId, set: rule });
         } else {
             await ctx.hausDb
                 .delete(browserRoutesTable)
-                .where(
-                    and(
-                        eq(browserRoutesTable.agentId, agentId),
-                        eq(browserRoutesTable.serverId, serverId)
-                    )
-                );
+                .where(eq(browserRoutesTable.serverId, serverId));
         }
-        ctx.computerConnections.appBrowsers.revoke(serverId, agentId);
-        return browserRoute(ctx.hausDb, input);
+        ctx.computerConnections.appBrowsers.revoke(serverId);
+        return browserRoute(ctx.hausDb, serverId);
     });

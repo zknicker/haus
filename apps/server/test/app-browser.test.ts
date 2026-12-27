@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { createHomedAgent } from './agent-home.fixture.ts';
 import {
     attachComputer,
     connectComputer,
@@ -30,6 +31,7 @@ test('a person can share a Haus browser for their message without attaching a Co
     });
     try {
         const { browserId, profile } = await ready.promise;
+        expect(await owner.trpc.browser.profiles.query({ serverId })).toContain(profile);
         const chatId = (await openCaptainChat(owner, subject)).id;
         await owner.trpc.chat.send.mutate({
             chatId,
@@ -121,8 +123,14 @@ test('a protected domain stays on its device and never falls back to another Chr
     const other = 'cmp_different0000000';
     const credential = await attachComputer(setup, { id: other, name: 'Office' });
     await harness.sql`update computers set agent_access_scope='shared' where id=${other}`;
-    const subject = { serverId, agentId };
+    const subject = { serverId };
     try {
+        await expect(
+            owner.trpc.browser.saveRoute.mutate({
+                serverId,
+                rule: { computerId: 'cmp_nonexistent00000', domains: ['example.org'] },
+            })
+        ).rejects.toMatchObject({ data: { code: 'NOT_FOUND' } });
         await owner.trpc.browser.saveRoute.mutate({
             ...subject,
             rule: { computerId: other, domains: ['Etsy.com'] },
@@ -130,6 +138,27 @@ test('a protected domain stays on its device and never falls back to another Chr
         expect(await owner.trpc.browser.readRoute.query(subject)).toMatchObject({
             computerId: other,
             domains: ['etsy.com'],
+        });
+        const { agent } = await createHomedAgent(owner, {
+            computerId: setup.computerId,
+            serverId,
+            displayName: 'Second',
+            handle: 'second',
+            runtimeId: 'codex',
+            modelId: 'gpt-5.6-sol',
+        });
+        runner.send({
+            ...invocationRequest(agent.id, 'run_second', 'inventory2'),
+            operation: { kind: 'browser', args: ['browsers'] },
+        });
+        expect(
+            await runner.next(frameOfType('invocation-result', { toolCallId: 'inventory2' }))
+        ).toMatchObject({
+            output: {
+                text: expect.stringContaining(
+                    '"restrictions":{"domains":["etsy.com"],"computer":"' + other + '"}'
+                ),
+            },
         });
         const send = async (toolCallId: string, computer?: string) => {
             runner.send({

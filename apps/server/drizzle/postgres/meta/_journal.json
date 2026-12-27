@@ -1373,6 +1373,13 @@
       "when": 1798405594642,
       "tag": "0196_browser-routes",
       "breakpoints": true
+    },
+    {
+      "idx": 196,
+      "version": "7",
+      "when": 1798408316510,
+      "tag": "0197_server-browser-routes",
+      "breakpoints": true
     }
   ]
 }
