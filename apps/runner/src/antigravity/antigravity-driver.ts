@@ -52,7 +52,7 @@ export function createAntigravityHarness(options: {
             compactAtTokens:
                 settings.compactAtTokens ?? antigravityModel(launch.modelId).compactAtTokens,
             effort: launch.reasoningEffort,
-            messages: new AntigravityMessages(launch.agentDir, threadId, processDir),
+            messages: new AntigravityMessages(launch.agentDir, threadId, processDir, options.log),
             minTokens,
             modelId: launch.modelId,
             tools,

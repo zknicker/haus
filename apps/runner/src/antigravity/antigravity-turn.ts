@@ -288,13 +288,13 @@ export class AntigravityTurn {
             return;
         }
         this.finished = true;
-        this.readSummary();
         this.stopListening();
         this.prompts.close();
         this.events.push(last);
         this.events.end();
         this.tools.abort();
         this.request.signal.removeEventListener('abort', this.onAbort);
+        this.readSummary();
         this.settled.resolve();
     }
 }

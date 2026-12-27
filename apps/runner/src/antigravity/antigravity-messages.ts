@@ -23,7 +23,8 @@ export class AntigravityMessages {
     constructor(
         agentDir: string,
         private readonly threadId: string,
-        readonly processDir: string
+        readonly processDir: string,
+        private readonly log: (line: string) => void
     ) {
         this.path = join(agentDir, 'antigravity', 'messages.json');
         const stored = read(this.path);
@@ -52,13 +53,11 @@ export class AntigravityMessages {
     }
 
     compactedInTurn() {
-        const { processDir, threadId } = this;
-        const summary = sentSummary(processDir, threadId) ?? loggedSummary(processDir, threadId);
-        return this.keptIn(summary);
+        return this.keptIn(sentSummary) ?? this.keptIn(loggedSummary);
     }
 
     compactedWhileIdle() {
-        return this.keptIn(loggedSummary(this.processDir, this.threadId));
+        return this.keptIn(loggedSummary);
     }
 
     gaveBack(messages: readonly AntigravityMessage[]) {
@@ -67,13 +66,19 @@ export class AntigravityMessages {
         this.save();
     }
 
-    private keptIn(summary: string | null) {
-        if (summary !== null) {
-            const cut = this.messages.filter(({ text }) => !summary.includes(text.trim()));
-            this.due = cut.map(({ id }) => id);
-            this.save();
+    private keptIn(read: (processDir: string, threadId: string) => string | null) {
+        try {
+            const summary = read(this.processDir, this.threadId);
+            if (summary !== null) {
+                const cut = this.messages.filter(({ text }) => !summary.includes(text.trim()));
+                this.due = cut.map(({ id }) => id);
+                this.save();
+            }
+            return summary;
+        } catch (error) {
+            this.log(`Haus could not read what a Gemini summary kept: ${String(error)}`);
+            return null;
         }
-        return summary;
     }
 
     private save() {
