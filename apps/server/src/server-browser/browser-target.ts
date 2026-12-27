@@ -16,16 +16,11 @@ import type { AppBrowsers } from './app-browsers.ts';
 export function appTarget(id: string) {
     return id.startsWith('brw_');
 }
-export async function browserRoute(db: HausDatabase, input: { serverId: string; agentId: string }) {
+export async function browserRoute(db: HausDatabase, serverId: string) {
     const [route] = await db
         .select()
         .from(browserRoutesTable)
-        .where(
-            and(
-                eq(browserRoutesTable.serverId, input.serverId),
-                eq(browserRoutesTable.agentId, input.agentId)
-            )
-        );
+        .where(eq(browserRoutesTable.serverId, serverId));
     return route ?? null;
 }
 interface Request {
@@ -124,7 +119,7 @@ export async function toolTarget(db: HausDatabase, input: Request) {
     if (frame.operation.kind !== 'browser') {
         return resolveInvocationTarget(db, { home, requested, serverId });
     }
-    const rule = await browserRoute(db, { agentId: frame.agentId, serverId });
+    const rule = await browserRoute(db, serverId);
     const local = requested === 'Haus browser';
     if (requested && !local) {
         const picked = await resolveInvocationTarget(db, { home, requested, serverId });

@@ -3,7 +3,7 @@
 const { expect, test } = require('bun:test');
 const { EventEmitter } = require('node:events');
 const { FakeView, FakeContents, fixture } = require('./browser-test-fakes.cjs');
-const { agentBrowser, connectAgentBrowser } = require('./agent-browser.cjs');
+const { agentBrowser, connectAgentBrowser, clearAgentSession } = require('./agent-browser.cjs');
 
 function sessionFixture() {
     const session = new EventEmitter();
@@ -66,10 +66,30 @@ test('clearing an Agent profile stops the view and removes its saved sign-ins', 
         show: () => undefined,
     });
     await tab.run(['open', 'https://example.com']);
-    await tab.clear();
+    await clearAgentSession(session);
     expect(session.cleared).toBe(true);
     expect(window.children.size).toBe(0);
     await expect(tab.run(['get', 'title'])).rejects.toThrow();
+});
+
+test('clearing data from Settings leaves the connection ready for a fresh tab', async () => {
+    const { window, page } = fixture();
+    const session = sessionFixture();
+    const browser = connectAgentBrowser({
+        window,
+        page,
+        getSession: () => session,
+        WebContentsView: FakeView,
+        domains: ['etsy.com'],
+        show: () => undefined,
+    });
+    await browser.run(['open', 'https://example.org']);
+    await clearAgentSession(session);
+    expect(window.children.size).toBe(0);
+    await expect(browser.run(['open', 'https://etsy.com'])).rejects.toThrow('assigned device');
+    await browser.run(['open', 'https://example.org']);
+    expect(window.children.size).toBe(1);
+    browser.stop();
 });
 
 test('a sign-in pop-up replaces the visible page and closing it restores the opener', async () => {

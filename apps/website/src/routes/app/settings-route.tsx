@@ -9,6 +9,7 @@ import { RequireOperator } from '../../features/servers/require-operator.tsx';
 import { useServerContext } from '../../features/servers/server-context.ts';
 import { serverSettingsSectionRoute } from '../../features/servers/server-routes.ts';
 import { AppearanceSettings } from '../../features/settings/appearance/page.tsx';
+import { BrowserSettings } from '../../features/settings/browser/page.tsx';
 import { GitSettings } from '../../features/settings/git/page.tsx';
 import { GithubSettings } from '../../features/settings/github/page.tsx';
 import type { SettingsRouteTab } from '../../features/settings/layout/navigation.ts';
@@ -37,6 +38,7 @@ interface SectionContext {
 const sectionRenderers: Record<SettingsRouteTab, (context: SectionContext) => ReactNode> = {
     appearance: () => <AppearanceSettings />,
     archived: ({ server }) => <ArchivedChatsPage server={server} />,
+    browser: ({ server }) => <BrowserSettings key={server.id} server={server} />,
     computers: ({ server }) => (
         <RequireOperator description={devicesOperatorOnly} role={server.role}>
             <DevicesPage serverId={server.id} serverSlug={server.slug} />
@@ -70,7 +72,6 @@ const sections = new Map<string, (context: SectionContext) => ReactNode>(
 );
 
 const renamedSections: Record<string, string> = {
-    browser: 'computers',
     repos: 'github',
     server: 'general',
     updates: 'preferences',

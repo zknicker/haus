@@ -5,7 +5,6 @@ import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { PullRequestRows } from '../../tasks/work/pull-request-rows.tsx';
 import { pendingTaskReminders, reminderLine } from '../../tasks/work/task-work-model.ts';
 import { CaptainListGroup, useCaptainListCollapse } from '../captain-list.tsx';
-import { BrowserRoutes } from '../live/browser-routes.tsx';
 import { TaskContext } from './task-context.tsx';
 import { TaskDevServers } from './task-dev-servers.tsx';
 import { TaskFacts } from './task-facts.tsx';
@@ -29,7 +28,6 @@ export function TaskOverview({
             <TaskDevServers onOpen={(port) => onShow({ port, tab: 'app' })} task={task} />
             <TaskFacts server={server} task={task} />
             <TaskSetup task={task} />
-            {task.agentId ? <BrowserRoutes agentId={task.agentId} server={server} /> : null}
             <TaskReminders task={task} />
             {!task.archivedAt && task.activity === 'idle' ? (
                 <CompleteTaskButton task={task} />

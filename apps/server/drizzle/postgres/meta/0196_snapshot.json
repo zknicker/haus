@@ -1,5 +1,5 @@
 {
-  "id": "02059a4f-cfef-428e-89ec-a0b70a9d2c04",
+  "id": "24b16b15-b3cf-4b25-b364-d0345f981c2a",
   "prevId": "19112d64-35dc-40ea-b659-a4e40a180d10",
   "version": "7",
   "dialect": "postgresql",
@@ -15132,13 +15132,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "no_repo": {
-          "name": "no_repo",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "origin_message_id": {
           "name": "origin_message_id",
           "type": "text",
@@ -15255,7 +15248,7 @@
       "checkConstraints": {
         "task_start_drafts_shape": {
           "name": "task_start_drafts_shape",
-          "value": "\"task_start_drafts\".\"session_generation\" > 0 and (\"task_start_drafts\".\"repo_ref\" is null or \"task_start_drafts\".\"repo\" is not null) and not (\"task_start_drafts\".\"no_repo\" and \"task_start_drafts\".\"repo\" is not null)"
+          "value": "\"task_start_drafts\".\"session_generation\" > 0 and (\"task_start_drafts\".\"repo_ref\" is null or \"task_start_drafts\".\"repo\" is not null)"
         }
       },
       "isRLSEnabled": false
@@ -16476,16 +16469,10 @@
       "name": "browser_routes",
       "schema": "",
       "columns": {
-        "agent_id": {
-          "name": "agent_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
         "server_id": {
           "name": "server_id",
           "type": "text",
-          "primaryKey": false,
+          "primaryKey": true,
           "notNull": true
         },
         "computer_id": {
@@ -16503,16 +16490,14 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "browser_routes_agent_fk": {
-          "name": "browser_routes_agent_fk",
+        "browser_routes_server_id_servers_id_fk": {
+          "name": "browser_routes_server_id_servers_id_fk",
           "tableFrom": "browser_routes",
-          "tableTo": "agents",
+          "tableTo": "servers",
           "columnsFrom": [
-            "server_id",
-            "agent_id"
+            "server_id"
           ],
           "columnsTo": [
-            "server_id",
             "id"
           ],
           "onDelete": "cascade",

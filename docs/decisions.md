@@ -215,7 +215,7 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **A tool call with an unknown outcome is never rerun.** Shell commands are not idempotent.
 - **Install, update and rollback never touch `~/.haus`,** which holds identity, queues and workspaces.
 - **Haus never launches, restarts or closes Chrome.** Someone else owns the browser.
-- **Site restrictions pin all of an Agent’s Chrome commands to one Computer.** Haus can block
+- **Site restrictions pin every Agent’s Chrome commands on a Server to one Computer.** Haus can block
   redirects and subresources in its own tab. It cannot intercept them in someone else's Chrome.
   Keep the assigned id when a Computer goes away so a missing device never lifts the restriction.
 - **Workspaces are plain directories with no disk cap.** Low disk is a warning, never a gate.

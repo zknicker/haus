@@ -34,7 +34,7 @@ export async function browserInventory(
     const subject = { agentId, serverId };
     const [host, rule, allowed, devices] = await Promise.all([
         shareForRun(db, { frame, serverId, browsers: connections.appBrowsers }),
-        browserRoute(db, subject),
+        browserRoute(db, serverId),
         readAccessibleComputerIds(db, subject),
         db
             .select({ id: computersTable.id, inventory: computersTable.reportedInventory })

@@ -178,25 +178,12 @@ export function useSharedBrowser(
         }
     }, [opened, error, reset, stop]);
 
-    async function clear() {
-        if (!session.current || !browser) {
-            throw new Error('The browser is disconnected.');
-        }
-        const current = session.current;
-        await browser({ kind: 'clear', id: current });
-        if (session.current === current) {
-            stop();
-            setId('');
-            reset();
-        }
-    }
     function dismissPopup() {
         if (session.current) {
             void browser?.({ kind: 'dismiss-popup', id: session.current }).catch(fail);
         }
     }
     return {
-        clear: id && !error && !working && !control ? clear : undefined,
         retry: () => setError(''),
         control,
         dismissPopup,

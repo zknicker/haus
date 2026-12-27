@@ -139,7 +139,7 @@ async function refusalText(
         return goneComputerText(refusal);
     }
     if (refusal === 'no-access' && record.operationKind === 'browser') {
-        const route = await browserRoute(db, record);
+        const route = await browserRoute(db, record.serverId);
         if (route && route.computerId !== computerId) {
             return (
                 'Site restrictions limit Chrome to the assigned Computer. Use `computer` ' +
