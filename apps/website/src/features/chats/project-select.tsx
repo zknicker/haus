@@ -80,7 +80,7 @@ export function useProjectPicker({
     serverId: string;
     value: string | null;
 }) {
-    const active = activeProjects(useProjects(serverId).data ?? noProjects);
+    const projects = useProjects(serverId).data ?? noProjects;
     const [creating, setCreating] = React.useState(false);
 
     return {
@@ -99,8 +99,8 @@ export function useProjectPicker({
                 onSelect(key);
             }
         },
-        projects: active.filter((project) => project.id !== except),
-        selected: active.find((project) => project.id === value) ?? null,
+        projects: activeProjects(projects, except),
+        selected: projects.find((project) => project.id === value) ?? null,
     };
 }
 
