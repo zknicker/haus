@@ -9,7 +9,8 @@ import {
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { RunnerLink } from '../runner/runner-link.ts';
-import { appTarget } from '../server-browser/browser-target.ts';
+import { browserInventory } from '../server-browser/browser-inventory.ts';
+import { appTarget, shareForRun } from '../server-browser/browser-target.ts';
 import type { DesktopLeases } from './desktop-lease.ts';
 import type { createFenceEpochs } from './fence-epochs.ts';
 import { offlineAnswer, settledAnswer } from './invocation-answers.ts';
@@ -35,7 +36,7 @@ export function createInvocationRequests(deps: {
     answer(frame: InvocationResultFrame): void;
     appOrigin: string;
     byDispatch: Map<string, string>;
-    computers: Pick<ComputerConnections, 'isOnline' | 'send' | 'appBrowsers'>;
+    computers: Pick<ComputerConnections, 'isOnline' | 'send' | 'appBrowsers' | 'requestBrowser'>;
     db: HausDatabase;
     desktopLeases: DesktopLeases;
     fenceEpochs: ReturnType<typeof createFenceEpochs>;
@@ -87,10 +88,33 @@ export function createInvocationRequests(deps: {
         }
     }
 
-    return async function request(frame: InvocationRequestFrame) {
+    async function preparePreview(
+        frame: InvocationRequestFrame,
+        record: InvocationRecord,
+        computerId: string
+    ) {
+        if (appTarget(computerId)) {
+            return;
+        }
+        const host = await shareForRun(db, {
+            serverId: record.serverId,
+            frame,
+            browsers: computers.appBrowsers,
+        });
+        if (host) {
+            host.previewId = record.id;
+        }
+    }
+
+    return async function request(input: InvocationRequestFrame) {
+        const { frame, show } = browserCommand(input);
         const agent = await readAgentMachine(db, frame.agentId);
         if (!agent) {
             answer(noticeAnswer(frame, 'offline'));
+            return;
+        }
+        if (asksForBrowsers(frame)) {
+            answer(await browserInventory(db, computers, agent, frame));
             return;
         }
         const requestedAt = new Date();
@@ -161,6 +185,9 @@ export function createInvocationRequests(deps: {
             startBoundMs,
             timeoutMs,
         });
+        if (show) {
+            await preparePreview(frame, record, computerId);
+        }
         const invocation: OpenInvocation = {
             accepted: false,
             cancelled: false,
@@ -189,4 +216,21 @@ export function createInvocationRequests(deps: {
         }
         announceDesktopActivity(invocation);
     };
+}
+
+function asksForBrowsers(frame: InvocationRequestFrame) {
+    return frame.operation.kind === 'browser' && frame.operation.args[0] === 'browsers';
+}
+
+function browserCommand(input: InvocationRequestFrame) {
+    const operation = input.operation;
+    if (operation.kind !== 'browser' || operation.args[0] !== 'show') {
+        return { frame: input, show: false };
+    }
+    const frame = {
+        ...input,
+        computer: input.computer ?? 'Haus browser',
+        operation: { kind: 'browser', args: ['open', ...operation.args.slice(1)] },
+    } satisfies InvocationRequestFrame;
+    return { frame, show: true };
 }

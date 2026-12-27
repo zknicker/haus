@@ -185,6 +185,13 @@ async function namedOffHome(
         input.homeComputerId === undefined
             ? ((await readAgentMachine(db, record.agentId))?.computerId ?? null)
             : input.homeComputerId;
+    if (record.operationKind === 'browser') {
+        const facts = await readComputerFacts(db, { computerId, serverId: record.serverId });
+        return withLeadLine(
+            answer,
+            'Chrome on ' + (facts?.name ?? computerId) + ' (computer ' + computerId + ')'
+        );
+    }
     if (home === computerId) {
         return answer;
     }

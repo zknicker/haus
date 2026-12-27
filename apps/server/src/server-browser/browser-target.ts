@@ -35,7 +35,10 @@ interface Request {
     home: string | null;
 }
 
-async function shareForRun(db: HausDatabase, { serverId, frame, browsers }: Request) {
+export async function shareForRun(
+    db: HausDatabase,
+    { serverId, frame, browsers }: Omit<Request, 'home'>
+) {
     const { agentId, runId } = frame;
     const [request] = await db
         .select({ userId: members.userId })
@@ -134,31 +137,28 @@ export async function toolTarget(db: HausDatabase, input: Request) {
     if (rule && protectedOpen(args, rule.domains)) {
         return { kind: 'computer' as const, computerId: rule.computerId };
     }
-    return defaultBrowser(db, input, args, rule, local);
+    return defaultTarget(db, input, args, rule, local);
 }
-async function defaultBrowser(
+
+async function defaultTarget(
     db: HausDatabase,
     input: Request,
     args: string[],
     rule: Awaited<ReturnType<typeof browserRoute>>,
     local: boolean
 ) {
-    const prior = await precedingBrowser(db, input);
+    const opening = ['open', 'goto', 'navigate', 'tab'].includes(args[0] ?? '');
+    const prior = opening ? null : await precedingBrowser(db, input);
+    if (!local && !prior?.app) {
+        return { kind: 'computer' as const, computerId: rule?.computerId ?? input.home };
+    }
     const host = await shareForRun(db, input);
-    if (!local && prior?.app && host?.id !== prior.app) {
-        return { kind: 'computer' as const, computerId: null };
-    }
-    if (rule && prior?.computer && !['open', 'goto', 'navigate'].includes(args[0] ?? '')) {
-        return {
-            kind: 'computer' as const,
-            computerId: prior.computer === rule.computerId ? rule.computerId : null,
-        };
-    }
-    if (host && JSON.stringify(host.domains) === JSON.stringify(rule?.domains ?? [])) {
+    if (
+        host &&
+        (!prior?.app || host.id === prior.app) &&
+        JSON.stringify(host.domains) === JSON.stringify(rule?.domains ?? [])
+    ) {
         return { kind: 'app' as const, computerId: host.id };
     }
-    return {
-        kind: 'computer' as const,
-        computerId: local ? null : (rule?.computerId ?? input.home),
-    };
+    return { kind: 'computer' as const, computerId: null };
 }
