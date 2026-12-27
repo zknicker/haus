@@ -1,34 +1,22 @@
 import { describe, expect, test } from 'bun:test';
-import type { Project } from '@haus/api';
 import { TRPCClientError } from '@trpc/client';
-import { testChat } from '../features/chats/chat.fixture.ts';
+import { testProject } from '../features/chats/project.fixture.ts';
 import { testAgent } from '../features/members/agent.fixture.ts';
 import {
+    activeProjects,
     agentHomeProject,
     matchesProjectSearch,
     projectCaptains,
-    projectChoice,
-    projectChoices,
     projectRefusalCode,
 } from './project-homes.ts';
 
-const project = (chatId: string, name: string, homeAgentIds: string[], isHaus = false) =>
-    ({
-        archived: false,
-        chatId,
-        defaultMachine: null,
-        homeAgentIds,
-        isHaus,
-        key: name.slice(0, 3).toUpperCase(),
-        keyEditable: true,
-        name,
-        serverId: 'srv_1',
-        taskKeyId: `key_${chatId}`,
-    }) satisfies Project;
-
-const haus = project('cht_haus', 'haus', ['agt_blippy', 'agt_cove'], true);
-const ops = project('cht_ops', 'ops', ['agt_tiny', 'agt_nova']);
-const empty = project('cht_new', 'new', []);
+const haus = testProject({
+    homeAgentIds: ['agt_blippy', 'agt_cove'],
+    id: 'prj_haus',
+    name: 'haus',
+});
+const ops = testProject({ homeAgentIds: ['agt_tiny', 'agt_nova'], id: 'prj_ops', name: 'ops' });
+const empty = testProject({ id: 'prj_new', name: 'new' });
 const projects = [haus, ops, empty];
 const blippy = testAgent({ handle: 'blippy', id: 'agt_blippy' });
 const cove = testAgent({ handle: 'cove', id: 'agt_cove' });
@@ -43,29 +31,12 @@ describe('Project homes', () => {
         expect(agentHomeProject(projects, 'agt_gone')).toBeUndefined();
     });
 
-    test('a picker offers listed Projects with their marks, never an archived one', () => {
-        const archived = project('cht_old', 'old', []);
-        const chats = new Map(
-            [
-                testChat({ id: 'cht_haus', name: 'haus' }),
-                testChat({ color: 'teal', icon: 'Rocket01Icon', id: 'cht_ops', name: 'ops' }),
-                testChat({ id: 'cht_new', name: 'new' }),
-                testChat({ archivedAt: '2026-11-01T00:00:00.000Z', id: 'cht_old', name: 'old' }),
-            ].map((chat) => [chat.id, chat])
-        );
-        const unlisted = project('cht_gone', 'gone', []);
-        const everything = [...projects, archived, unlisted];
+    test('a picker offers Projects in Server order, never an archived one', () => {
+        const archived = testProject({ archivedAt: '2026-11-01T00:00:00.000Z', id: 'prj_old' });
+        const everything = [...projects, archived];
 
-        expect(projectChoices(everything, chats)).toEqual([
-            { chatId: 'cht_haus', color: null, icon: null, name: 'haus' },
-            { chatId: 'cht_ops', color: 'teal', icon: 'Rocket01Icon', name: 'ops' },
-            { chatId: 'cht_new', color: null, icon: null, name: 'new' },
-        ]);
-        expect(projectChoices(everything, chats, 'cht_ops').map(({ name }) => name)).toEqual([
-            'haus',
-            'new',
-        ]);
-        expect(projectChoice(unlisted, undefined)).toBeNull();
+        expect(activeProjects(everything)).toEqual(projects);
+        expect(activeProjects(everything, 'prj_ops')).toEqual([haus, empty]);
     });
 
     test('Project search matches any part of the name, ignoring case', () => {
@@ -75,7 +46,7 @@ describe('Project homes', () => {
     });
 
     test("a Project's Captains keep its order and every other homed Agent can move in", () => {
-        const { candidates, captains } = projectCaptains(projects, agents, 'cht_ops');
+        const { candidates, captains } = projectCaptains(projects, agents, 'prj_ops');
         expect(captains.map((agent) => agent.handle)).toEqual(['tiny', 'nova']);
         expect(candidates.map(({ agent, home }) => `${agent.handle}@${home.name}`)).toEqual([
             'blippy@haus',
@@ -84,7 +55,7 @@ describe('Project homes', () => {
     });
 
     test('a new Project has no Captains and everyone homed is a candidate', () => {
-        const { candidates, captains } = projectCaptains(projects, agents, 'cht_new');
+        const { candidates, captains } = projectCaptains(projects, agents, 'prj_new');
         expect(captains).toEqual([]);
         expect(candidates.map(({ agent }) => agent.handle)).toEqual([
             'blippy',

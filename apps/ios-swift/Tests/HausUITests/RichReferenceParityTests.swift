@@ -34,14 +34,12 @@ struct RichReferenceParityTests {
             label: "You",
             mark: .avatar(nil)
         ),
-        // The phone reads a Channel slug as words where the App prints the
-        // stored name; the mark, kind, and target are the same.
         Row(
             markdown: "[#product](chat://cht_product)",
             kind: .channel,
             id: "cht_product",
-            label: "Product",
-            mark: .channel(.default)
+            label: "product",
+            mark: .channel
         ),
         Row(
             markdown: "[#launch plan](chat://cht_product\(MessageReferenceTarget.legacyMessageParameter)msg_anchor)",

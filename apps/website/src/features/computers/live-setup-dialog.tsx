@@ -130,7 +130,10 @@ function LiveBrowserSetup({
     const view = browserCapabilityView({ settings });
     if (view.status === 'ready') {
         return (
-            <LiveSetupItem surface="browser" description="Only the Agent’s tab is visible.">
+            <LiveSetupItem
+                surface="browser"
+                description="Live shows the Agent’s tab and pop-ups it opens."
+            >
                 <LiveReady />
             </LiveSetupItem>
         );

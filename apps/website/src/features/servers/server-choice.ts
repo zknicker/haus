@@ -1,4 +1,3 @@
-import type { Chat } from '@haus/api';
 import type { ServerSummary } from '../../lib/haus-server.tsx';
 
 export const lastServerSlugStorageKey = 'haus.last-server-slug';
@@ -21,15 +20,6 @@ export function rememberLastServerSlug(
     storage: Pick<Storage, 'setItem'> = window.localStorage
 ) {
     storage.setItem(lastServerSlugStorageKey, slug);
-}
-
-export function resolveEntryChat(chats: Chat[], lastChatId: string | null) {
-    return (
-        chats.find((chat) => chat.id === lastChatId) ??
-        chats.find((chat) => chat.isAll) ??
-        chats[0] ??
-        null
-    );
 }
 
 export function readLastChatId(

@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'bun:test';
 import type { MessageRouter, RoutingState } from '../src/message-routing/jev.ts';
 import type { MentionScopeDecision } from '../src/message-routing/mention-scope.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 const scopeCalls: RoutingState[] = [];
@@ -51,7 +51,7 @@ const mentionedOnly = async () =>
 beforeAll(async () => {
     novaAgentId = await fixture.createAgent('Nova', 'nova');
     channelId = (
-        await createTestProject(fixture.owner, {
+        await createTestChannel(fixture.owner, {
             agentIds: [fixture.orbitAgentId, fixture.peerAgentId, novaAgentId],
             name: 'mentions',
             serverId: fixture.serverId,
@@ -167,6 +167,7 @@ test('a mention in an inline reply or a Task keeps its deterministic bypass', as
     const task = await startTestTask(fixture.harness, fixture.owner, {
         channelId,
         originMessageId: root.message.id,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
         title: 'Routing check',
     });

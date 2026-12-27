@@ -28,13 +28,19 @@ export function TasksPage() {
     const [params] = useSearchParams();
     const view = readTaskView(params);
     const tasks = useTaskList(server.id, taskListFilters(view));
-    const { captain, machine, model, status } = readTaskFilters(params);
+    const { captain, machine, model, project, status } = readTaskFilters(params);
     const shown = React.useMemo(
         () =>
             tasks.data
-                ? filterTasks(tasksForView(tasks.data, view), { captain, machine, model, status })
+                ? filterTasks(tasksForView(tasks.data, view), {
+                      captain,
+                      machine,
+                      model,
+                      project,
+                      status,
+                  })
                 : null,
-        [tasks.data, view, captain, machine, model, status]
+        [tasks.data, view, captain, machine, model, project, status]
     );
     const fields = useTaskFilterFields(server.id);
 

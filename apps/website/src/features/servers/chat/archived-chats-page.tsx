@@ -11,15 +11,10 @@ import { SettingsPageColumn } from '../../settings/layout/settings-page-column.t
 import { SettingsPageHeader } from '../../settings/layout/settings-page-header.tsx';
 import { serverChatRoute } from '../server-routes.ts';
 
-export function ArchivedChatsPage({
-    server,
-}: {
-    server: Pick<ServerSummary, 'id' | 'role' | 'slug'>;
-}) {
+export function ArchivedChatsPage({ server }: { server: Pick<ServerSummary, 'id' | 'slug'> }) {
     const navigate = useNavigate();
     const chats = useArchivedChats(server.id);
-    const { error, setArchived } = useChannelArchived();
-    const canManage = server.role === 'owner' || server.role === 'admin';
+    const { error, setArchived } = useChannelArchived('inline');
     const items = chats.data ?? [];
 
     return (
@@ -56,11 +51,7 @@ export function ArchivedChatsPage({
                             {(chat) => (
                                 <ListView.Item id={chat.id} textValue={chat.name ?? 'channel'}>
                                     <ListView.ItemContent>
-                                        <ChannelIconBox
-                                            color={chat.color}
-                                            icon={chat.icon}
-                                            size="topbar"
-                                        />
+                                        <ChannelIconBox size="topbar" />
                                         <div className="flex min-w-0 flex-col">
                                             <ListView.Title>#{chat.name}</ListView.Title>
                                             <ListView.Description>
@@ -68,16 +59,14 @@ export function ArchivedChatsPage({
                                             </ListView.Description>
                                         </div>
                                     </ListView.ItemContent>
-                                    {canManage ? (
-                                        <ListView.ItemAction>
-                                            <IconAction
-                                                icon={ArchiveRestoreIcon}
-                                                label="Restore"
-                                                onPress={() => void setArchived(chat, false)}
-                                                spokenLabel={`Restore #${chat.name}`}
-                                            />
-                                        </ListView.ItemAction>
-                                    ) : null}
+                                    <ListView.ItemAction>
+                                        <IconAction
+                                            icon={ArchiveRestoreIcon}
+                                            label="Restore"
+                                            onPress={() => void setArchived(chat, false)}
+                                            spokenLabel={`Restore #${chat.name}`}
+                                        />
+                                    </ListView.ItemAction>
                                 </ListView.Item>
                             )}
                         </ListView>

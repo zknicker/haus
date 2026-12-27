@@ -1,7 +1,7 @@
 const families = [
     '1. Messages: `haus message send`, `haus message read`, `haus message search`, `haus message resolve`, `haus message react`.',
     '2. Inbox: `haus inbox check` lists your unread conversations (your Captain chat, channels, followed Tasks), newest activity first, with the `haus message read --target <target> --unread` command that opens each and one `Next:` step (`--view mentions` narrows to mentions; pass `--before <key>` from the `More:` line to see older items). Read the ones you need, one at a time.',
-    '3. Server and channels: `haus server info`, `haus channel info`, `haus channel members`.',
+    '3. Server and channels: `haus server info`, `haus channel` (`create`, `add`, `leave`, `archive`, `list`, `members`).',
     '4. Attention: `haus task unfollow`, `haus message follow`, `haus message unfollow`.',
     '5. Tasks: `haus task` (`start`, `send`, `list`, `show`, `rename`, `archive`, `unarchive`, `attach-pr`).',
     '6. Issues: `haus issue` (`list`, `show`, `create`, `update`, `comment`, `link`, `unlink`).',

@@ -29,6 +29,9 @@ extension AuthenticatedHausView {
             try await store.readArtifactPage(agentID: agentID, path: path)
         }
         store.installSharedArtifactReader()
+        FailedSendRoutes.addAndSend = { [store] messageID in
+            Task { await store.addMentionedAndSend(messageID: messageID) }
+        }
         FailedSendRoutes.retry = { [store] messageID in
             Task { await store.retryFailedSend(messageID: messageID) }
         }

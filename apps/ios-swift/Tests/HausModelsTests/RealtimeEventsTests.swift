@@ -15,6 +15,15 @@ final class RealtimeEventsTests: XCTestCase {
         XCTAssertEqual(event, MessageCreatedEvent(serverID: "server_1", chatID: "chat_1", messageID: "m9", sequence: 9))
     }
 
+    func testDecodesTheMessageAChannelPostAnswers() throws {
+        let event = try decode(MessageCreatedEvent.self, """
+        {"asked":{"chatId":"chat_captain","messageId":"m1"},"chatId":"chat_planning","messageId":"m9",
+         "sequence":9,"serverId":"server_1"}
+        """)
+
+        XCTAssertEqual(event.asked, .init(chatID: "chat_captain", messageID: "m1"))
+    }
+
     func testDecodesServerUpdated() throws {
         let event = try decode(ServerUpdatedEvent.self, #"{"serverId":"server_1"}"#)
         XCTAssertEqual(event, ServerUpdatedEvent(serverID: "server_1"))
@@ -59,7 +68,7 @@ final class RealtimeEventsTests: XCTestCase {
 
     func testDecodesTheChatMessageEntityAndItsNullAnswer() throws {
         let json = """
-        {"message":{"attachments":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"chat_1",
+        {"message":{"attachments":[],"channelPosts":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"chat_1",
          "content":"hi","createdAt":"2026-01-01T00:00:00Z","id":"m1","nonce":"n1","runId":null,
          "sequence":1,"serverId":"server_1"},"tasks":[]}
         """
@@ -103,6 +112,18 @@ final class ChatRealtimeEffectsTests: XCTestCase {
         XCTAssertEqual(effects.tailSequenceByChatID, ["chat_1": 3])
         XCTAssertTrue(effects.entityRefreshes.isEmpty)
         XCTAssertTrue(effects.reloadsChatList)
+    }
+
+    func testAChannelPostAlsoRefreshesTheMessageItAnswers() {
+        let effects = ChatRealtimeEffects([
+            .messageCreated(.init(
+                serverID: "s", chatID: "chat_planning", messageID: "m9", sequence: 9,
+                asked: .init(chatID: "chat_captain", messageID: "m1")
+            )),
+        ], serverID: "s")
+
+        XCTAssertEqual(effects.tailSequenceByChatID, ["chat_planning": 9])
+        XCTAssertEqual(effects.entityRefreshes, [EntityRefresh(chatID: "chat_captain", messageID: "m1")])
     }
 
     func testAnInlineReplyTailsItsChannelAlone() {

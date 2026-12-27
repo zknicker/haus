@@ -11,6 +11,7 @@ import { type AvatarProviderMode, deterministicPng } from './agent-creation-avat
 import { readCreationGuidance } from './agent-creation-guidance.fixture.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestProject } from './project.fixture.ts';
@@ -25,6 +26,7 @@ export function agentCreationFixture(
     let serverId: string;
     let otherServerId: string;
     let channelId: string;
+    let projectId: string;
     let orbitAgentId: string;
     let peerAgentId: string;
     let coveAgentId: string;
@@ -86,13 +88,10 @@ export function agentCreationFixture(
         orbitAgentId = await createAgent('Orbit', 'orbit');
         peerAgentId = await createAgent('Peer', 'peer');
         coveAgentId = await seedCove();
-        channelId = (
-            await createTestProject(owner, {
-                agentIds: [orbitAgentId],
-                name: 'product',
-                serverId,
-            })
-        ).id;
+        const orbits = { name: 'product', serverId };
+        projectId = (await createTestProject(owner, { ...orbits, homeAgentIds: [orbitAgentId] }))
+            .id;
+        channelId = (await createTestChannel(owner, { ...orbits, agentIds: [orbitAgentId] })).id;
     });
 
     afterAll(async () => {
@@ -119,6 +118,9 @@ export function agentCreationFixture(
         },
         get channelId() {
             return channelId;
+        },
+        get projectId() {
+            return projectId;
         },
         get orbitAgentId() {
             return orbitAgentId;

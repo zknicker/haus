@@ -8,6 +8,7 @@ import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { markServerDeleting, purgeDeletedServer } from '../src/servers/delete-server.ts';
 import { findUserById } from '../src/users/haus-user.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
@@ -97,21 +98,19 @@ test('revokes immediately, never waits for an offline Computer, and asynchronous
         email: 'future-member@haus.test',
         serverId,
     });
-    const [allChannel] = (await harness.sql`
-        select id from chats where server_id = ${serverId} and is_all = true
-    `) as { id: string }[];
+    const channel = await createTestChannel(owner, { name: 'vanishing', serverId });
     await harness.sql`
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values ('agt_deleteauthor000', ${serverId}, 'delete-author', 'Delete Author', 'UTC', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
     await harness.sql`
-        update chats set last_message_sequence = 1 where id = ${allChannel.id}
+        update chats set last_message_sequence = 1 where id = ${channel.id}
     `;
     await harness.sql`
         insert into chat_messages (
             id, server_id, chat_id, sequence, nonce, author_agent_id, content
         ) values (
-            'msg_deleteauthored00', ${serverId}, ${allChannel.id}, 1,
+            'msg_deleteauthored00', ${serverId}, ${channel.id}, 1,
             'delete-authored-message', 'agt_deleteauthor000', 'Delete me with the Server.'
         )
     `;

@@ -1,6 +1,7 @@
 import type { DeleteAgentInput } from '@haus/api';
 import { and, eq, isNull } from 'drizzle-orm';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
+import { removeCaptainFromChannels } from '../channels/remove-channel-member.ts';
 import { clearClaimAssignments } from '../claims/clear-claim-assignments.ts';
 import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -128,8 +129,13 @@ export async function deleteAgent(
                 retiredAt: new Date(),
             })
             .where(and(eq(agentsTable.serverId, input.serverId), eq(agentsTable.id, agent.id)));
+        const channelEvents = await removeCaptainFromChannels(tx, {
+            agentId: agent.id,
+            serverId: input.serverId,
+        });
         return {
             agentId: agent.id,
+            channelEvents,
             claimEvents,
             computerId: agent.computerId,
             crew,

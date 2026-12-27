@@ -119,7 +119,7 @@ async function canWriteAgentTask(
         chatId: task.chatId,
         serverId: input.serverId,
     });
-    return Boolean(chat && !chat.archivedAt && !chat.parentArchivedAt);
+    return Boolean(chat && !chat.taskProjectArchivedAt);
 }
 
 export async function requireAgent(db: HausDatabase, input: { agentId: string; serverId: string }) {

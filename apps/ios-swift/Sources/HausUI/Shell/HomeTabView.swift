@@ -36,8 +36,9 @@ public struct HomeTabView: View {
         onMarkRead: @escaping (String) -> Void,
         onRefresh: @escaping () async -> Void,
         onNewCaptain: (() -> Void)?,
+        onNewChannel: @escaping () -> Void,
         onNewProject: @escaping () -> Void,
-        onOpenArchivedProjects: @escaping () -> Void,
+        onOpenArchivedChannels: @escaping () -> Void,
         onCompose: (() -> Void)?,
         onOpenSettings: @escaping () -> Void
     ) {
@@ -50,8 +51,9 @@ public struct HomeTabView: View {
         sectionActions = HomeSectionActions(open: onOpen, markRead: onMarkRead)
         createActions = HomeCreateActions(
             newCaptain: onNewCaptain,
+            newChannel: onNewChannel,
             newProject: onNewProject,
-            openArchivedProjects: onOpenArchivedProjects
+            openArchivedChannels: onOpenArchivedChannels
         )
         self.onRefresh = onRefresh
         self.onCompose = onCompose

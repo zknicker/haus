@@ -8,7 +8,7 @@ export const createProjectProcedure = projectProcedure
     .input(projectCreateInputSchema)
     .output(projectMutationResultSchema)
     .mutation(async ({ ctx, input }) => {
-        const { events, ...result } = await createProject(ctx.hausDb, ctx.member, input);
+        const { events, project } = await createProject(ctx.hausDb, ctx.member, input);
         publishRealtime(events);
         const storage = ctx.artifactStorage;
         if (storage && ctx.member) {
@@ -16,10 +16,10 @@ export const createProjectProcedure = projectProcedure
             await ctx.postCommitWork.run('project.seed-rules', () =>
                 seedProjectRules(ctx.hausDb, storage, {
                     creator,
-                    projectId: result.project.chatId,
+                    projectId: project.id,
                     serverId: input.serverId,
                 })
             );
         }
-        return result;
+        return { project };
     });

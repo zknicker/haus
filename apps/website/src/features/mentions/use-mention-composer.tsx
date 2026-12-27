@@ -1,6 +1,7 @@
 import type { Agent } from '@haus/api';
 import { parseAgentReferenceTarget } from '@haus/api/rich-references';
 import * as React from 'react';
+import type { ChannelMembers } from '../../lib/channel-membership.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import {
@@ -11,6 +12,7 @@ import { useMentionComposerScaffold } from './mention-composer-scaffold.ts';
 import { MentionEditor } from './mention-editor.tsx';
 import {
     buildAgentMentionOption,
+    describeOutsideChannel,
     filterMentionOptionsForQuery,
     type MentionAgent,
 } from './mention-options.ts';
@@ -26,6 +28,7 @@ export {
 
 export function useServerMentionComposer({
     agents,
+    channel,
     chatTarget,
     content,
     mentions,
@@ -36,6 +39,7 @@ export function useServerMentionComposer({
     serverId,
 }: {
     agents: readonly Agent[];
+    channel?: ChannelMembers;
     chatTarget: { agentId: string; kind: 'agent-dm' } | { chatId: string; kind: 'chat' };
     content: string;
     mentions?: readonly Mention[];
@@ -85,19 +89,16 @@ export function useServerMentionComposer({
         () =>
             filterMentionOptionsForQuery(
                 (optionsQuery.data?.options ?? []).map((option) => {
-                    if (option.kind !== 'agent') {
-                        return option;
-                    }
-                    const agentId = parseAgentReferenceTarget(option.id);
-                    return (
-                        agentId
-                            ? buildAgentMentionOption({ agentId, agents: mentionAgents })
-                            : option
-                    ) satisfies MentionOption;
+                    const agentId =
+                        option.kind === 'agent' ? parseAgentReferenceTarget(option.id) : null;
+                    const shown: MentionOption = agentId
+                        ? buildAgentMentionOption({ agentId, agents: mentionAgents })
+                        : option;
+                    return channel ? describeOutsideChannel(shown, channel) : shown;
                 }),
                 scaffold.activeQuery?.query ?? ''
             ),
-        [mentionAgents, optionsQuery.data?.options, scaffold.activeQuery?.query]
+        [channel, mentionAgents, optionsQuery.data?.options, scaffold.activeQuery?.query]
     );
     const prefetchMentionOptions = React.useCallback(() => {
         void utils.chat.mentionOptions.prefetch(input, queryPolicy.syncedSnapshot);

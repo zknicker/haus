@@ -124,7 +124,7 @@ test('a Captain hears once when someone else archives its Task, whoever started 
         captainId: fixture.orbitAgentId,
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Trim the traces',
         requestId: 'req-archive-heard',
         serverId,
@@ -164,7 +164,7 @@ test('a Captain hears nothing about an archive of its own, and a Task with no Ca
     const { task } = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Trim the metrics',
         requestId: 'req-archive-alone',
         serverId,
@@ -185,8 +185,8 @@ test('restore is refused while the Project is archived', async () => {
         taskId: task.id,
     });
     await fixture.harness.sql`
-        update chats set archived_at = now(), archived_by_user_id = ${fixture.ownerUserId}
-        where id = ${fixture.channelId}
+        update projects set archived_at = now(), archived_by_user_id = ${fixture.ownerUserId}
+        where id = ${fixture.projectId}
     `;
     await expect(
         unarchiveTask(connection.db, owner(), {
@@ -196,7 +196,8 @@ test('restore is refused while the Project is archived', async () => {
         })
     ).rejects.toThrow('Project is archived');
     await fixture.harness.sql`
-        update chats set archived_at = null, archived_by_user_id = null where id = ${fixture.channelId}
+        update projects set archived_at = null, archived_by_user_id = null
+        where id = ${fixture.projectId}
     `;
 });
 
@@ -204,7 +205,7 @@ test('retiring a Captain archives its crew', async () => {
     const kitId = await fixture.createAgent('Kit', 'kit');
     await fixture.owner.trpc.agent.setHome.mutate({
         agentId: kitId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
     const task = await startCrew(

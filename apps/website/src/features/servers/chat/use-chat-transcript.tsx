@@ -7,7 +7,6 @@ import { readChatMessageEntity } from '../../../hooks/servers/chat-message-entit
 import { useAttachedWorkIds } from '../../../hooks/servers/use-attached-work-ids.ts';
 import { useAttachmentDownload } from '../../../hooks/servers/use-attachment-download.ts';
 import { useChatMessageReaction } from '../../../hooks/servers/use-chat-message-reaction.ts';
-import { useChatAppearances } from '../../../hooks/servers/use-chats.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import type { TranscriptMessage } from '../../chats/chat-transcript-message.tsx';
 import type { TranscriptRenderContextValue } from '../../chats/chat-transcript-render-context.tsx';
@@ -36,6 +35,7 @@ export function useChatTranscript({
     agentMessages = 'bubble',
     agentNames,
     chatId,
+    canReact = true,
     messageActions = 'full',
     messages,
     onOpenArtifact,
@@ -66,7 +66,8 @@ export function useChatTranscript({
         },
         [mutateReaction, serverId, viewerUserId]
     );
-    const onToggleReaction = viewerUserId && messageActions === 'full' ? toggleReaction : undefined;
+    const onToggleReaction =
+        viewerUserId && canReact && messageActions === 'full' ? toggleReaction : undefined;
     const projectedRows = useTranscriptSkeletonRows({
         attachedWork: useAttachedWorkIds(messageList),
         entries: messageList,
@@ -84,7 +85,6 @@ export function useChatTranscript({
         () => new Map(agentList.map((agent) => [agent.id, agent])),
         [agentList]
     );
-    const chatsById = useChatAppearances(serverId);
     const lookupRef = useLatestRef({
         messagesById: React.useMemo(
             () => new Map(messageList.map((message) => [message.id, message])),
@@ -170,7 +170,6 @@ export function useChatTranscript({
                     const body = (
                         <ServerChatMessageContent
                             agentsById={agentsById}
-                            chatsById={chatsById}
                             humans={humans}
                             message={
                                 brief
@@ -205,7 +204,6 @@ export function useChatTranscript({
             agentMessages,
             agentsById,
             chatId,
-            chatsById,
             handleSelectInlineReply,
             humans,
             messageActions,

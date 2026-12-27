@@ -60,27 +60,29 @@ public struct ProjectDefaultMachine: Codable, Hashable, Sendable {
 }
 
 public struct Project: Decodable, Identifiable, Hashable, Sendable {
-    public let archived: Bool
-    public let chatID: String
+    public let archivedAt: Date?
+    /// A `ChannelColorPalette` preset id, for example `violet`.
+    public let color: String?
     public let defaultMachine: ProjectDefaultMachine?
+    public let description: String?
     public let homeAgentIDs: [String]
-    public let isHaus: Bool
+    /// A curated hugeicons export name, for example `RocketIcon`.
+    public let icon: String?
+    public let id: String
     public let key: ProjectKey
     public let keyEditable: Bool
     public let name: String
     public let serverID: String
     public let taskKeyID: String
 
-    /// A Project is its Channel: the wire names it by `chatId`, and every
-    /// `projectId` input takes that id.
-    public var id: String { chatID }
-
     enum CodingKeys: String, CodingKey {
-        case archived
-        case chatID = "chatId"
+        case archivedAt
+        case color
         case defaultMachine
+        case description
         case homeAgentIDs = "homeAgentIds"
-        case isHaus
+        case icon
+        case id
         case key
         case keyEditable
         case name
@@ -90,11 +92,13 @@ public struct Project: Decodable, Identifiable, Hashable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        archived = try container.decode(Bool.self, forKey: .archived)
-        chatID = try container.decode(String.self, forKey: .chatID)
+        archivedAt = try container.decode(Date?.self, forKey: .archivedAt)
+        color = try container.decode(String?.self, forKey: .color)
         defaultMachine = try container.decode(ProjectDefaultMachine?.self, forKey: .defaultMachine)
+        description = try container.decode(String?.self, forKey: .description)
         homeAgentIDs = try container.decode([String].self, forKey: .homeAgentIDs)
-        isHaus = try container.decode(Bool.self, forKey: .isHaus)
+        icon = try container.decode(String?.self, forKey: .icon)
+        id = try container.decode(String.self, forKey: .id)
         key = try container.decode(ProjectKey.self, forKey: .key)
         keyEditable = try container.decode(Bool.self, forKey: .keyEditable)
         name = try container.decode(String.self, forKey: .name)
@@ -104,7 +108,6 @@ public struct Project: Decodable, Identifiable, Hashable, Sendable {
 }
 
 public struct ProjectMutationResult: Decodable, Sendable {
-    public let chat: ChatSummary
     public let project: Project
 }
 
@@ -124,6 +127,7 @@ public enum ProjectProcedures {
     public static let list = HausProcedure<ServerScopeInput, [Project]>.query("project.list")
     public static let create = HausProcedure<ProjectCreateInput, ProjectMutationResult>.mutation("project.create")
     public static let update = HausProcedure<ProjectUpdateInput, ProjectMutationResult>.mutation("project.update")
+    public static let unarchive = HausProcedure<ProjectLifecycleInput, ProjectMutationResult>.mutation("project.unarchive")
     public static let setDefaultMachine = HausProcedure<ProjectSetDefaultMachineInput, ProjectDefaultMachineReceipt>
         .mutation("project.setDefaultMachine")
 }

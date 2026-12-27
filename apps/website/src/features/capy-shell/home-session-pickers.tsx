@@ -23,7 +23,7 @@ export function useHomeMachines(serverId: string, projectId: string | undefined)
             label: computerLabel(computer),
         }));
         const preferred =
-            projects?.find((project) => project.chatId === projectId)?.defaultMachine?.computerId ??
+            projects?.find((project) => project.id === projectId)?.defaultMachine?.computerId ??
             null;
         const fallback =
             machines.find((machine) => machine.id === preferred) ?? machines[0] ?? null;

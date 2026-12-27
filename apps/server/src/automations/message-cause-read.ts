@@ -133,8 +133,30 @@ async function readReminderCauseRows(db: HausDatabase, scope: CauseScope) {
         .where(causeWhere(scope, 'reminder_fire'));
 }
 
+function fireSnapshot(row: ReminderCauseRow | TriggerCauseRow) {
+    const { automationId, firedAt, fireId, ownerAgentId, summary, title } = row;
+    if (
+        !(automationId && firedAt && fireId && ownerAgentId) ||
+        summary === null ||
+        title === null
+    ) {
+        return null;
+    }
+    return {
+        attribution: row.attribution,
+        automationId,
+        description: row.description,
+        firedAt: firedAt.toISOString(),
+        fireId,
+        ownerAgentId,
+        summary,
+        title,
+    };
+}
+
 function triggerCause(row: TriggerCauseRow) {
-    if (!(row.automationId && row.fireId)) {
+    const fire = fireSnapshot(row);
+    if (!fire) {
         return null;
     }
     const live: MessageCauseLive | null =
@@ -146,23 +168,12 @@ function triggerCause(row: TriggerCauseRow) {
                   status: row.status,
               }
             : null;
-    const cause: MessageCause = {
-        attribution: row.attribution,
-        automationId: row.automationId,
-        description: row.description,
-        firedAt: row.firedAt.toISOString(),
-        fireId: row.fireId,
-        kind: 'trigger',
-        live,
-        ownerAgentId: row.ownerAgentId,
-        summary: row.summary,
-        title: row.title,
-    };
-    return cause;
+    return { ...fire, kind: 'trigger', live } satisfies MessageCause;
 }
 
 function reminderCause(row: ReminderCauseRow, stats: ReminderFireStats | undefined) {
-    if (!(row.automationId && row.fireId)) {
+    const fire = fireSnapshot(row);
+    if (!fire) {
         return null;
     }
     const live: MessageCauseLive | null =
@@ -174,19 +185,7 @@ function reminderCause(row: ReminderCauseRow, stats: ReminderFireStats | undefin
                   status: row.status,
               }
             : null;
-    const cause: MessageCause = {
-        attribution: row.attribution,
-        automationId: row.automationId,
-        description: row.description,
-        firedAt: row.firedAt.toISOString(),
-        fireId: row.fireId,
-        kind: 'reminder',
-        live,
-        ownerAgentId: row.ownerAgentId,
-        summary: row.summary,
-        title: row.title,
-    };
-    return cause;
+    return { ...fire, kind: 'reminder', live } satisfies MessageCause;
 }
 
 async function readReminderFireStats(db: HausDatabase, serverId: string, reminderIds: string[]) {

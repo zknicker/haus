@@ -176,7 +176,7 @@ public struct AskAnythingComposer: View {
         if let systemImage = picker.systemImage {
             Image(systemName: systemImage).foregroundStyle(ink)
         } else if let selected = picker.selected {
-            ChannelIconBox(appearance: selected.appearance, size: size)
+            ProjectIconBox(appearance: selected.appearance, size: size)
         }
     }
 }

@@ -48,7 +48,7 @@ test('each conversation that reaches the Agent with someone else unread is one r
     const task = await addTask(db, seed, {
         anchorId: anchor.id,
         followed: true,
-        parentChatId: seed.channelId,
+        channelId: seed.channelId,
     });
     await postMessage(db, seed, { chatId: seed.channelId, agentId: seed.agentId });
     await postMessage(db, seed, { chatId: task.chatId, agentId: peerId });
@@ -83,7 +83,7 @@ test('read positions, unfollowed Tasks elsewhere, and unheard channels stay out 
     const { chatId: unfollowed } = await addTask(db, seed, {
         anchorId: anchor.id,
         followed: false,
-        parentChatId: otherChannel,
+        channelId: otherChannel,
     });
     await postMessage(db, seed, { chatId: unfollowed });
 
@@ -101,7 +101,7 @@ test('a home Task does not list without a follow', async () => {
     const task = await addTask(db, seed, {
         anchorId: anchor.id,
         followed: false,
-        parentChatId: seed.channelId,
+        channelId: seed.channelId,
     });
     await postMessage(db, seed, { chatId: task.chatId, agentId: peerId });
 
@@ -110,7 +110,7 @@ test('a home Task does not list without a follow', async () => {
     expect(inbox.items).toEqual([]);
 });
 
-test('a channel outside the home counts only what reached the Agent', async () => {
+test('a channel the Agent is not in counts only what reached it', async () => {
     const db = connection.db;
     const seed = await seedReader(db);
     const elsewhere = await addChannel(db, seed, 'elsewhere');

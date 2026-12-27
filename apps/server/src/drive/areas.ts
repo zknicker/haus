@@ -192,7 +192,7 @@ function sameHandle(left: { handle: string } | undefined, right: { handle: strin
 
 async function projectKeys(tx: HausDatabase, serverId: string, key?: string) {
     return await tx
-        .select({ id: projectsTable.chatId, key: taskKeysTable.key })
+        .select({ id: projectsTable.id, key: taskKeysTable.key })
         .from(projectsTable)
         .innerJoin(
             taskKeysTable,

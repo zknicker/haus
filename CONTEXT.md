@@ -7,12 +7,15 @@ Only words that collide or mislead. Everything else means what the code says.
 | UI | Code, APIs, docs and Agent-facing text |
 | --- | --- |
 | Captain | Agent |
-| Project | channel |
 | Device | Computer |
 
 An Agent is of kind `captain` or `task`. A Task's agent is a hidden session, so not every Agent is a
 Captain. A chat is of kind `channel`, `dm`, `task` or `captain`. A Captain chat is the one chat
 everybody shares with that Captain.
+
+- **Channel**: a group chat with a name and members. It belongs to no Project.
+- **Project**: an area of work with its own Tasks, Issues and connections, and no chat. Each Captain
+  has one as its home.
 
 ## Work
 

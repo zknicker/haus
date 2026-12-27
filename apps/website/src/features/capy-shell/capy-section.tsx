@@ -57,7 +57,7 @@ export const CapySectionHeader = React.memo(function CapySectionHeader({
             <button
                 aria-expanded={!collapsed}
                 className={cn(
-                    'text-muted hover:text-foreground flex min-w-0 cursor-[var(--cursor-interactive)] items-center gap-1 rounded-md text-sm',
+                    'text-muted hover:text-foreground me-auto flex min-w-0 cursor-[var(--cursor-interactive)] items-center gap-1 rounded-md text-sm',
                     tone === 'section' && 'font-medium'
                 )}
                 id={labelId}
@@ -77,7 +77,7 @@ export const CapySectionHeader = React.memo(function CapySectionHeader({
                     size={12}
                 />
             </button>
-            {unread ? <div className="ms-auto">{unread}</div> : null}
+            {unread}
             {actions ? <div className="capy-section-header__actions">{actions}</div> : null}
         </div>
     );

@@ -57,6 +57,7 @@
 		449338184448632A2D3D33B8 /* SearchPaletteAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99127CC785EDBF70123807EA /* SearchPaletteAdapters.swift */; };
 		44B50B0FDF5AD409888415AE /* HausStoreMentions.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D58A2E06B71FDA6ABF4D58 /* HausStoreMentions.swift */; };
 		486715E59C541662E4EA3377 /* AuthenticatedHausView+References.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8397321F27C0C2610051B5AE /* AuthenticatedHausView+References.swift */; };
+		4ABCA9F28F177DA65252A9D2 /* AuthenticatedHausView+Channels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B57EC1A1CEE99656C5D039E3 /* AuthenticatedHausView+Channels.swift */; };
 		4C7CE530BB55277672AF9AED /* HausStoreServerSwitch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8096FDD8A785B21FBB90BD6D /* HausStoreServerSwitch.swift */; };
 		4CA3B55B334066589E4CFEA7 /* HausStoreCaptainChat.swift in Sources */ = {isa = PBXBuildFile; fileRef = A02E1B7EABD0F8D45FF7CDF8 /* HausStoreCaptainChat.swift */; };
 		4DB1FFCA73D4632113FDD0E6 /* HausStoreReactions.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB87577C6DF7147FA7C8E74D /* HausStoreReactions.swift */; };
@@ -67,6 +68,7 @@
 		5407C93318BF3F49B2657805 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 60637EC440962728355A2196 /* Inter-Bold.ttf */; };
 		54DDC07A0274D4027D26EB8C /* AuthenticatedHausView+Ask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4222A8D6ABAB76C4A695D610 /* AuthenticatedHausView+Ask.swift */; };
 		55CBE7147ECA55D0D9A195CA /* TaskChatAdapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F3442CFF7F141228FFA4C88 /* TaskChatAdapters.swift */; };
+		56D5475DCDD73F715757C847 /* HausStoreChannels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8147A8B8A32C5D48A70BCBAF /* HausStoreChannels.swift */; };
 		5702A14908CDE0E53C84C0C7 /* AgentCallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A36840BDE2C8BF0E48A3D72E /* AgentCallView.swift */; };
 		5EF0958A96B24C8375100293 /* MessageRenderingPerformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C0F44CF7F9F5FCFA3C846AD /* MessageRenderingPerformanceTests.swift */; };
 		60972820E63DC4B7D06C4D2E /* HausGhostDrift.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4826DE11DE567243038B79FC /* HausGhostDrift.swift */; };
@@ -288,6 +290,7 @@
 		7E0A9DCD996441F974B66066 /* WidgetFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetFixture.swift; sourceTree = "<group>"; };
 		7FFCF8DB9BDC09B440D9B230 /* AuthenticatedHausView+Rails.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Rails.swift"; sourceTree = "<group>"; };
 		8096FDD8A785B21FBB90BD6D /* HausStoreServerSwitch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreServerSwitch.swift; sourceTree = "<group>"; };
+		8147A8B8A32C5D48A70BCBAF /* HausStoreChannels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreChannels.swift; sourceTree = "<group>"; };
 		8397321F27C0C2610051B5AE /* AuthenticatedHausView+References.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+References.swift"; sourceTree = "<group>"; };
 		847ADA1DF62C8F14D097543B /* HausStoreWork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreWork.swift; sourceTree = "<group>"; };
 		861156C1A6033F868DB6FA7E /* HausStoreMessageLoading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreMessageLoading.swift; sourceTree = "<group>"; };
@@ -327,6 +330,7 @@
 		ABAF10A501B5BDA65EEB865D /* AuthenticatedHausView+Sheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Sheets.swift"; sourceTree = "<group>"; };
 		B09206EC655FA6C9134513FB /* AuthBoundaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthBoundaryView.swift; sourceTree = "<group>"; };
 		B56B0B8AE37B97F1EA842BFE /* DecisionsWidgetFixture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DecisionsWidgetFixture.swift; sourceTree = "<group>"; };
+		B57EC1A1CEE99656C5D039E3 /* AuthenticatedHausView+Channels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AuthenticatedHausView+Channels.swift"; sourceTree = "<group>"; };
 		B834451B996028D83D752D26 /* AuthenticatedHausSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthenticatedHausSupport.swift; sourceTree = "<group>"; };
 		BA476199F2D9768CDA1B156E /* HausTypeface.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausTypeface.swift; sourceTree = "<group>"; };
 		BD1EA8725447134726BD4E03 /* HausStoreAgentStart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HausStoreAgentStart.swift; sourceTree = "<group>"; };
@@ -526,6 +530,7 @@
 			children = (
 				4222A8D6ABAB76C4A695D610 /* AuthenticatedHausView+Ask.swift */,
 				FB8EF2C9E6FE0C4CFE6323ED /* AuthenticatedHausView+AskPickers.swift */,
+				B57EC1A1CEE99656C5D039E3 /* AuthenticatedHausView+Channels.swift */,
 				944CC776E00C7755ECE52E78 /* AuthenticatedHausView+Decisions.swift */,
 				38A63235F2CA8A88E1D21D49 /* AuthenticatedHausView+Destinations.swift */,
 				11AC70382444212BF105D14D /* AuthenticatedHausView+HomeProjects.swift */,
@@ -613,6 +618,7 @@
 				C52F0B1DA203DF7B2F7F315D /* HausStoreArtifacts.swift */,
 				FF6D9A0CC0F2B5FB1CD0F782 /* HausStoreAutomations.swift */,
 				A02E1B7EABD0F8D45FF7CDF8 /* HausStoreCaptainChat.swift */,
+				8147A8B8A32C5D48A70BCBAF /* HausStoreChannels.swift */,
 				230C77C9132A14378B26E67F /* HausStoreChatEvents.swift */,
 				EB6091A95BBA5FC3DEA3CBCB /* HausStoreChatListRefresh.swift */,
 				114C9BE553275D26E429E17F /* HausStoreChatReads.swift */,
@@ -946,6 +952,7 @@
 				20FBE5748E2A4CE1B9962329 /* AuthenticatedHausView+AskPickers.swift in Sources */,
 				F2DC68086562D376F82AAF6C /* AuthenticatedHausView+Calls.swift in Sources */,
 				3439C9028649C2A5CAF0E6DD /* AuthenticatedHausView+CaptainProfile.swift in Sources */,
+				4ABCA9F28F177DA65252A9D2 /* AuthenticatedHausView+Channels.swift in Sources */,
 				6DEB4E02F52B372585B41C05 /* AuthenticatedHausView+Decisions.swift in Sources */,
 				0EBEF9279F74F6CF33558406 /* AuthenticatedHausView+Destinations.swift in Sources */,
 				95C6D2A6A86F56F6EEC3B20E /* AuthenticatedHausView+HomeProjects.swift in Sources */,
@@ -981,6 +988,7 @@
 				3DF2040138423821D77FC199 /* HausStoreArtifacts.swift in Sources */,
 				D92AC251F2154BD32EA1CFD6 /* HausStoreAutomations.swift in Sources */,
 				4CA3B55B334066589E4CFEA7 /* HausStoreCaptainChat.swift in Sources */,
+				56D5475DCDD73F715757C847 /* HausStoreChannels.swift in Sources */,
 				D092E7CCC6F51D02BCB62DC1 /* HausStoreChatEvents.swift in Sources */,
 				A406D3697FB81609EE18BD38 /* HausStoreChatListRefresh.swift in Sources */,
 				23F49FE4C0A512B9B169FD44 /* HausStoreChatReads.swift in Sources */,
@@ -1177,7 +1185,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 99;
+				CURRENT_PROJECT_VERSION = 100;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -1196,7 +1204,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 16.0.0;
+				MARKETING_VERSION = 17.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1319,7 +1327,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 99;
+				CURRENT_PROJECT_VERSION = 100;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -1332,7 +1340,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 16.0.0;
+				MARKETING_VERSION = 17.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

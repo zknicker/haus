@@ -110,6 +110,7 @@ struct OptimisticTranscriptTests {
             author: .human(profile: nil, userID: "user-1"),
             body: .text,
             cause: nil,
+            channelPosts: [],
             chatID: "chat-1",
             content: "hello",
             createdAt: Date(timeIntervalSince1970: TimeInterval(sequence)),

@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Server facts a message body's reference chips resolve against: Agent
-/// and member names and avatars, and channel names and appearance.
+/// and member names and avatars, and channel names.
 ///
 /// Presence, unread counts, last messages, and every other field that churns
 /// with ordinary traffic are deliberately absent, so a parsed body is retired
@@ -23,8 +23,6 @@ public struct ReferenceDirectory: Equatable, Sendable {
     private struct ChatFacts: Equatable, Sendable {
         let id: String
         let name: String?
-        let icon: String?
-        let color: String?
     }
 
     private var agents: [AgentFacts] = []
@@ -58,7 +56,7 @@ public struct ReferenceDirectory: Equatable, Sendable {
         // Sorted so a Chat list that only reorders — every new message moves
         // its Chat to the top — reads as unchanged.
         let next = list
-            .map { ChatFacts(id: $0.id, name: $0.name, icon: $0.icon, color: $0.color) }
+            .map { ChatFacts(id: $0.id, name: $0.name) }
             .sorted { $0.id < $1.id }
         guard next != chats else { return false }
         chats = next

@@ -17,7 +17,7 @@ export function AgentHomeProjectCell({ agent, canEdit }: { agent: Agent; canEdit
                 isReadOnly={!canEdit}
                 onSelect={(projectId) => void move.moveHome(agent.id, projectId)}
                 serverId={agent.serverId}
-                value={home?.chatId ?? null}
+                value={home?.id ?? null}
             />
             <CellError>{move.error?.message ?? projects.error?.message}</CellError>
         </>

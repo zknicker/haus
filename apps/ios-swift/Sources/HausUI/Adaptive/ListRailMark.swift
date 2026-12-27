@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// One rail mark in a 36 pt tile, 42 pt apart: a Captain or person as their
-/// 28 pt avatar in full color, a Project or setting as a 17 pt monochrome
+/// 28 pt avatar in full color, a channel or setting as a 17 pt monochrome
 /// glyph that turns to ink when selected. The selected tile takes the list's
 /// selection fill. A Tasks activity dot takes the corner a Captain's working
 /// badge would. Long press names it, and pointer hover shows the name.
@@ -48,9 +48,6 @@ struct ListRailMark: View {
             CaptainFaceMark(captain: captain, side: avatar, isWorking: isWorking && item.activity == nil)
         case let .person(name, avatarURL):
             AvatarView(name: name, url: avatarURL, size: avatar)
-        case .project(let appearance):
-            ChannelMonochromeGlyph(appearance: appearance, size: glyph)
-                .foregroundStyle(ink)
         case .icon(let name):
             HausIcon(name, size: glyph, weight: 1.6)
                 .foregroundStyle(ink)

@@ -10,12 +10,12 @@ export async function openLanes(kit, agents) {
     await setDescription(kit, ops, laneDescriptions.ops);
     await setDescription(kit, code, laneDescriptions.code);
     await setDescription(kit, alerts, laneDescriptions.alerts);
-    const opsChannel = await kit.createChannel({ agentIds: [ops.id] });
-    const techChannel = await kit.createChannel({ agentIds: [code.id, alerts.id] });
+    const opsProject = await kit.createProject({ agentIds: [ops.id] });
+    const techProject = await kit.createProject({ agentIds: [code.id, alerts.id] });
     await kit.trpc('agent.stop', { agentId: code.id, serverId: kit.serverId });
     await kit.trpc('agent.stop', { agentId: alerts.id, serverId: kit.serverId });
     await awaitQuiet(kit, ops.id);
-    return { alerts, code, ops, opsChannel, techChannel };
+    return { alerts, code, ops, opsProject, techProject };
 }
 
 export async function issuesFiledBy(kit, agentId, since) {
@@ -26,7 +26,7 @@ export async function issuesFiledBy(kit, agentId, since) {
     return issues.filter((issue) => Date.parse(issue.createdAt) >= Date.parse(since));
 }
 
-async function setDescription(kit, agent, description) {
+export async function setDescription(kit, agent, description) {
     await kit.trpc('agent.updateProfile', {
         agentId: agent.id,
         description,

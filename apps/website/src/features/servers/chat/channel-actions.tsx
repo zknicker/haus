@@ -2,12 +2,10 @@ import type { Chat } from '@haus/api';
 import { ContextMenu } from '@heroui-pro/react';
 import { Button, Dropdown, Tooltip } from '@heroui/react';
 import { MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
-import type * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../../components/ui/icon.tsx';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { channelNoun } from '../../chats/channel-noun.ts';
-import { serverRoute, settingsProjectRoute } from '../server-routes.ts';
+import { serverRoute } from '../server-routes.ts';
 import { ChannelActionsMenu } from './channel-actions-menu.tsx';
 import { ChannelContextMenuItems } from './chat-context-menu-items.tsx';
 import { useChannelActions } from './use-channel-actions.tsx';
@@ -27,10 +25,8 @@ export function ChannelActions({
     const actions = useChannelActions({
         onDeleted: () => navigate(serverRoute(server.slug), { replace: true }),
         openFiles: onOpenFiles,
-        openSettings: (chatId) => navigate(settingsProjectRoute(server.slug, chatId)),
         slug: server.slug,
     });
-    const onAction = (key: React.Key) => actions.run(chat, key);
 
     return (
         <>
@@ -39,26 +35,22 @@ export function ChannelActions({
                     <Dropdown>
                         <Tooltip>
                             <Button
-                                aria-label={`${chatName} — ${channelNoun(chat).lower} actions`}
+                                aria-label={`${chatName} — channel actions`}
                                 isIconOnly
                                 size="sm"
                                 variant="ghost"
                             >
                                 <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
                             </Button>
-                            <Tooltip.Content>Project actions</Tooltip.Content>
+                            <Tooltip.Content>Channel actions</Tooltip.Content>
                         </Tooltip>
                         <Dropdown.Popover placement="bottom end">
-                            <ChannelActionsMenu
-                                canManage={actions.canManage}
-                                chat={chat}
-                                onAction={onAction}
-                            />
+                            <ChannelActionsMenu actions={actions} chat={chat} />
                         </Dropdown.Popover>
                     </Dropdown>
                 </ContextMenu.Trigger>
                 <ContextMenu.Popover>
-                    <ContextMenu.Menu onAction={onAction}>
+                    <ContextMenu.Menu onAction={(key) => actions.run(chat, key)}>
                         <ChannelContextMenuItems actions={actions} chat={chat} />
                     </ContextMenu.Menu>
                 </ContextMenu.Popover>

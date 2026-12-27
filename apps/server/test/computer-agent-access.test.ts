@@ -99,7 +99,7 @@ test('an Admin creates an Agent on a Computer someone else attached only when it
             computerId: board.setup.computerId,
             displayName: handle,
             handle,
-            homeProjectId: projects[0]?.chatId ?? '',
+            homeProjectId: projects[0]?.id ?? '',
             modelId: 'gpt-5.6-sol',
             reasoningEffort: 'high',
             runtimeId: 'codex',
@@ -109,12 +109,6 @@ test('an Admin creates an Agent on a Computer someone else attached only when it
         'Only the person who attached that Computer can create an Agent on it, unless it is Shared.'
     );
 
-    const adminUserId = board.setup.harness.humans.userIdForSubject('user_agent_access_cal');
-    await board.setup.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${board.setup.serverId}, ${projects[0]?.chatId ?? ''}, ${adminUserId})
-        on conflict do nothing
-    `;
     await board.setup.owner.trpc.computer.setAgentAccessScope.mutate({
         computerId: board.setup.computerId,
         scope: 'shared',

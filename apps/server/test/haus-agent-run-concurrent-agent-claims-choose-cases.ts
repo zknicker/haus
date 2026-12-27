@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import {
     computerId,
     mintRunner,
@@ -8,7 +9,6 @@ import {
     agentPost,
     suiteState,
 } from './haus-agent-run.fixture.ts';
-import { homeAgentsInChannel } from './project-home.fixture.ts';
 
 export function registerConcurrentAgentClaimsChooseCases() {
     test('concurrent Agent claims choose one owner and the losing Agent cannot proceed', async () => {
@@ -18,7 +18,7 @@ export function registerConcurrentAgentClaimsChooseCases() {
         values (${channelId}, ${suiteState.serverId}, 'channel', 'concurrent-claim')
     `;
         await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${suiteState.serverId}, ${channelId}, ${suiteState.ownerUserId})
     `;
         const peer = await createHomedAgent(suiteState.owner, {
@@ -29,10 +29,11 @@ export function registerConcurrentAgentClaimsChooseCases() {
             runtimeId: 'codex',
             serverId: suiteState.serverId,
         });
-        await homeAgentsInChannel(suiteState.harness.sql, suiteState.serverId, channelId, [
-            suiteState.agentId,
-            peer.agent.id,
-        ]);
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId, peer.agent.id],
+            chatId: channelId,
+            serverId: suiteState.serverId,
+        });
         const created = await suiteState.owner.trpc.claim.create.mutate({
             chatId: channelId,
             content: 'Exactly one Agent may own this work.',
@@ -98,12 +99,14 @@ export function registerConcurrentAgentClaimsChooseCases() {
         values (${channelId}, ${suiteState.serverId}, 'channel', 'revoked-claim-access')
     `;
         await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${suiteState.serverId}, ${channelId}, ${suiteState.ownerUserId})
     `;
-        await homeAgentsInChannel(suiteState.harness.sql, suiteState.serverId, channelId, [
-            suiteState.agentId,
-        ]);
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId],
+            chatId: channelId,
+            serverId: suiteState.serverId,
+        });
         const runner = await mintRunner({ chatId: channelId, runId: 'run_revoked_claim_access' });
         const claimed = await agentPost(runner.runnerToken, '/api/agent/claims/create', {
             assignee: '@sage',

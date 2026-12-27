@@ -4,10 +4,9 @@ import HausTransport
 import Observation
 import OSLog
 
-/// The Server's Projects (`project.list`): keys, home Captains, the default
-/// Machine, and whether each is archived. The Chat list stays the
-/// source of which Projects the viewer has joined; this model adds what only
-/// a Project carries. Every write re-reads the list it changed.
+/// The Server's Projects (`project.list`): names, icons, keys, home Captains,
+/// the default Machine, and whether each is archived. Every write re-reads the
+/// list it changed.
 @MainActor
 @Observable
 public final class ProjectsModel {
@@ -29,17 +28,13 @@ public final class ProjectsModel {
         reads.reset()
     }
 
-    public func project(chatID: String) -> Project? {
-        projects?.first { $0.chatID == chatID }
-    }
-
     public func project(id: String) -> Project? {
         projects?.first { $0.id == id }
     }
 
-    /// How many Projects are archived, once the list has landed.
-    public var archivedCount: Int? {
-        projects.map { $0.count(where: \.archived) }
+    /// The Projects work can start in, once the list has landed.
+    public var activeProjects: [Project]? {
+        projects?.filter { $0.archivedAt == nil }
     }
 
     // MARK: - Reads
@@ -85,18 +80,35 @@ public final class ProjectsModel {
 
     // MARK: - Writes
 
+    public func create(name: String) async throws -> Project {
+        let ticket = try scope.requireTicket()
+        guard let input = ProjectCreateInput(name: name, serverID: ticket.serverID) else {
+            throw ProjectEditError.invalidName
+        }
+        let created = try await client.write(ProjectProcedures.create, input).project
+        try await reload()
+        return created
+    }
+
     /// Renames a Project or changes its key. A key is editable only until the
     /// Project has an Issue, since Issue codes carry it.
-    public func update(chatID: String, name: String?, key: String?) async throws {
+    public func update(projectID: String, name: String?, key: String?) async throws {
         let ticket = try scope.requireTicket()
         let projectKey = try key.map { raw in
             guard let parsed = ProjectKey(raw) else { throw ProjectEditError.invalidKey }
             return parsed
         }
-        guard let input = ProjectUpdateInput(chatID: chatID, serverID: ticket.serverID, name: name, key: projectKey) else {
+        guard let input = ProjectUpdateInput(projectID: projectID, serverID: ticket.serverID, name: name, key: projectKey) else {
             throw ProjectEditError.invalidName
         }
-        _ = try await client.call(ProjectProcedures.update, input)
+        _ = try await client.write(ProjectProcedures.update, input)
+        try await reload()
+    }
+
+    public func restore(projectID: String) async throws {
+        let ticket = try scope.requireTicket()
+        let input = ProjectLifecycleInput(projectID: projectID, serverID: ticket.serverID)
+        _ = try await client.write(ProjectProcedures.unarchive, input)
         try await reload()
     }
 

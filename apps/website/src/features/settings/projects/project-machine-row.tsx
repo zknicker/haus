@@ -15,7 +15,7 @@ export function ProjectMachineRow({
     project: Project;
 }) {
     const computers = useComputers(project.serverId);
-    const { error, setMachine } = useProjectDefaultMachine(project.serverId, project.chatId);
+    const { error, setMachine } = useProjectDefaultMachine(project.serverId, project.id);
     const options = projectMachineOptions(
         project.defaultMachine,
         (computers.data ?? []).map((computer) => ({

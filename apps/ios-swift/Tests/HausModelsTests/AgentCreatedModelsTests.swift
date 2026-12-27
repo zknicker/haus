@@ -72,7 +72,7 @@ import Testing
     /// The Message carries the body; nothing else on the row moved.
     @Test func messagesCarryTheBodyBesideTheirAuthoredContent() throws {
         let json = """
-        {"attachments":[],"author":{"kind":"agent","agentId":"agt_cove"},
+        {"attachments":[],"channelPosts":[],"author":{"kind":"agent","agentId":"agt_cove"},
          "body":{"kind":"agent-created","agent":{"agentId":"agt_orbit","avatarUrl":null,
          "description":null,"displayName":"Orbit","handle":"orbit","retired":false}},
          "chatId":"cht_product","content":"Meet Orbit.","createdAt":"2026-09-07T18:00:00Z",

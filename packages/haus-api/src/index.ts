@@ -113,6 +113,7 @@ export * from './avatar.ts';
 export * from './avatar-generation.ts';
 export * from './calls-sent-alone.ts';
 export * from './channel-description.ts';
+export * from './channel.ts';
 export * from './chat.ts';
 export * from './chat-engagement.ts';
 export * from './chat-lane-refusals.ts';

@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { assertEvalCleanupAllowed } from '../src/haus-api/dev/cleanup-eval-chats.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestProject } from './project.fixture.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness | undefined;
@@ -43,7 +45,7 @@ describe('dev.cleanupEvalChats', () => {
         if (!(owner && outsider && signedOut)) {
             throw new Error('Expected Server test clients.');
         }
-        const server = await owner.trpc.server.create.mutate({
+        const server = await createTestServer(owner, {
             displayName: 'Eval Cleanup Access',
             slug: 'eval-cleanup-access',
         });
@@ -55,59 +57,58 @@ describe('dev.cleanupEvalChats', () => {
         await expect(
             signedOut.trpc.dev.cleanupEvalChats.mutate({
                 chatIds: [server.channels[0].id],
+                projectIds: [],
                 serverId: server.id,
             })
         ).rejects.toMatchObject({ data: { code: 'UNAUTHORIZED' } });
         await expect(
             outsider.trpc.dev.cleanupEvalChats.mutate({
                 chatIds: [server.channels[0].id],
+                projectIds: [],
                 serverId: server.id,
             })
         ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
     });
 
-    test('moves an Agent homed in a cleaned channel to the oldest other open Project', async () => {
+    test('moves an Agent homed in a cleaned Project to the oldest other open Project', async () => {
         if (!(harness && owner)) {
             throw new Error('Expected Server test harness and owner client.');
         }
-        const server = await owner.trpc.server.create.mutate({
+        const server = await createTestServer(owner, {
             displayName: 'Eval Cleanup Homes',
             slug: 'eval-cleanup-homes',
         });
-        await owner.trpc.project.create.mutate({ name: 'keeper', serverId: server.id });
-        const evalChannel = await owner.trpc.project.create.mutate({
+        const keeper = await createTestProject(owner, { name: 'keeper', serverId: server.id });
+        const evalProject = await createTestProject(owner, {
             name: 'eval-homed',
             serverId: server.id,
         });
         await harness.sql`
             insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
-            values ('agt_eval_homed', ${server.id}, 'eval-homed', 'Eval Homed', 'UTC', ${evalChannel.chat.id})
+            values ('agt_eval_homed', ${server.id}, 'eval-homed', 'Eval Homed', 'UTC', ${evalProject.id})
         `;
 
         await expect(
             owner.trpc.dev.cleanupEvalChats.mutate({
-                chatIds: [evalChannel.chat.id],
+                chatIds: [],
+                projectIds: [evalProject.id],
                 serverId: server.id,
             })
-        ).resolves.toEqual({ count: 1, deletedChatIds: [evalChannel.chat.id] });
+        ).resolves.toEqual({ deletedChatIds: [], deletedProjectIds: [evalProject.id] });
         expect(
-            await harness.sql`
-                select chats.name from agents
-                join chats on chats.server_id = agents.server_id and chats.id = agents.home_project_id
-                where agents.id = 'agt_eval_homed'
-            `
-        ).toEqual([{ name: 'keeper' }]);
+            await harness.sql`select home_project_id from agents where id = 'agt_eval_homed'`
+        ).toEqual([{ home_project_id: keeper.id }]);
     });
 
     test('deletes only explicit chats from the requested Server and cascades their rows', async () => {
         if (!(harness && owner)) {
             throw new Error('Expected Server test harness and owner client.');
         }
-        const server = await owner.trpc.server.create.mutate({
+        const server = await createTestServer(owner, {
             displayName: 'Eval Cleanup Target',
             slug: 'eval-cleanup-target',
         });
-        const otherServer = await owner.trpc.server.create.mutate({
+        const otherServer = await createTestServer(owner, {
             displayName: 'Eval Cleanup Other',
             slug: 'eval-cleanup-other',
         });
@@ -128,13 +129,10 @@ describe('dev.cleanupEvalChats', () => {
         });
         const agentId = 'agt_eval_cleanup';
         const reminderId = 'rem_eval_cleanup';
-        const home = await owner.trpc.project.create.mutate({
-            name: 'eval-home',
-            serverId: server.id,
-        });
+        const home = await createTestProject(owner, { name: 'eval-home', serverId: server.id });
         await harness.sql`
             insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
-            values (${agentId}, ${server.id}, 'eval-cleanup', 'Eval Cleanup', 'UTC', ${home.chat.id})
+            values (${agentId}, ${server.id}, 'eval-cleanup', 'Eval Cleanup', 'UTC', ${home.id})
         `;
         await harness.sql`
             insert into reminders (
@@ -160,12 +158,10 @@ describe('dev.cleanupEvalChats', () => {
         await expect(
             owner.trpc.dev.cleanupEvalChats.mutate({
                 chatIds: [parentChatId, otherChatId],
+                projectIds: [],
                 serverId: server.id,
             })
-        ).resolves.toEqual({
-            count: 1,
-            deletedChatIds: [parentChatId],
-        });
+        ).resolves.toEqual({ deletedChatIds: [parentChatId], deletedProjectIds: [] });
 
         const deletedChats = await harness.sql`
             select id from chats
@@ -198,20 +194,22 @@ describe('dev.cleanupEvalChats', () => {
         expect(preservedOtherChat?.id).toBe(otherChatId);
     });
 
-    test('deletes a Channel with its Task Chats and its Tasks', async () => {
+    test('deletes a Project with its Tasks and their Chats, and leaves channels alone', async () => {
         if (!(harness && owner)) {
             throw new Error('Expected Server test harness and owner client.');
         }
-        const server = await owner.trpc.server.create.mutate({
+        const server = await createTestServer(owner, {
             displayName: 'Eval Cleanup Tasks',
             slug: 'eval-cleanup-tasks',
         });
-        const { chat: channel } = await owner.trpc.project.create.mutate({
+        const project = await createTestProject(owner, {
             name: 'eval-tasks',
             serverId: server.id,
         });
+        const channelId = server.channels[0].id;
         const task = await startTestTask(harness, owner, {
-            channelId: channel.id,
+            channelId,
+            projectId: project.id,
             serverId: server.id,
             title: 'Eval Task',
         });
@@ -223,17 +221,15 @@ describe('dev.cleanupEvalChats', () => {
         });
 
         const result = await owner.trpc.dev.cleanupEvalChats.mutate({
-            chatIds: [channel.id],
+            chatIds: [],
+            projectIds: [project.id],
             serverId: server.id,
         });
 
-        expect(result.deletedChatIds).toEqual([channel.id, task.chatId].sort());
+        expect(result).toEqual({ deletedChatIds: [], deletedProjectIds: [project.id] });
         expect(
-            await harness.sql`
-                select count(*)::int as count from chats
-                where id in (${channel.id}, ${task.chatId})
-            `
-        ).toEqual([{ count: 0 }]);
+            await harness.sql`select id from chats where id in (${channelId}, ${task.chatId})`
+        ).toEqual([{ id: channelId }]);
         await expect(
             owner.trpc.task.get.query({ serverId: server.id, taskId: task.id })
         ).rejects.toThrow('No task exists with that id on this Server.');

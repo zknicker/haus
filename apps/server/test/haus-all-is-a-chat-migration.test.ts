@@ -141,9 +141,8 @@ test('0142 makes #all a chat, moves its Project to #general, and rehomes Agents'
                 await database`SELECT
                     (SELECT count(*)::integer FROM projects WHERE server_id = ${created.id}) AS projects,
                     (SELECT count(*)::integer FROM agents WHERE server_id = ${created.id}) AS agents,
-                    (SELECT array_agg(name) FROM chats WHERE server_id = ${created.id} AND is_all)
-                        AS everyone`
-            ).toEqual([{ agents: 0, everyone: ['all'], projects: 0 }]);
+                    (SELECT count(*)::integer FROM chats WHERE server_id = ${created.id}) AS chats`
+            ).toEqual([{ agents: 0, chats: 0, projects: 0 }]);
         } finally {
             await connection.close();
         }

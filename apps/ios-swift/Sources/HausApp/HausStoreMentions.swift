@@ -52,7 +52,6 @@ extension HausStore {
         let kind: MentionPresentationKind
         var detail = option.description
         var avatarURL: URL?
-        var channelAppearance: ChannelAppearance?
         switch optionKind {
         case .agent:
             kind = .agent
@@ -62,10 +61,6 @@ extension HausStore {
                 .flatMap(resolvedAvatarURL)
         case .chat:
             kind = .channel
-            channelAppearance = ChannelAppearance(
-                icon: option.metadata?.chatIcon,
-                color: option.metadata?.chatColor
-            )
         case .user:
             kind = .human
             avatarURL = resolvedAvatarURL(option.metadata?.userAvatarURL)
@@ -81,8 +76,7 @@ extension HausStore {
             label: option.label,
             detail: detail,
             kind: kind,
-            avatarURL: avatarURL,
-            channelAppearance: channelAppearance
+            avatarURL: avatarURL
         )
     }
 

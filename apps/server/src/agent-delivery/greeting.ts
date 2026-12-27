@@ -11,13 +11,13 @@ export function greetingDedupeKey(agentId: string) {
 
 export async function enqueueAgentGreeting(
     tx: HausDatabase,
-    input: { agentId: string; allChannelId: string; serverId: string }
+    input: { agentId: string; captainChatId: string; serverId: string }
 ) {
     await ensureDeliveryState(tx, input);
     await enqueueInboxItem(tx, {
         agentId: input.agentId,
-        chatId: input.allChannelId,
-        content: 'Introduce yourself once in #all.',
+        chatId: input.captainChatId,
+        content: 'Introduce yourself once here.',
         dedupeKey: greetingDedupeKey(input.agentId),
         serverId: input.serverId,
         source: greetingInboxSource,

@@ -7,6 +7,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { chatMessagesTable } from '../src/postgres/schema.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
@@ -202,21 +203,19 @@ test('human autocomplete addresses the immutable user id while exposing handle s
 });
 
 test('channel autocomplete offers visible channels with chat-reference metadata', async () => {
+    const channel = await createTestChannel(owner, { name: 'autocomplete', serverId });
     const options = await owner.trpc.chat.mentionOptions.query({
         chatId: captainChatId,
         serverId,
     });
 
-    const channelOption = options.options.find((option) => option.label === 'all');
-    expect(channelOption).toMatchObject({
-        insertText: '#all',
-        kind: 'chat',
-        label: 'all',
+    expect(options.options.find((option) => option.kind === 'chat')).toMatchObject({
+        id: `chat://${channel.id}`,
+        insertText: '#autocomplete',
+        label: 'autocomplete',
         projection: 'chat-reference',
         sourceLabel: 'Channels',
     });
-    expect(channelOption?.metadata).toHaveProperty('chatColor');
-    expect(channelOption?.metadata).toHaveProperty('chatIcon');
 });
 
 test('releases a human handle on departure while historical authorship stays id-bound', async () => {

@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import type { ArtifactStorage } from '../artifacts/storage.ts';
 import { type DriveSeedCreator, seedDriveFile } from '../drive/seed-file.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { chatsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
+import { projectsTable, taskKeysTable } from '../postgres/schema.ts';
 
 export function projectRulesPath(key: string) {
     return `projects/${key}/AGENTS.md`;
@@ -18,15 +18,8 @@ export async function seedProjectRules(
     }
 ) {
     const [row] = await db
-        .select({ key: taskKeysTable.key, name: chatsTable.name })
+        .select({ key: taskKeysTable.key, name: projectsTable.name })
         .from(projectsTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .innerJoin(
             taskKeysTable,
             and(
@@ -37,7 +30,7 @@ export async function seedProjectRules(
         .where(
             and(
                 eq(projectsTable.serverId, project.serverId),
-                eq(projectsTable.chatId, project.projectId)
+                eq(projectsTable.id, project.projectId)
             )
         )
         .limit(1);
@@ -48,6 +41,6 @@ export async function seedProjectRules(
         creator: project.creator,
         path: projectRulesPath(row.key),
         serverId: project.serverId,
-        text: `# ${row.name ?? row.key} rules\n`,
+        text: `# ${row.name} rules\n`,
     });
 }

@@ -3,7 +3,37 @@ import type { MentionOption } from './mention-types.ts';
 
 type InventoryMentionOption = MentionOption;
 
-import { filterMentionOptionsForQuery, selectMentionOptionsForQuery } from './mention-options.ts';
+import {
+    buildAgentMentionOption,
+    describeOutsideChannel,
+    filterMentionOptionsForQuery,
+    selectMentionOptionsForQuery,
+} from './mention-options.ts';
+
+describe('describeOutsideChannel', () => {
+    const channel = { participantAgentIds: ['agt_forge'], participantUserIds: ['usr_pat'] };
+    const captain = (agentId: string) =>
+        describeOutsideChannel(buildAgentMentionOption({ agentId, agents: [] }), channel);
+    const person = (userId: string) =>
+        describeOutsideChannel(
+            {
+                description: 'Human · @ada',
+                id: `user://${userId}`,
+                insertText: '@Ada',
+                kind: 'user',
+                label: 'Ada',
+                projection: 'user-reference',
+            },
+            channel
+        );
+
+    it('says which Captains and people are not in the channel', () => {
+        expect(captain('agt_forge').description).toBe('Captain in this chat');
+        expect(captain('agt_zero').description).toBe('Captain not in this channel');
+        expect(person('usr_pat').description).toBe('Human · @ada');
+        expect(person('usr_ada').description).toBe('Human · @ada · not in this channel');
+    });
+});
 
 describe('filterMentionOptionsForQuery', () => {
     it('does not render stale broad mention results for a narrower app query', () => {

@@ -19,10 +19,4 @@ extension HausStore {
             loadDetail: { [weak self] taskID in try await self?.reloadTaskDetail(taskID: taskID) }
         )
     }
-
-    /// A Chat as a context label: a Channel by name, a Captain chat by its
-    /// Captain, a DM as `DM`, never its peer.
-    func conversationLabel(chatID: String) -> String {
-        chatsByID[chatID].map(conversationLabel) ?? "Chat"
-    }
 }

@@ -2,9 +2,10 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { scheduleReminder, tickReminders } from '../src/reminders/reminders.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { createTestChannel, joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let agentId: string;
 let anchorMessageId: string;
@@ -28,7 +29,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = createHausClient(harness, await harness.humans.mintSessionToken('user_history_owner'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reminder History Server',
         slug: 'reminder-history-server',
     });
@@ -49,6 +50,7 @@ beforeAll(async () => {
             (${agentId}, ${serverId}, 'history-cove', 'Cove', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)}),
             (${otherAgentId}, ${serverId}, 'history-moss', 'Moss', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
+    await joinTestChannel(harness.sql, { agentIds: [agentId, otherAgentId], chatId, serverId });
 
     otherReminderId = await schedule(otherAgentId, {
         commandId: 'history-other',
@@ -89,7 +91,7 @@ beforeAll(async () => {
         update reminders set script = 'added-later.sh' where id = ${plainReminderId}
     `;
 
-    const otherChannel = await createTestProject(owner, {
+    const otherChannel = await createTestChannel(owner, {
         agentIds: [agentId],
         name: 'history-answers',
         serverId,

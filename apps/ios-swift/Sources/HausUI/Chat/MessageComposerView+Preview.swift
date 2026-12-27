@@ -24,8 +24,8 @@ private struct MessageComposerPreview: View {
     MessageComposerPreview(place: .captain)
 }
 
-#Preview("Project") {
-    MessageComposerPreview(place: .project(name: "product"))
+#Preview("Channel") {
+    MessageComposerPreview(place: .channel(name: "product"))
 }
 
 #Preview("Long draft") {

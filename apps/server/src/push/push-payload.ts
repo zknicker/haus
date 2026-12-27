@@ -25,7 +25,8 @@ export function buildPushPayload(
         return null;
     }
     const name = clampName(author.displayName);
-    const title = conversation.kind === 'channel' ? `${name} in #${conversation.name}` : name;
+    const place = row.taskId ? conversation.name : `#${conversation.name}`;
+    const title = conversation.kind === 'channel' ? `${name} in ${place}` : name;
     return {
         aps: {
             alert: { body: messagePreview(row.content, pushAlertBodyMaxLength), title },

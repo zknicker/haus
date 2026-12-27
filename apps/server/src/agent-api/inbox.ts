@@ -1,4 +1,4 @@
-import type { AgentAutomationEvent } from '@haus/api';
+import type { AgentAutomationEvent, HausAgentMessage } from '@haus/api';
 import { recordExactMessagesServed } from '../agent-delivery/cursors.ts';
 import { buildInboxItems } from '../agent-delivery/inbox-items.ts';
 import { chatOf, isNoticelessInboxSource } from '../agent-delivery/inbox-lanes.ts';
@@ -15,6 +15,7 @@ import {
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { withAskedIn } from './message-asked-in.ts';
 import { resolveAgentMessage } from './message-read.ts';
 import { targetForChat } from './message-view.ts';
 
@@ -34,7 +35,7 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
         ).filter((row) => !held.has(row.id));
         const selected = pending.slice(0, maxPulledMessages);
         const messages: Array<{
-            message: Awaited<ReturnType<typeof resolveAgentMessage>>;
+            message: HausAgentMessage;
             target: string;
         }> = [];
         const automations: AgentAutomationEvent[] = [];
@@ -73,7 +74,11 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
             runId: runner.runId,
             serverId: runner.serverId,
         });
-        return { automations, messages, more: pending.length > maxPulledMessages };
+        return {
+            automations,
+            messages: await withAskedIn(tx, runner, messages),
+            more: pending.length > maxPulledMessages,
+        };
     });
 }
 

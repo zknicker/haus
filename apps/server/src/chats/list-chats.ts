@@ -1,5 +1,5 @@
 import type { Chat } from '@haus/api';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
@@ -23,6 +23,7 @@ export async function listChats(
     const rows = await db
         .select({
             archivedAt: chatsTable.archivedAt,
+            archivedByAgentId: chatsTable.archivedByAgentId,
             archivedByUserId: chatsTable.archivedByUserId,
             captainMember: sql<{ subscribed: boolean } | null>`(
                 select json_build_object('subscribed', captain_member.subscribed)
@@ -31,12 +32,8 @@ export async function listChats(
                     and captain_member.chat_id = "chats"."id"
                     and captain_member.user_id = ${member.id}
             )`,
-            color: chatsTable.color,
             createdAt: chatsTable.createdAt,
-            description: chatsTable.description,
-            icon: chatsTable.icon,
             id: chatsTable.id,
-            isAll: chatsTable.isAll,
             kind: sql<'captain' | 'channel' | 'dm'>`${chatsTable.kind}`,
             lastActivityAt: chatsTable.lastActivityAt,
             lastMessage: {
@@ -55,12 +52,12 @@ export async function listChats(
                     when ${chatsTable.kind} = 'captain'
                         then array[${chatsTable.captainAgentId}]::text[]
                     else array(
-                        select home.id
-                        from agents home
-                        where home.server_id = "chats"."server_id"
-                            and home.home_project_id = "chats"."id"
-                            and home.retired_at is null
-                        order by home.id
+                        select channel_member.agent_id
+                        from channel_members channel_member
+                        where channel_member.server_id = "chats"."server_id"
+                            and channel_member.chat_id = "chats"."id"
+                            and channel_member.agent_id is not null
+                        order by channel_member.agent_id
                     )
                 end
             `,
@@ -79,11 +76,12 @@ export async function listChats(
                         order by captain_member.user_id
                     )
                     else array(
-                        select participant.user_id
-                        from channel_participants participant
-                        where participant.server_id = "chats"."server_id"
-                            and participant.chat_id = "chats"."id"
-                        order by participant.user_id
+                        select channel_member.user_id
+                        from channel_members channel_member
+                        where channel_member.server_id = "chats"."server_id"
+                            and channel_member.chat_id = "chats"."id"
+                            and channel_member.user_id is not null
+                        order by channel_member.user_id
                     )
                 end
             `,
@@ -124,7 +122,11 @@ export async function listChats(
         )
         .leftJoinLateral(lastMessage, sql`true`)
         .where(and(eq(chatsTable.serverId, serverId), listedChats(member.id, archive)))
-        .orderBy(sql`${chatsTable.lastActivityAt} desc nulls last`, chatsTable.createdAt);
+        .orderBy(
+            ...(archive === 'archived' ? [desc(chatsTable.archivedAt)] : []),
+            sql`coalesce(${chatsTable.lastActivityAt}, ${chatsTable.createdAt}) desc`,
+            chatsTable.createdAt
+        );
 
     return rows.map(({ captainMember, lastMessage: lastMessageRow, ...chat }) => ({
         ...chat,

@@ -4,9 +4,9 @@ import { DashboardSquare01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
+import { ProjectCreateDialog } from '../chats/project-create-dialog.tsx';
 import { CreateAgentDialog } from '../members/create-agent-dialog.tsx';
-import { serverComputersRoute } from '../servers/server-routes.ts';
-import { NewProjectDialog } from '../shell/new-project-dialog.tsx';
+import { serverComputersRoute, settingsProjectRoute } from '../servers/server-routes.ts';
 import { type FirstRunAction, type FirstRunNeeds, firstRunCopy } from './home-state.ts';
 
 const actionLabels: Record<FirstRunAction, string> = {
@@ -59,9 +59,9 @@ export function HomeFirstRun({
                     </EmptyState.Content>
                 ) : null}
             </EmptyState>
-            <NewProjectDialog
+            <ProjectCreateDialog
                 onClose={() => setCreating(null)}
-                onCreated={() => setCreating(null)}
+                onCreated={(projectId) => navigate(settingsProjectRoute(slug, projectId))}
                 open={creating === 'project'}
                 serverId={serverId}
             />

@@ -31,7 +31,7 @@ beforeAll(async () => {
     ).agent.id;
     await fixture.owner.trpc.agent.setHome.mutate({
         agentId: novaId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
 });
@@ -158,6 +158,7 @@ test('a recurring reminder on a Task is refused; one-time is the only kind', asy
 test('a reminder on a Task with no posts is refused until someone posts in the Task', async () => {
     const empty = await startTestTask(fixture.harness, fixture.owner, {
         channelId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
         title: 'Not started yet',
     });
@@ -195,6 +196,7 @@ test('a reminder on a Task with no posts is refused until someone posts in the T
 test('archiving a Task cancels a pending reminder on it', async () => {
     const task = await startTestTask(fixture.harness, fixture.owner, {
         channelId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
         title: 'Closes with a reminder',
     });

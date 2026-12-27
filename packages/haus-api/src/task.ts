@@ -85,24 +85,27 @@ export type Task = z.infer<typeof taskSchema>;
 
 /**
  * Where a message that references a Task lives, named without a second read:
- * the Channel or DM it sits in, or for a message in a Task's own Chat, the
- * Channel that Task started in.
+ * the Channel, DM, Captain chat, or Task Chat it sits in.
  */
 export const taskMessagePlaceSchema = z
     .object({
         chatId: idSchema,
-        chatKind: z.enum(['channel', 'dm', 'captain']),
+        chatKind: z.enum(['channel', 'dm', 'captain', 'task']),
         /**
-         * The Channel's name. Null for a DM, which a context label never names by its peer, and
-         * for a Captain chat, which has no name of its own.
+         * The Channel's name, or for a Task Chat its Project's name. Null for a DM, which a
+         * context label never names by its peer, and for a Captain chat, which has no name.
          */
         chatName: z.string().min(1).nullable(),
     })
     .strict()
-    .refine((place) => (place.chatKind === 'channel') === (place.chatName !== null), {
-        message: 'A Channel has a name; a DM and a Captain chat have none.',
-        path: ['chatName'],
-    });
+    .refine(
+        ({ chatKind, chatName }) =>
+            (chatKind === 'channel' || chatKind === 'task') === (chatName !== null),
+        {
+            message: 'A Channel and a Task Chat have a name; a DM and a Captain chat have none.',
+            path: ['chatName'],
+        }
+    );
 
 export type TaskMessagePlace = z.infer<typeof taskMessagePlaceSchema>;
 

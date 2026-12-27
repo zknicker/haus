@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
+import { useProject } from '../../hooks/projects/use-project.ts';
 import { useActiveTask } from '../../hooks/tasks/use-active-task.ts';
 import {
     ReferencePreviewHeader,
@@ -34,7 +34,7 @@ export function TaskRowHoverCard({
 
 function TaskRowHoverCardContent({ serverId, taskId }: { serverId: string; taskId: string }) {
     const task = useActiveTask(serverId, taskId);
-    const project = useChatNavigationEntry(serverId, task?.projectId ?? '');
+    const project = useProject(serverId, task?.projectId);
     const machines = useMachineLabels(serverId);
     const models = useModelLabels(serverId);
     if (!task) {

@@ -31,8 +31,8 @@ final class UnreadChatsTests: XCTestCase {
 
     private func chat(id: String, unreadCount: Int, lastMessageSequence: Int) throws -> ChatSummary {
         let json = """
-        {"archivedAt":null,"archivedByUserId":null,"color":null,
-         "createdAt":"2026-09-01T00:00:00Z","icon":null,"id":"\(id)","isAll":false,
+        {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,
+         "createdAt":"2026-09-01T00:00:00Z","id":"\(id)",
          "kind":"channel","lastActivityAt":"2026-09-11T09:00:00.000Z","lastMessage":null,
          "lastMessageSequence":\(lastMessageSequence),"name":"\(id)","participantAgentIds":[],
          "participantUserIds":["user_1"],"peerAgentDisplayName":null,"peerAgentId":null,

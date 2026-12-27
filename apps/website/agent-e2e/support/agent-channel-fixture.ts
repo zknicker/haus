@@ -1,4 +1,4 @@
-import { createEvalProject } from '../../../../scripts/agent-tests/eval-project.mjs';
+import { createEvalChannel } from '../../../../scripts/agent-tests/eval-project.mjs';
 import { createAgentFixture } from './agent-fixture.ts';
 
 interface AgentProfile {
@@ -19,10 +19,9 @@ export async function createAgentChannelFixture(options: CreateAgentChannelFixtu
 
     try {
         const channelName = `${options.channelPrefix}-${fixture.harness.stamp.slice(-8)}`;
-        const channel = await createEvalProject(fixture.harness, {
+        const channel = await createEvalChannel(fixture.harness, {
             agentIds: fixture.agents.map((agent) => agent.id),
             name: channelName,
-            repositoryRoot: options.repositoryRoot,
         });
         fixture.trackChat(channel.id);
 

@@ -33,6 +33,7 @@ const focusRefetchAllowance: Record<string, { max: number; reason: string }> = {
     'trpc computer.list': { max: 1, reason: 'Computer status behind the sidebar' },
     'trpc decision.listOpen': { max: 1, reason: 'the open Decisions behind the Inbox badge' },
     'trpc member.list': { max: 1, reason: 'the member directory' },
+    'trpc project.list': { max: 1, reason: 'the Projects in the command list' },
     'trpc server.bySlug': { max: 1, reason: 'the open Server' },
     'trpc server.list': { max: 1, reason: 'the Server switcher' },
     'trpc chat.unreadPreviews': { max: 1, reason: 'the followed Tasks behind the Inbox badge' },
@@ -73,6 +74,7 @@ test.describe('an idle App stays silent', () => {
         const traffic = await openIdleApp(page, 'idle-hide-show');
         await openChannel(page, 'all');
         await expect(composer(page)).toBeVisible();
+        await expect(composer(page)).toBeFocused();
         await page.getByRole('button', { name: 'Account', exact: true }).focus();
         const focusTab = await openFocusTab(page);
         await traffic.settled();

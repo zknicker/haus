@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable, chatsTable } from '../postgres/schema.ts';
+import { agentsTable, chatsTable, projectsTable } from '../postgres/schema.ts';
 import { findDevelopmentComputer } from './seed-computer-attachment.ts';
 
 export interface InboxSeedContext {
@@ -9,6 +9,7 @@ export interface InboxSeedContext {
     blippyId: string;
     computerId: string;
     productChatId: string;
+    productProjectId: string;
     serverId: string;
     tinyDmChatId: string;
     tinyId: string;
@@ -31,6 +32,11 @@ export async function findInboxSeedContext(
         })
         .from(chatsTable)
         .where(eq(chatsTable.serverId, input.serverId));
+    const [product] = await tx
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(and(eq(projectsTable.serverId, input.serverId), eq(projectsTable.name, 'product')))
+        .limit(1);
     const computer = await findDevelopmentComputer(tx, input.serverId);
     const agentIdByHandle = new Map(agents.map((agent) => [agent.handle, agent.id]));
     const blippyId = agentIdByHandle.get('blippy');
@@ -54,6 +60,7 @@ export async function findInboxSeedContext(
             tinyId &&
             allChatId &&
             productChatId &&
+            product &&
             blippyDmChatId &&
             tinyDmChatId
         )
@@ -67,6 +74,7 @@ export async function findInboxSeedContext(
         blippyId,
         computerId: computer.id,
         productChatId,
+        productProjectId: product.id,
         serverId: input.serverId,
         tinyDmChatId,
         tinyId,

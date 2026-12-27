@@ -1,8 +1,8 @@
 import type { Announcements } from '@dnd-kit/core';
 
-export type ReorderNoun = 'captain' | 'project';
+export type ReorderNoun = 'captain' | 'channel';
 
-const spoken = { captain: 'Captain', project: 'project' } as const satisfies Record<
+const spoken = { captain: 'Captain', channel: 'channel' } as const satisfies Record<
     ReorderNoun,
     string
 >;

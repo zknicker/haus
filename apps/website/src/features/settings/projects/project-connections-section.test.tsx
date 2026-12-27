@@ -1,20 +1,10 @@
 import { expect, test } from 'bun:test';
-import type { McpConnection, Project } from '@haus/api';
+import type { McpConnection } from '@haus/api';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { testProject } from '../../chats/project.fixture.ts';
 import { ProjectConnectionList } from './project-connections-section.tsx';
 
-const project: Project = {
-    archived: false,
-    chatId: 'cht_design',
-    defaultMachine: null,
-    homeAgentIds: [],
-    isHaus: false,
-    key: 'DES',
-    keyEditable: true,
-    name: 'design',
-    serverId: 'srv_one',
-    taskKeyId: 'tky_design',
-};
+const project = testProject({ id: 'prj_design', name: 'design' });
 
 function connection(overrides: Partial<McpConnection> = {}) {
     const base: McpConnection = {
@@ -51,12 +41,12 @@ test('each connected connection with tools gets a switch for this Project', () =
     const markup = render([connection()]);
     expect(markup).toContain('Linear');
     expect(markup).toContain('2 tools');
-    expect(markup).toContain('aria-label="Use Linear in #design"');
+    expect(markup).toContain('aria-label="Use Linear in design"');
 });
 
 test("the switch is on only for this Project's connections", () => {
-    const here = { connectionId: 'mcp_linear0000000000', projectId: 'cht_design' };
-    const elsewhere = { connectionId: 'mcp_linear0000000000', projectId: 'cht_other' };
+    const here = { connectionId: 'mcp_linear0000000000', projectId: 'prj_design' };
+    const elsewhere = { connectionId: 'mcp_linear0000000000', projectId: 'prj_other' };
     expect(render([connection({ grants: [here] })])).toMatch(/data-selected="true"/u);
     expect(render([connection({ grants: [elsewhere] })])).not.toMatch(/data-selected="true"/u);
 });

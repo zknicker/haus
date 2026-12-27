@@ -36,7 +36,7 @@ function fileOnTask(board: TaskBoard, taskId: string, title: string, state?: 'do
         { kind: 'user', userId: seed.userId },
         {
             assignee: { kind: 'task', taskId },
-            projectId: seed.channelId,
+            projectId: board.projectId,
             serverId: seed.serverId,
             title,
             ...(state ? { state } : {}),

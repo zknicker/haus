@@ -3,7 +3,6 @@ import { and, eq } from 'drizzle-orm';
 import { enqueueAgentGreeting } from '../agent-delivery/greeting.ts';
 import { type AvatarBytes, createAvatarId, readAvatarBytes } from '../avatars/avatar-bytes.ts';
 import { avatarColorFor } from '../avatars/avatar-color.ts';
-import { requireAllChannelId } from '../chats/all-channel-id.ts';
 import { createCaptainChat } from '../chats/captain-chat.ts';
 import { prepareLifecycleEvent } from '../chats/lifecycle-events.ts';
 import { archiveRetiredAgentFolder } from '../drive/agent-folder.ts';
@@ -11,11 +10,8 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { agentsTable, avatarsTable, computersTable } from '../postgres/schema.ts';
-import {
-    homeChangeEvents,
-    openAgentHomeReads,
-    requireHomeProject,
-} from '../projects/agent-home.ts';
+import { homeChangeEvents, openAgentHomeReads } from '../projects/agent-home.ts';
+import { requireOpenProject } from '../projects/project-access.ts';
 import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { artifactUpdatedTopic } from '../realtime/topics.ts';
 import { participantHandleConstraint } from '../servers/participant-handles.ts';
@@ -44,7 +40,7 @@ export async function createAgent(
         await lockServerRow(tx, input.serverId);
         const creator = await requireAgentCreationAuthority(tx, member, input.serverId);
         await requireMachineConsent(tx, creator, input);
-        await requireHomeProject(tx, creator, {
+        await requireOpenProject(tx, {
             projectId: input.homeProjectId,
             serverId: input.serverId,
         });
@@ -154,7 +150,7 @@ export async function createAgentInTransaction(
     });
     await enqueueAgentGreeting(db, {
         agentId,
-        allChannelId: await requireAllChannelId(db, input.serverId),
+        captainChatId,
         serverId: input.serverId,
     });
 

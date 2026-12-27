@@ -1,11 +1,11 @@
 import type { ProjectSetDefaultMachineInput } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
-import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { computersTable, projectsTable } from '../postgres/schema.ts';
 import { projectUpdatedTopic } from '../realtime/topics.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
+import { requireProjectWriteAccess } from './project-access.ts';
 import { ProjectNotFoundError } from './project-errors.ts';
 
 export async function clearComputerDefaults(
@@ -22,7 +22,7 @@ export async function clearComputerDefaults(
                 eq(projectsTable.defaultTaskComputerId, computerId)
             )
         )
-        .returning({ projectId: projectsTable.chatId });
+        .returning({ projectId: projectsTable.id });
     return cleared.map(({ projectId }) => projectId);
 }
 
@@ -34,10 +34,7 @@ export async function setProjectDefaultMachine(
     const { computerId } = input;
     await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
-        await requireChatWriteAccess(tx, member, {
-            chatId: input.projectId,
-            serverId: input.serverId,
-        });
+        await requireProjectWriteAccess(tx, member, input);
         if (computerId !== null) {
             const [computer] = await tx
                 .select({ id: computersTable.id })
@@ -53,19 +50,15 @@ export async function setProjectDefaultMachine(
                 throw new ProjectNotFoundError('That Machine is not attached to this Server.');
             }
         }
-        const updated = await tx
+        await tx
             .update(projectsTable)
             .set({ defaultTaskComputerId: computerId })
             .where(
                 and(
                     eq(projectsTable.serverId, input.serverId),
-                    eq(projectsTable.chatId, input.projectId)
+                    eq(projectsTable.id, input.projectId)
                 )
-            )
-            .returning({ projectId: projectsTable.chatId });
-        if (updated.length === 0) {
-            throw new ProjectNotFoundError('That Project does not exist.');
-        }
+            );
     });
     projectUpdatedTopic.announce({ projectId: input.projectId, serverId: input.serverId });
     return { computerId };

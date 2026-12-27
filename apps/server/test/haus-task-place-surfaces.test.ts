@@ -36,7 +36,7 @@ test('the Agent Task list shows active or archived Tasks, mine or all, and one P
     const [project] = (await fixture.harness.sql`
         select task_keys.key from projects
         join task_keys on task_keys.id = projects.task_key_id
-        where projects.chat_id = ${fixture.task.projectId}
+        where projects.id = ${fixture.task.projectId}
     `) as { key: string }[];
 
     expect(await shortIds('all=true')).toContain(fixture.task.shortId);

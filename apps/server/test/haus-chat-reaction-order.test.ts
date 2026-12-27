@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -13,7 +14,7 @@ beforeAll(async () => {
         harness,
         await harness.humans.mintSessionToken('user_reaction_order_owner')
     );
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reaction Order Server',
         slug: 'reaction-order-server',
     });

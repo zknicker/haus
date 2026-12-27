@@ -31,7 +31,7 @@ struct AgentColorTests {
         #expect(!edit(" Beacon ", "@BEACON").changed)
         #expect(edit("Rally", "beacon").changed)
         #expect(edit("Rally", "beacon").handleChange == nil)
-        #expect(edit("Beacon", "rally").message.contains("#all"))
+        #expect(edit("Beacon", "rally").message.contains("will announce the change in its Captain chat."))
         #expect(!edit("Rally", "all").valid)
         #expect(!edit("Rally", "a/b").valid)
         #expect(edit("Rally", "@rally").valid)

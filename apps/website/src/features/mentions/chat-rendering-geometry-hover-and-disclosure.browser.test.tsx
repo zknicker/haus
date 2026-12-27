@@ -1,13 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { type Browser, chromium } from '@playwright/test';
-import { renderToStaticMarkup } from 'react-dom/server';
 import {
     defaultThemeCss,
     createGeometryPage,
     baseTextCss,
-    referenceChipCss,
 } from '../chats/chat-rendering-geometry-support.fixture.tsx';
-import { ReferenceChip } from './reference-chip.tsx';
 
 let browser: Browser;
 
@@ -91,50 +88,6 @@ test('hover cards stay dark glass in both app themes', async () => {
         identityInset: 10.25,
         markSeparator: 'oklch(0.2103 0.0059 285.89) 0px 0px 0px 2px',
         padding: '11.25px',
-    });
-
-    await page.close();
-});
-
-test('channel reference labels use the configured channel color', async () => {
-    const markup = renderToStaticMarkup(
-        <ReferenceChip
-            id="chat://cht_product"
-            kind="chat"
-            label="product"
-            metadata={{ chatColor: 'violet', chatIcon: 'RocketIcon' }}
-            preview
-        />
-    );
-    const page = await newGeometryPage(`
-        <style>
-            ${referenceChipCss}
-            ${defaultThemeCss}
-        </style>
-        <div class="light" id="light">${markup}</div>
-        <div class="dark" data-theme="dark" id="dark">${markup}</div>
-    `);
-
-    const colors = await page.evaluate(() => {
-        const getChipColor = (id: string) => {
-            const chip = document.querySelector(`#${id} [data-slot="chip"]`);
-
-            if (!(chip instanceof HTMLElement)) {
-                throw new Error(`Missing channel color target ${id}.`);
-            }
-
-            return getComputedStyle(chip).color;
-        };
-
-        return {
-            dark: getChipColor('dark'),
-            light: getChipColor('light'),
-        };
-    });
-
-    expect(colors).toEqual({
-        dark: 'rgb(167, 139, 250)',
-        light: 'rgb(124, 58, 237)',
     });
 
     await page.close();

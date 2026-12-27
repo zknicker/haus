@@ -7,6 +7,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { findUserById, type HausUser } from '../src/users/haus-user.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let client: HausClient;
@@ -20,7 +21,7 @@ const runtime = makeTestRuntime();
 beforeAll(async () => {
     harness = await startHausServerHarness();
     client = createHausClient(harness, await harness.humans.mintSessionToken('recovery_owner'));
-    const server = await client.trpc.server.create.mutate({
+    const server = await createTestServer(client, {
         displayName: 'Recovery Server',
         slug: 'recovery-server',
     });

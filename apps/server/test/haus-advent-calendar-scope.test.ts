@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { AdventCalendar } from '@haus/api';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
 
 let harness: HausServerHarness;
 let carol: HausClient;
@@ -54,7 +54,7 @@ beforeAll(async () => {
         })
     ).agent.id;
     lanternsId = (
-        await createTestProject(carol, {
+        await createTestChannel(carol, {
             agentIds: [agentId],
             name: 'lanterns',
             serverId,
@@ -92,8 +92,7 @@ test('in-demand counts mentions only in Chats the member can read', async () => 
 test('a soft-deleted channel takes its inline replies out of every count', async () => {
     const baseline = await read(25);
 
-    const attic = await createTestProject(carol, {
-        agentIds: [],
+    const attic = await createTestChannel(carol, {
         name: 'attic',
         serverId,
     });

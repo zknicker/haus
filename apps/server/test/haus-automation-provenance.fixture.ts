@@ -2,8 +2,10 @@ import { afterAll, beforeAll } from 'bun:test';
 import type { DeliveryTransport } from '../src/agent-delivery/delivery.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 interface SuiteState {
     agentId: string;
@@ -138,6 +140,11 @@ export async function createAgent(displayName: string, handle: string) {
         runtimeId: 'codex',
         serverId: suiteState.serverId,
     });
+    await joinTestChannel(suiteState.harness.sql, {
+        agentIds: [created.agent.id],
+        chatId: suiteState.channelId,
+        serverId: suiteState.serverId,
+    });
     return created.agent;
 }
 
@@ -211,7 +218,7 @@ export function registerSuiteLifecycle() {
         suiteState.harness = await startHausServerHarness();
         suiteState.connection = await connectHausDatabase(suiteState.harness.databaseUrl);
         suiteState.owner = await signIn('user_provenance_owner');
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Provenance HQ',
             slug: 'provenance-hq',
         });

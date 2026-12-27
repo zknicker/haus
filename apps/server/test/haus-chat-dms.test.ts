@@ -133,7 +133,7 @@ test('DM access and rows fail closed across participants and Servers', async () 
     expect((insertError as Error).message).toMatch(/foreign key/i);
 });
 
-test('a DM has one canonical sorted member pair and no duplicated participant rows', async () => {
+test('a DM has one canonical sorted member pair and no member rows', async () => {
     const ownerDm = await owner.trpc.chat.ensureDm.mutate({
         peerUserId,
         serverId: ownerServerId,
@@ -158,11 +158,11 @@ test('a DM has one canonical sorted member pair and no duplicated participant ro
             dm_member_two_user_id: [ownerUserId, peerUserId].sort()[1],
         },
     ]);
-    const participants = await harness.sql`
-        select count(*)::int as total from channel_participants
+    const members = await harness.sql`
+        select count(*)::int as total from channel_members
         where server_id = ${ownerServerId} and chat_id = ${ownerDm.id}
     `;
-    expect(participants).toEqual([{ total: 0 }]);
+    expect(members).toEqual([{ total: 0 }]);
 });
 
 test('a member pair whose collation order fights byte order still opens one DM', async () => {

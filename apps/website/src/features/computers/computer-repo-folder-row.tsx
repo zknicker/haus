@@ -103,6 +103,7 @@ export function ComputerRepoFolderRow({
                                 {access.canRemove ? (
                                     <Dropdown.Item
                                         id={folder.kind === 'linked' ? 'unlink' : 'remove-clone'}
+                                        key={folder.kind === 'linked' ? 'unlink' : 'remove-clone'}
                                         isDisabled={remove.isPending}
                                         textValue={
                                             folder.kind === 'linked' ? 'Unlink' : 'Remove clone'

@@ -24,6 +24,8 @@ struct AuthenticatedHausView: View {
     @State private var hasBackgrounded = false
     /// The opening entrance plays once, on the screen the initial load mounts.
     @State private var openingEntranceFinished = false
+    /// Why the Server refused the channel menu's last change.
+    @State var channelFailure: String?
     let push = PushNotifications.shared
     @AppStorage("appearancePreference") var appearanceRawValue = AppearancePreference.system.rawValue
     @Environment(\.scenePhase) private var scenePhase

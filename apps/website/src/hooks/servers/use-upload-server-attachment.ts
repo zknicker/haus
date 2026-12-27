@@ -17,7 +17,7 @@ export function useUploadServerAttachment() {
             nonce,
             serverId,
         }: {
-            chatId: string;
+            chatId: string | null;
             file: File;
             nonce: string;
             serverId: string;

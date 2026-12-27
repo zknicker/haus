@@ -1,4 +1,4 @@
-import type { Agent, Chat } from '@haus/api';
+import type { Agent, Project } from '@haus/api';
 import { AlertDialog, Button, Label } from '@heroui/react';
 import * as React from 'react';
 import { useAgents } from '../../hooks/members/use-agents.ts';
@@ -13,22 +13,22 @@ export type ProjectRehomeAction = 'archive' | 'delete';
 
 export function ProjectRehomeDialog({
     action,
-    chat,
     onClose,
     onContinue,
+    project,
 }: {
     action: ProjectRehomeAction;
-    chat: Chat;
     onClose: () => void;
     onContinue: () => Promise<unknown>;
+    project: Project;
 }) {
-    const projects = useProjects(chat.serverId);
-    const agents = useAgents(chat.serverId);
-    const { moveHome } = useAgentHomeMove(chat.serverId);
+    const projects = useProjects(project.serverId);
+    const agents = useAgents(project.serverId);
+    const { moveHome } = useAgentHomeMove(project.serverId);
     const [pending, startTransition] = React.useTransition();
     const [error, setError] = React.useState<string | null>(null);
     const [target, setTarget] = React.useState<string | null>(null);
-    const { captains } = projectCaptains(projects.data ?? [], agents.data ?? [], chat.id);
+    const { captains } = projectCaptains(projects.data ?? [], agents.data ?? [], project.id);
     const [asked, setAsked] = React.useState<readonly Agent[]>();
     const named = asked ?? captains;
     const names = new Intl.ListFormat(undefined, { type: 'conjunction' }).format(
@@ -68,15 +68,15 @@ export function ProjectRehomeDialog({
                     <AlertDialog.Body>
                         <div className="grid gap-4">
                             <p>
-                                #{chat.name} has {names || 'Captains'}. Choose where they go before
-                                you {action} it.
+                                {project.name} has {names || 'Captains'}. Choose where they go
+                                before you {action} it.
                             </p>
                             <ProjectSelect
-                                except={chat.id}
+                                except={project.id}
                                 fullWidth
                                 isDisabled={pending}
                                 onSelect={setTarget}
-                                serverId={chat.serverId}
+                                serverId={project.serverId}
                                 value={target}
                             >
                                 <Label>Move them to</Label>

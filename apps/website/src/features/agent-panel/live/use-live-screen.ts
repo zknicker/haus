@@ -5,7 +5,7 @@ import { getHausServerOrigin } from '../../../lib/haus-server.tsx';
 import { liveSizeOf } from './live-size.ts';
 import { screenPainter } from './screen-painter.ts';
 
-const disconnected = 'Live view disconnected. Reopen it to continue.';
+const disconnected = 'Live view disconnected.';
 export function useLiveScreen(
     target: { agentId: string; computerId: string; serverId: string },
     surface: LiveView['surface'],
@@ -31,17 +31,24 @@ export function useLiveScreen(
         let closed = false;
         let ready = false;
         let origin = '';
+        const opening = setTimeout(
+            () => fail('No picture received. Try connecting again.'),
+            20_000
+        );
         const painter = screenPainter(
             element,
-            () => {
-                if (!ready) {
+            (paintedOrigin) => {
+                if (!ready || origin !== paintedOrigin) {
+                    clearTimeout(opening);
                     ready = true;
-                    setState((current) => ({ ...current, ready: true }));
+                    origin = paintedOrigin;
+                    setState((current) => ({ ...current, ready: true, origin: paintedOrigin }));
                 }
             },
             () => fail('This browser could not display the stream.')
         );
         function close() {
+            clearTimeout(opening);
             closed = true;
             socket.current = null;
             painter.stop();
@@ -96,10 +103,6 @@ export function useLiveScreen(
                 if (data.kind === 'control') {
                     setState((current) => ({ ...current, control: data.active }));
                     return;
-                }
-                if (origin !== (data.origin ?? '')) {
-                    origin = data.origin ?? '';
-                    setState((current) => ({ ...current, origin }));
                 }
                 painter.push(data);
             } catch {

@@ -1,5 +1,6 @@
 import type { AgentIssueWakeNotice, CrewFinishesNotice, UnreadElsewhere } from '@haus/api';
 import type { AgentInboxItem } from './agent-inbox-item.ts';
+import { formatMessageAskedIn } from './asked-in-format.ts';
 import { formatPullRequestNotice } from './inbox-attention-format.ts';
 import { formatCrewFinishesNotice } from './inbox-crew-finish-format.ts';
 import {
@@ -17,7 +18,7 @@ export interface PendingCounts {
     issueItems?: AgentIssueWakeNotice;
 }
 
-const targetLine = "Each message's `target` identifies the conversation where it was asked.";
+const targetLine = "Each message's `target` is the conversation it was posted in.";
 
 function deliveryTrailer(recipient: 'captain' | 'task' | null) {
     const respond =
@@ -104,14 +105,14 @@ export function composeInboxNotice(
         rows.push(item);
         targets.set(item.target, rows);
     }
-    const lines = [...targets.entries()].map(([target, rows]) => {
+    const lines = [...targets.entries()].flatMap(([target, rows]) => {
         const ordered = [...rows].sort(compareItems);
         const first = ordered[0];
         const latest = ordered.at(-1);
         if (!(first && latest)) {
             throw new Error('Inbox notice target cannot be empty.');
         }
-        return formatInboxTargetRow({
+        const row = formatInboxTargetRow({
             attention: ordered.some(isAttention),
             claimNumber: latest.claim?.number ?? null,
             firstShortId: shortInboxId(first.id),
@@ -121,6 +122,10 @@ export function composeInboxNotice(
             pendingCount: ordered.length,
             target,
         });
+        const askedIn = ordered.flatMap((item) =>
+            item.askedIn ? [formatMessageAskedIn(item.askedIn)] : []
+        );
+        return [row, ...new Set(askedIn)];
     });
     return [
         '[Haus inbox notice:',
@@ -150,7 +155,7 @@ function formatEnvelope(item: AgentInboxItem, postsOwnText: boolean) {
     const mention = item.mentioned ? ' mentioned=true' : '';
     return (
         `[target=${item.target} msg=${shortInboxId(item.id)} ${formatInboxTimeFields(item.createdAt, item.senderType === 'human' ? item.senderTimezone : null)} type=${item.senderType}${claim}${mention}] ` +
-        `${sender}: ${inboxBodyText(item.id, item.content)}${formatAttachmentSuffix(messageAttachments(item))}${formatInlineReplyContext(item.reply)}`
+        `${sender}: ${inboxBodyText(item.id, item.content)}${formatAttachmentSuffix(messageAttachments(item))}${formatInlineReplyContext(item.reply)}${item.askedIn ? `\n${formatMessageAskedIn(item.askedIn)}` : ''}`
     );
 }
 

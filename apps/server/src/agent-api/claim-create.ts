@@ -4,7 +4,8 @@ import { readAgentSessionGeneration } from '../agent-delivery/cursors.ts';
 import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { planAgentMessageRecipients } from '../agent-delivery/message-recipients.ts';
 import { advanceAgentChatReadsSeen } from '../agent-reads/agent-chat-reads.ts';
-import { requireChatWritable } from '../chats/chat-access.ts';
+import { reopenChannel } from '../channels/archive-channel.ts';
+import { canonicalizeAgentMessageContentForPersistence } from '../chats/canonicalize-agent-references.ts';
 import { requireMentionsInLane } from '../chats/chat-lane.ts';
 import { mentionedUserIds } from '../chats/mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from '../chats/message-created-event.ts';
@@ -33,7 +34,11 @@ import {
     resolveClaimAssignee,
 } from './claim-create-inputs.ts';
 import { AgentClaimError } from './claim-error.ts';
-import { requireClaimChat, resolveAgentClaimWriteTarget } from './claim-lookup.ts';
+import {
+    requireAgentClaimWrite,
+    requireClaimChat,
+    resolveAgentClaimTarget,
+} from './claim-lookup.ts';
 import { type AgentClaimRow, agentHandle, claimRow } from './claim-row.ts';
 import { messageSelection, targetForChat } from './message-view.ts';
 
@@ -47,15 +52,15 @@ export async function createAgentClaims(
     if (titles.length === 0 || titles.some((title) => !title.trim())) {
         throw new AgentClaimError('Claim content is required.');
     }
-    const chatId = await resolveAgentClaimWriteTarget(db, runner, input.target);
-    const assigneeAgentId = input.assignee
-        ? await resolveClaimAssignee(db, runner, chatId, input.assignee)
-        : null;
-    const selfClaim = assigneeAgentId === runner.agentId;
+    const chatId = await resolveAgentClaimTarget(db, runner, input.target);
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, runner.serverId);
-        await requireChatWritable(tx, { chatId, serverId: runner.serverId });
+        await requireAgentClaimWrite(tx, runner, chatId);
         await requireClaimChat(tx, runner, chatId);
+        const assigneeAgentId = input.assignee
+            ? await resolveClaimAssignee(tx, runner, chatId, input.assignee)
+            : null;
+        const selfClaim = assigneeAgentId === runner.agentId;
         const replay = await replayAgentClaims(
             tx,
             runner,
@@ -70,7 +75,10 @@ export async function createAgentClaims(
         const sessionGeneration = await readAgentSessionGeneration(tx, runner.agentId);
         const created: AgentClaimRow[] = [];
         const activities: AgentActivityEvent[] = [];
-        const events: PreparedRealtimeEvent[] = [];
+        const events: PreparedRealtimeEvent[] = await reopenChannel(tx, {
+            chatId,
+            serverId: runner.serverId,
+        });
         const wakes = new Set<string>();
         for (const [index, title] of titles.entries()) {
             const startedActivity = await appendServerAgentActivity(tx, {
@@ -100,7 +108,10 @@ export async function createAgentClaims(
             }
             const { content, imageLinks, taskLinks } = await resolveMessageLinks(tx, {
                 author: { agentId: runner.agentId, kind: 'agent' },
-                content: title.trim(),
+                content: await canonicalizeAgentMessageContentForPersistence(tx, {
+                    content: title.trim(),
+                    serverId: runner.serverId,
+                }),
                 serverId: runner.serverId,
             });
             await requireMentionsInLane(tx, { chatId, content, serverId: runner.serverId });
@@ -168,7 +179,7 @@ export async function createAgentClaims(
                           assignedByHandle: await agentHandle(tx, runner),
                           number: numberedChat.claimNumber,
                           target: await targetForChat(tx, runner.serverId, chatId),
-                          title: content,
+                          title: title.trim(),
                       })
                     : null;
             const recipients = await planAgentMessageRecipients(tx, {

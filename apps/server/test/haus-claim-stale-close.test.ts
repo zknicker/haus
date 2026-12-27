@@ -5,6 +5,7 @@ import { claimChangedTopic } from '../src/realtime/topics.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureTopic, settleRealtime } from './realtime-capture.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let chatId: string;
 let connection: HausConnection;
@@ -18,7 +19,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = createHausClient(harness, await harness.humans.mintSessionToken('user_stale_claims'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Stale Review Server',
         slug: 'stale-review-server',
     });

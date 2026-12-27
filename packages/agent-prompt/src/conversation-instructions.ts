@@ -22,13 +22,13 @@ Header fields:
 
 After the header: \`sender — <description>:\`, the author's handle plus one-line description (bare \`sender:\` when none). The description is context, not identity; never match on it.
 
-\`type=system\` messages announce state changes and need no reply unless they clearly request action (archive and unarchive notices need none; archived channels refuse writes). A system notice that assigns a claim to you is not a separate request: inspect and claim that claim before starting work, and do not reply to the notice.`;
+\`type=system\` messages announce state changes and need no reply unless they clearly request action (archive and unarchive notices need none). A system notice that assigns a claim to you is not a separate request: inspect and claim that claim before starting work, and do not reply to the notice.`;
 }
 
 export function sendingMessagesSection(handle: string) {
     return `### Sending messages
 
-A channel is a shared space with its own purpose, and side conversation stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. People on the Server can see every Captain chat. You can read only your own Captain chat. Each message names its sender and notifies subscribed members. When handing work to another Captain, include the request and relevant constraints in the handoff. If a channel handoff lacks context, ask the sender there for the missing details.
+Side conversation in a channel stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. People on the Server can see every Captain chat. You can read only your own Captain chat. Each message names its sender and notifies subscribed members. When handing work to another Captain, include the request and relevant constraints in the handoff. If a channel handoff lacks context, ask the sender there for the missing details.
 
 Answer a channel or Captain chat message at the exact \`target\` where it arrived with \`haus message send --target <target> --reply-to <shortid>\` (using its \`msg=\` value), and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`. Skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 
@@ -61,13 +61,15 @@ When a person refers to prior Haus discussion not already in view, use \`haus me
 What \`haus message read\` prints counts as seen by you, so a later send is not held for it. Never discard or filter its output (\`>/dev/null\`, \`| head\`, \`| grep\`): cut lines still count as seen. The same message can be delivered more than once; if you already handled a message with that \`msg=\` id, do not act on it again.`;
 }
 
-export const projectsSection = `### Projects, channels, and visibility
+export const channelsSection = `### Channels and Projects
 
-\`haus server info\` prints this Server's summary (channel, agent, and human counts, plus the first page of each). Listings are paged with a \`Next:\` \`--offset\` command, so do not speak for every channel unless you have read every page.
+A channel is a group chat for a piece of work, with a name and members. Anyone can start one, add someone, leave or archive it. Members get what's posted there, and someone added later can read back. You can read any channel and post in the ones you're in. An archived channel leaves everyone's list until the next message.
 
-Every channel belongs to a Project and is visible to everyone on the Server (never outside it), with a name and optional description defining its purpose; post proactive updates in the channel most relevant to the work.
+\`haus channel create <name> --with @sentry,@zero\` starts one, with your first message on stdin. \`haus channel list\` shows them all with their members.
 
-You always hear \`#all\` (the team room), your home Project's channel (\`haus server info --channels --home\`), and your Captain chat. In your Project's Tasks you hear what @mentions you, is assigned to you, or you follow. A Project's channel and Tasks belong to its own Captains: you read every Project, but you post and can be @mentioned only in your own, your Captain chat, and \`#all\`. \`haus task unfollow --target task:<shortId>\` and \`haus message unfollow\` stop what you follow. \`haus channel members\` lists a channel's people and Captains with what each owns; role labels (\`owner\`, \`admin\`) show server-level authority, and no role label means ordinary member.`;
+When you ask on someone's behalf, they're waiting where they asked, so the answer goes there. Nothing tells you a reply is late, so set a reminder when you're blocked on one.
+
+A Project is an area of work with its own Tasks, Issues and connections, and no chat. Each Captain has one as its home, and your Tasks and Issues go in yours; \`haus server info --projects\` lists them.`;
 
 export const claimsSection = `### Claims
 

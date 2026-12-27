@@ -7,10 +7,11 @@ import UIKit
 extension View {
     /// Lifts a long-pressed transcript message over the dimmed screen, with
     /// its reaction bar above and its menu below. A nil handler leaves its
-    /// action out.
+    /// action out, and without reactions the menu still says who reacted.
     func messageLift(
         _ target: Binding<MessageLiftTarget?>,
         board: ReactionStickerBoard?,
+        allowsReactions: Bool = true,
         onReply: ((MessagePresentation) -> Void)? = nil,
         onViewTurnDetails: ((MessagePresentation) -> Void)? = nil
     ) -> some View {
@@ -18,6 +19,7 @@ extension View {
         modifier(MessageLiftPresenter(
             target: target,
             board: board,
+            allowsReactions: allowsReactions,
             onReply: onReply,
             onViewTurnDetails: onViewTurnDetails
         ))
@@ -43,6 +45,7 @@ extension Binding {
 private struct MessageLiftPresenter: ViewModifier {
     @Binding var target: MessageLiftTarget?
     let board: ReactionStickerBoard?
+    let allowsReactions: Bool
     let onReply: ((MessagePresentation) -> Void)?
     let onViewTurnDetails: ((MessagePresentation) -> Void)?
     @State private var afterDismiss: (() -> Void)?
@@ -58,6 +61,7 @@ private struct MessageLiftPresenter: ViewModifier {
                 MessageLiftScreen(
                     target: lifted,
                     board: board,
+                    allowsReactions: allowsReactions,
                     groups: MessageActionMenu.groups(
                         for: lifted.message,
                         canReplyInline: onReply != nil,
@@ -86,6 +90,7 @@ private struct MessageLiftPresenter: ViewModifier {
 private struct MessageLiftScreen: View {
     let target: MessageLiftTarget
     let board: ReactionStickerBoard?
+    let allowsReactions: Bool
     let groups: [[MessageAction]]
     let onAction: (MessageAction) -> Void
     let onClose: () -> Void
@@ -103,16 +108,9 @@ private struct MessageLiftScreen: View {
         let entries = board?.pile(messageID: target.id, reactions: target.message.reactions).all ?? []
         MessageLiftView(
             target: target,
-            reactions: board.map { _ in
-                MessageLiftReactions(
-                    quick: MessageActionMenu.quickTiles(frequent: FrequentEmoji().ordered()),
-                    own: Set(entries.filter(\.reactor.isViewer).map(\.emoji)),
-                    summary: MessageActionMenu.reactorSummary(entries),
-                    onReact: { react($0, remove: $1) },
-                    onMore: { open(.picker) }
-                )
-            },
+            reactions: bar(own: Set(entries.filter(\.reactor.isViewer).map(\.emoji))),
             groups: groups,
+            summary: MessageActionMenu.reactorSummary(entries),
             isShown: isShown && sheet == nil,
             onAction: choose,
             onReactors: { open(.reactors) },
@@ -136,7 +134,10 @@ private struct MessageLiftScreen: View {
                 .presentationDetents([.fraction(0.75), .large])
             case .reactors:
                 NavigationStack {
-                    MessageReactorsList(rows: MessageActionMenu.reactorRows(entries)) { emoji in
+                    MessageReactorsList(
+                        rows: MessageActionMenu.reactorRows(entries),
+                        canRemove: allowsReactions
+                    ) { emoji in
                         pendingReaction = (emoji, true)
                         self.sheet = nil
                     }
@@ -147,6 +148,16 @@ private struct MessageLiftScreen: View {
                     .presentationDetents([.medium, .large])
             }
         }
+    }
+
+    private func bar(own: Set<String>) -> MessageLiftReactions? {
+        guard board != nil, allowsReactions else { return nil }
+        return MessageLiftReactions(
+            quick: MessageActionMenu.quickTiles(frequent: FrequentEmoji().ordered()),
+            own: own,
+            onReact: { react($0, remove: $1) },
+            onMore: { open(.picker) }
+        )
     }
 
     private func choose(_ action: MessageAction) {

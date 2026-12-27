@@ -4,6 +4,7 @@ import type {
     TriggerStatus,
 } from '@haus/api';
 import { requireChatWritable } from '../chats/chat-access.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { requireActiveAgent, requireAgentAnchor } from '../reminders/reminder-model.ts';
 import { resolveAgentGithubConfig } from './github-trigger-account.ts';
@@ -93,7 +94,9 @@ async function anchorOnAskingMessage(
         anchorMessageId: input.anchorMessageId,
         serverId: input.serverId,
     });
-    await requireChatWritable(tx, { chatId: input.anchorChatId, serverId: input.serverId });
+    const { anchorChatId: chatId, serverId } = input;
+    await requireChatWritable(tx, { chatId, serverId });
+    await requireAgentPostsInLane(tx, { agentId, chatId, serverId });
     return { chatId: input.anchorChatId, messageId: input.anchorMessageId } satisfies TriggerAnchor;
 }
 

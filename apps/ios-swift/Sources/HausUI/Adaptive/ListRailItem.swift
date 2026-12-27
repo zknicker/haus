@@ -8,8 +8,8 @@ public enum ListRailTarget: Hashable, Sendable {
     case settings(SettingsRoute)
 }
 
-/// Open Tasks on the Tasks tab's rail, as a dot on the Captain or Project
-/// that owns them: in the accent while one works.
+/// Open Tasks on the Tasks tab's rail, as a dot on the Captain that owns
+/// them: in the accent while one works.
 public enum ListRailActivity: Hashable, Sendable {
     case open
     case working
@@ -22,8 +22,7 @@ public struct ListRailItem: Identifiable, Hashable, Sendable {
         /// A Captain's own avatar, with Home's working badge while it works.
         case captain(CaptainIdentity, isWorking: Bool)
         case person(name: String, avatarURL: URL?)
-        /// A Project's glyph, monochrome, so the Captains' color stands apart.
-        case project(ChannelAppearance)
+        /// Monochrome, so the Captains' color stands apart.
         case icon(HausIconName)
     }
 

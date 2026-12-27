@@ -1,7 +1,7 @@
 import { and, asc, eq, isNull } from 'drizzle-orm';
-import { requireChatWritable } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable, chatsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
+import { agentsTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
+import { ProjectNotFoundError } from '../projects/project-errors.ts';
 import { TaskInvariantError, TaskProjectNotHomeError } from './task-errors.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
@@ -12,37 +12,16 @@ export async function notHomeProjectError(
 ) {
     const project = await readProject(db, input);
     return new TaskProjectNotHomeError({
-        channelName: project.name,
         key: project.key,
+        name: project.name,
         homeAgentHandles: await readHomeAgentHandles(db, input),
     });
 }
 
-export async function requireFilingProject(
-    db: Reader,
-    input: { projectId: string; serverId: string }
-) {
-    const project = await readProject(db, input);
-    await requireChatWritable(db, { chatId: project.projectId, serverId: input.serverId });
-    return { projectId: project.projectId };
-}
-
-const projectColumns = {
-    name: chatsTable.name,
-    projectId: projectsTable.chatId,
-};
-
 async function readProject(db: Reader, input: { projectId: string; serverId: string }) {
     const [project] = await db
-        .select({ ...projectColumns, key: taskKeysTable.key })
+        .select({ key: taskKeysTable.key, name: projectsTable.name })
         .from(projectsTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .innerJoin(
             taskKeysTable,
             and(
@@ -53,25 +32,21 @@ async function readProject(db: Reader, input: { projectId: string; serverId: str
         .where(
             and(
                 eq(projectsTable.serverId, input.serverId),
-                eq(projectsTable.chatId, input.projectId),
-                isNull(chatsTable.deletedAt)
+                eq(projectsTable.id, input.projectId),
+                isNull(projectsTable.deletedAt)
             )
         )
         .limit(1);
-    return requireNamed(project, 'That Project does not exist on this Server.');
+    if (!project) {
+        throw new ProjectNotFoundError();
+    }
+    return project;
 }
 
 export async function readProjectByKey(db: Reader, input: { key: string; serverId: string }) {
     const [project] = await db
-        .select(projectColumns)
+        .select({ projectId: projectsTable.id })
         .from(projectsTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .innerJoin(
             taskKeysTable,
             and(
@@ -83,11 +58,14 @@ export async function readProjectByKey(db: Reader, input: { key: string; serverI
             and(
                 eq(projectsTable.serverId, input.serverId),
                 eq(taskKeysTable.key, input.key),
-                isNull(chatsTable.deletedAt)
+                isNull(projectsTable.deletedAt)
             )
         )
         .limit(1);
-    return requireNamed(project, `No Project has the key ${input.key}.`);
+    if (!project) {
+        throw new TaskInvariantError(`No Project has the key ${input.key}.`);
+    }
+    return project;
 }
 
 async function readHomeAgentHandles(db: Reader, input: { projectId: string; serverId: string }) {
@@ -104,17 +82,4 @@ async function readHomeAgentHandles(db: Reader, input: { projectId: string; serv
         )
         .orderBy(asc(agentsTable.createdAt), asc(agentsTable.id));
     return agents.map(({ handle }) => handle);
-}
-
-function requireNamed<Project extends { name: string | null }>(
-    project: Project | undefined,
-    missing: string
-) {
-    if (!project) {
-        throw new TaskInvariantError(missing);
-    }
-    if (project.name === null) {
-        throw new Error('A Project channel must have a name.');
-    }
-    return { ...project, name: project.name };
 }

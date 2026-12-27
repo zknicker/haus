@@ -10,9 +10,9 @@ import {
     updateReminder,
 } from '../src/reminders/reminders.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
 
 let connection: HausConnection;
 let harness: HausServerHarness;
@@ -41,8 +41,8 @@ describe('reminder author anchor access', () => {
     test('lists and cancels a reminder after its anchor channel is deleted', async () => {
         const removedAgentId = 'agt_removed_from_channel';
         await addAgent(removedAgentId);
-        const goneChat = await createTestProject(owner, {
-            agentIds: [],
+        const goneChat = await createTestChannel(owner, {
+            agentIds: [removedAgentId],
             name: 'tech-gone',
             serverId,
         });
@@ -123,12 +123,12 @@ describe('reminder author anchor access', () => {
     test('deleted-channel reminders do not block list, update, cancel, or fire elsewhere', async () => {
         const authorId = 'agt_left_channel_author';
         await addAgent(authorId);
-        const leftChat = await createTestProject(owner, {
+        const leftChat = await createTestChannel(owner, {
             agentIds: [authorId],
             name: 'tech-ops',
             serverId,
         });
-        const keptChat = await createTestProject(owner, {
+        const keptChat = await createTestChannel(owner, {
             agentIds: [authorId],
             name: 'tech-alerts',
             serverId,

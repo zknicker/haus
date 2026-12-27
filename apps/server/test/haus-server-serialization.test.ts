@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -12,7 +14,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_serialize_owner', ['serialize-owner@haus.test']);
 
-    const created = await owner.trpc.server.create.mutate({ displayName: 'Serialize HQ', slug });
+    const created = await createTestServer(owner, { displayName: 'Serialize HQ', slug });
     serverId = created.id;
     allChatId = created.channels[0].id;
 });
@@ -44,6 +46,7 @@ test('a send already in flight cannot commit after the author is removed', async
     const author = await signIn('user_serialize_author', ['serialize-author@haus.test']);
     await join(author, 'serialize-author@haus.test');
     const authorUserId = await readUserId('user_serialize_author');
+    await joinTestChannel(harness.sql, { chatId: allChatId, serverId, userIds: [authorUserId] });
 
     const nonce = 'serialize-inflight';
     let removal: Promise<unknown> = Promise.resolve();

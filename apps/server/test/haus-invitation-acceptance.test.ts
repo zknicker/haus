@@ -24,7 +24,7 @@ afterAll(async () => {
     await harness.close();
 });
 
-test('a matching verified email accepts once and lands in #all only', async () => {
+test('a matching verified email accepts once and joins no channel', async () => {
     const invitee = await signIn('user_accept_joiner', ['joiner@haus.test']);
     const { token } = await owner.trpc.invitation.create.mutate({
         email: 'joiner@haus.test',
@@ -45,8 +45,7 @@ test('a matching verified email accepts once and lands in #all only', async () =
     expect(opened.role).toBe('member');
 
     const chats = await invitee.trpc.chat.list.query({ serverId });
-    expect(chats).toHaveLength(1);
-    expect(chats[0]).toMatchObject({ isAll: true, name: 'all' });
+    expect(chats).toEqual([]);
 
     const listed = await owner.trpc.invitation.list.query({ serverId });
     expect(listed.find((invitation) => invitation.email === 'joiner@haus.test')?.status).toBe(
@@ -211,12 +210,6 @@ test('concurrent acceptances of one token yield exactly one membership', async (
         where server_id = ${serverId} and user_id = ${racerUserId}
     `;
     expect(membershipCount.total).toBe(1);
-
-    const [participantCount] = await harness.sql`
-        select count(*)::int as total from channel_participants
-        where server_id = ${serverId} and user_id = ${racerUserId}
-    `;
-    expect(participantCount.total).toBe(1);
 });
 
 test('a verified email remains bound to one Haus user', async () => {

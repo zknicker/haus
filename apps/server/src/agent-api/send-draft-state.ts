@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import type { MessageCauseRef } from '../automations/message-cause.ts';
 import { resolveInlineReplyParent } from '../chats/reply-context.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -54,6 +55,8 @@ export async function saveDraft(
     generation: number,
     draft: {
         attachmentIds: string[];
+        cause: MessageCauseRef | undefined;
+        completesReply: boolean;
         content: string;
         reholdCount: number;
         replyToMessageId?: string;
@@ -71,7 +74,9 @@ export async function saveDraft(
         .values({
             agentId: runner.agentId,
             attachmentIds: draft.attachmentIds,
+            cause: draft.cause ?? null,
             chatId,
+            completesReply: draft.completesReply,
             content: draft.content,
             reholdCount: draft.reholdCount,
             replyToMessageId: replyParent?.parent.id ?? null,
@@ -81,6 +86,8 @@ export async function saveDraft(
         .onConflictDoUpdate({
             set: {
                 attachmentIds: draft.attachmentIds,
+                cause: draft.cause ?? null,
+                completesReply: draft.completesReply,
                 content: draft.content,
                 reholdCount: draft.reholdCount,
                 replyToMessageId: replyParent?.parent.id ?? null,
@@ -105,6 +112,8 @@ export function requireDraft(draft: Awaited<ReturnType<typeof readDraft>>) {
     }
     return {
         attachmentIds: draft.attachmentIds,
+        cause: draft.cause ?? undefined,
+        completesReply: draft.completesReply,
         content: draft.content,
         reholdCount: draft.reholdCount,
         ...(draft.replyToMessageId ? { replyToMessageId: draft.replyToMessageId } : {}),

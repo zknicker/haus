@@ -54,13 +54,12 @@ test('inline reply guidance is discoverable and separates attention from ownersh
     ).toContain('replies');
 });
 
-test('another Project is reached by Issue, and a description is written for its callers', () => {
+test('Captains talk in channels, hand over work by Issue, and pick each other by description', () => {
     const body = getManualTopic('agent')?.body ?? '';
     expect(body).toContain(
-        'reach a Captain of your Project by @mention in its channel, and one of another Project with an Issue on its board'
+        'Captains talk to each other in channels (see channel), and work for one of them is an Issue in its Project (see issues)'
     );
-    expect(body).toContain('Captains in other Projects pick whom to assign an Issue by it');
-    expect(body).not.toContain('reach another Captain by @mention in a channel');
+    expect(body).toContain('other Captains pick whom to ask, or assign an Issue, by it');
     expect(getManualTopic('profile')?.body ?? '').toContain(
         'what you own and what to bring you, and, when lanes are easy to confuse, what you do not own'
     );
@@ -100,7 +99,8 @@ test('publishes the Agent reference topic as the Agent-creation contract', () =>
     expect(agent.body).toContain('**Give it a brief.**');
     expect(agent.body).toContain('copy their ID-backed Markdown reference');
     expect(agent.body).not.toContain('@zach-knickerbocker');
-    expect(agent.body).not.toMatch(/haus channel add|--channel/u);
+    expect(agent.body).toContain('It starts in no channel; `haus channel add "#retries" @handle`');
+    expect(agent.body).not.toContain('--channel');
     expect(agent.body).not.toContain('haus message send --target dm:@handle');
     expect(agent.body).toContain('haus agent update --agent @handle --description <text>');
     expect(agent.body).toContain('haus agent avatar --agent @handle --concept <text>');
@@ -189,7 +189,7 @@ test('publishes the claims topic the prompt points to for claim mechanics', () =
     expect(claims.body).toContain('"not assignable in this chat"');
     expect(claims.body).toContain('only an Agent ever holds one');
     expect(claims.body).toContain(
-        "hands a claim to any active Captain of that channel's Project (in #all, any Captain; in a Captain chat, only its Captain)"
+        'hands a claim to any Captain in that channel (in a Captain chat, only its Captain)'
     );
     expect(claims.body).not.toContain('in any Project');
     expect(claims.body).not.toContain('any human or Agent member');

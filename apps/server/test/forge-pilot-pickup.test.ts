@@ -75,7 +75,7 @@ test('idle pickup chooses one eligible Issue by priority and dedupes it', async 
     expect(JSON.parse(rows[0]?.content ?? '{}')).toMatchObject({
         code: urgent.code,
         issueId: urgent.id,
-        pickup: { channelName: 'product' },
+        pickup: true,
     });
     expect(await queuePickup()).toBeNull();
 });
@@ -225,10 +225,10 @@ test('pausing a Captain blocks pickups until resumed', async () => {
 
 test('a direct assignment records receipt and the Task Forge actually started', async () => {
     const captain = { kind: 'captain', agentId: forgePilotAgentId } as const;
-    const { serverId, channelId } = board.seed;
+    const { serverId } = board.seed;
     const { issue } = await createIssue(connection.db, captain, {
         assignee: captain,
-        projectId: channelId,
+        projectId: board.projectId,
         serverId,
         state: 'todo',
         title: 'New pickup',
@@ -259,7 +259,7 @@ test('existing Todos without assignment events are eligible once', async () => {
     const captain = { kind: 'captain', agentId: forgePilotAgentId } as const;
     const { issue } = await createIssue(connection.db, captain, {
         assignee: captain,
-        projectId: board.seed.channelId,
+        projectId: board.projectId,
         serverId: board.seed.serverId,
         state: 'todo',
         title: 'Older work',

@@ -15,7 +15,7 @@ import {
 } from '../reminders/reminder-model.ts';
 import type { TriggerAuthoringServices } from '../triggers/operator-triggers.ts';
 import { TriggerNotFoundError, TriggerRequestRefusedError } from '../triggers/trigger-model.ts';
-import { authorizeAgentRunner, sendAgentApiError } from './auth.ts';
+import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
 import { AgentTargetError } from './resolve-target.ts';
 import {
     createAgentTrigger,
@@ -184,6 +184,10 @@ async function runAction(reply: FastifyReply, action: () => Promise<unknown>) {
     try {
         return await action();
     } catch (cause) {
+        const laneRefusal = sendChatLaneRefusal(reply, cause);
+        if (laneRefusal) {
+            return laneRefusal;
+        }
         if (cause instanceof TriggerNotFoundError || cause instanceof AgentTargetError) {
             return sendAgentApiError(reply, 404, 'INVALID_TARGET', cause.message);
         }

@@ -36,13 +36,7 @@ export async function insertStartedTask(
 ) {
     const { serverId } = input;
     const chatId = createOpaqueId('cht');
-    await tx.insert(chatsTable).values({
-        id: chatId,
-        kind: 'task',
-        parentChatId: input.projectId,
-        parentChatKind: 'channel',
-        serverId,
-    });
+    await tx.insert(chatsTable).values({ id: chatId, kind: 'task', serverId });
     const shortId = await mintTaskShortId(tx, serverId);
     const agentId = await insertTaskAgent(tx, { ...input, shortId });
     const taskId = createOpaqueId('tsk');

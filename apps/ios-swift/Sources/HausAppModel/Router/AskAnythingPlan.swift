@@ -49,13 +49,6 @@ public enum AskAnythingPlan {
         return ids.first
     }
 
-    /// The Channels a Task can start in, as the web App's Home composer offers
-    /// them: joined, not `#all`, and backed by a live `project.list` record.
-    public static func projectChatIDs(chats: [ChatSummary], projects: [Project]?) -> Set<String> {
-        let live = Set((projects ?? []).filter { !$0.archived && !$0.isHaus }.map(\.chatID))
-        return Set(chats.filter { $0.kind == .channel && !$0.isAll && $0.archivedAt == nil && live.contains($0.id) }.map(\.id))
-    }
-
     /// A refused `task.start` in the Server's own words, as the web App shows it.
     public static func refusal(_ error: Error) -> String {
         switch error {

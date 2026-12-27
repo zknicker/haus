@@ -1,8 +1,10 @@
 import { signGithubPayload } from '../src/github/webhook-signature.ts';
 import { createHomedAgent, ensureCaptainsProject } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { fixtureInstallationId, fixtureRepository } from './github-delivery.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import type { HausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 export interface GithubTriggerWorld {
     agentId: string;
@@ -23,7 +25,7 @@ const codexRuntime = { id: 'codex', label: 'Codex', models: [{ id: 'gpt-5.6-sol'
 export async function seedGithubTriggerWorld(harness: HausServerHarness, slug: string) {
     const subject = `user_${slug.replaceAll('-', '_')}`;
     const owner = createHausClient(harness, await harness.humans.mintSessionToken(subject));
-    const server = await owner.trpc.server.create.mutate({ displayName: 'GitHub', slug });
+    const server = await createTestServer(owner, { displayName: 'GitHub', slug });
     const serverId = server.id;
     const channelId = server.channels[0].id;
     const [user] = (await harness.sql`
@@ -43,6 +45,7 @@ export async function seedGithubTriggerWorld(harness: HausServerHarness, slug: s
         serverId,
     });
     const agentId = created.agent.id;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId: channelId, serverId });
     const projectId = await ensureCaptainsProject(owner, serverId);
     const sent = await owner.trpc.chat.send.mutate({
         chatId: channelId,

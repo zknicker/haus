@@ -30,7 +30,7 @@ test('the families name every verb, Computers and Repos just before Manual', () 
     );
     expect(prompt).toContain('\n18. Manual: `haus manual` (`get`, `search`).');
     expect(prompt).not.toContain('19. ');
-    expect(prompt).not.toMatch(/haus (artifact|files|ask|channel create)/u);
+    expect(prompt).not.toMatch(/haus (artifact|files|ask)/u);
 });
 
 test('the Inbox entry teaches the unread-conversation list and its paging', () => {
@@ -76,20 +76,35 @@ test('the Manual is read when needed, and before trigger, agent, or secrets', ()
     );
 });
 
-test('paged listings and hearing by home Project, with unfollow as the only narrowing', () => {
-    expect(prompt).toContain('do not speak for every channel unless you have read every page');
+test('channels are open to every Captain, and only reading reaches the ones it is not in', () => {
     expect(prompt).toContain(
-        "You always hear `#all` (the team room), your home Project's channel (`haus server info --channels --home`), and your Captain chat. In your Project's Tasks you hear what @mentions you, is assigned to you, or you follow. A Project's channel and Tasks belong to its own Captains: you read every Project, but you post and can be @mentioned only in your own, your Captain chat, and `#all`."
+        '3. Server and channels: `haus server info`, `haus channel` (`create`, `add`, `leave`, `archive`, `list`, `members`).'
+    );
+    expect(prompt).toContain('Anyone can start one, add someone, leave or archive it.');
+    expect(prompt).toContain("You can read any channel and post in the ones you're in.");
+    expect(prompt).toContain("An archived channel leaves everyone's list until the next message.");
+    expect(prompt).toContain(
+        '`haus channel create <name> --with @sentry,@zero` starts one, with your first message on stdin.'
     );
     expect(prompt).toContain(
-        '`haus task unfollow --target task:<shortId>` and `haus message unfollow` stop what you follow.'
+        "When you ask on someone's behalf, they're waiting where they asked, so the answer goes there."
     );
-    expect(prompt).toContain('role labels (`owner`, `admin`) show server-level authority');
+});
+
+test('a Project holds work and has no chat, and nothing says a channel belongs to one', () => {
     expect(prompt).toContain(
-        "`haus channel members` lists a channel's people and Captains with what each owns"
+        'A Project is an area of work with its own Tasks, Issues and connections, and no chat.'
     );
-    expect(prompt).not.toContain('in any Project');
-    expect(prompt).not.toMatch(/haus channel (join|leave|mute|unmute|add)|private channel/iu);
+    for (const gone of [
+        '#all',
+        '--home',
+        "Project's channel",
+        'refuse writes',
+        'can be @mentioned only in your own',
+        'team room',
+    ]) {
+        expect(prompt).not.toContain(gone);
+    }
 });
 
 test('reading history: output read counts as seen, and a handled msg= id is not acted on again', () => {

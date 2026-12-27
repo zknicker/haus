@@ -27,7 +27,7 @@ export function useUnreadRowWalk({
         const rows = walkRows({
             captainFolders: utils.captainFolder.list.getData({ serverId })?.folders ?? null,
             captainOrder: storedSidebarOrder('captains', serverId),
-            channelOrder: storedSidebarOrder('projects', serverId),
+            channelOrder: storedSidebarOrder('channels', serverId),
             chats: utils.chat.list.getData({ serverId }) ?? [],
             previews: utils.chat.unreadPreviews.getData({ serverId })?.previews ?? [],
             sections: sections ?? [],

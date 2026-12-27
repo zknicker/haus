@@ -2,14 +2,13 @@ import { Sidebar } from '@heroui-pro/react';
 import { mergeRefs } from '@react-aria/utils';
 import * as React from 'react';
 import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
-import { type ChatNavigationEntry, useChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
+import type { ChatNavigationEntry } from '../../hooks/servers/use-chats.ts';
 import { usePreloadChat } from '../../hooks/servers/use-preload-chat.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
 import { serverChatRoute } from '../servers/server-routes.ts';
+import { ChannelRowHoverCard } from './channel-row-hover-card.tsx';
 import { ChatNavigationContextMenu } from './chat-navigation-context-menu.tsx';
-import { chatNavigationName } from './chat-navigation-name.ts';
-import { ProjectRowHoverCard } from './project-row-hover-card.tsx';
 import { RowStatus } from './row-status.tsx';
 
 export const ChatNavigationRow = React.memo(function ChatNavigationRow({
@@ -51,36 +50,11 @@ export const ChatNavigationRow = React.memo(function ChatNavigationRow({
             textValue={name}
         >
             <ChatNavigationContextMenu chat={chat} isCurrent={isCurrent} slug={slug}>
-                <ProjectRowHoverCard chat={chat} name={name}>
+                <ChannelRowHoverCard chat={chat} name={name}>
                     <ChatNavigationRowContent chat={chat} name={name} />
-                </ProjectRowHoverCard>
+                </ChannelRowHoverCard>
             </ChatNavigationContextMenu>
         </Sidebar.MenuItem>
-    );
-});
-
-export const ListedChatNavigationRow = React.memo(function ListedChatNavigationRow({
-    chatId,
-    isCurrent,
-    serverId,
-    slug,
-}: {
-    chatId: string;
-    isCurrent: boolean;
-    serverId: string;
-    slug: string;
-}) {
-    const chat = useChatNavigationEntry(serverId, chatId);
-    if (!chat) {
-        return null;
-    }
-    return (
-        <ChatNavigationRow
-            chat={chat}
-            isCurrent={isCurrent}
-            name={chatNavigationName(chat, null)}
-            slug={slug}
-        />
     );
 });
 
@@ -94,7 +68,7 @@ export function ChatNavigationRowContent({
     return (
         <>
             <Sidebar.MenuIcon>
-                <ChannelIconBox color={chat.color} icon={chat.icon} size="sidebar" />
+                <ChannelIconBox size="sidebar" />
             </Sidebar.MenuIcon>
             <Sidebar.MenuItemContent>
                 <Sidebar.MenuLabel

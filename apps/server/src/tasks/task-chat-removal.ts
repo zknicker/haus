@@ -1,4 +1,5 @@
-import { type AnyColumn, and, eq, inArray, or, sql } from 'drizzle-orm';
+import { type AnyColumn, and, eq, inArray, sql } from 'drizzle-orm';
+import { creditTaskStartersWithIssues } from '../issues/issue-creator-handover.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentDeliveryTable,
@@ -12,31 +13,24 @@ import { prepareTaskUpdatedEvent } from './task-events.ts';
 
 type Tx = Parameters<Parameters<HausDatabase['transaction']>[0]>[0];
 
-const nothingDeleted = { events: [] as PreparedRealtimeEvent[] };
-
-export async function deleteTasksOfRemovedChats(
+export async function deleteProjectTasks(
     tx: Tx,
-    input: { chatIds: readonly string[]; serverId: string }
+    input: { projectIds: readonly string[]; serverId: string }
 ) {
-    if (input.chatIds.length === 0) {
-        return nothingDeleted;
-    }
     const tasks = await tx
         .select({ agentId: tasksTable.agentId, id: tasksTable.id, version: tasksTable.version })
         .from(tasksTable)
         .where(
             and(
                 eq(tasksTable.serverId, input.serverId),
-                or(
-                    inArray(tasksTable.projectId, [...input.chatIds]),
-                    inArray(tasksTable.chatId, [...input.chatIds])
-                )
+                inArray(tasksTable.projectId, [...input.projectIds])
             )
         );
     if (tasks.length === 0) {
-        return nothingDeleted;
+        return { events: [] as PreparedRealtimeEvent[] };
     }
     const taskIds = tasks.map(({ id }) => id);
+    await creditTaskStartersWithIssues(tx, { serverId: input.serverId, taskIds });
     await tx
         .delete(tasksTable)
         .where(and(eq(tasksTable.serverId, input.serverId), inArray(tasksTable.id, taskIds)));

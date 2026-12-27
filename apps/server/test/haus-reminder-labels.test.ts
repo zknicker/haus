@@ -3,8 +3,10 @@ import { AgentDelivery, type DeliveryTransport } from '../src/agent-delivery/del
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { tickReminders } from '../src/reminders/reminders.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let agentId: string;
 let anchorMessageId: string;
@@ -34,7 +36,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = createHausClient(harness, await harness.humans.mintSessionToken('user_labels_owner'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reminder Labels',
         slug: 'reminder-labels',
     });
@@ -56,6 +58,7 @@ beforeAll(async () => {
         serverId,
     });
     agentId = created.agent.id;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId: channelId, serverId });
     anchorMessageId = (
         await owner.trpc.chat.send.mutate({
             chatId: channelId,

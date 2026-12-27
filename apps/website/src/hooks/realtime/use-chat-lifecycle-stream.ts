@@ -5,6 +5,7 @@ import {
     type TargetedReadCoalescer,
     useTargetedReadCoalescer,
 } from '../../lib/targeted-read-coalescer.ts';
+import { refreshPostsLinkingTo } from './channel-post-refresh.ts';
 import { applyChatDeletion, invalidateChatLifecycleReads } from './chat-deletion.ts';
 import { useSubscriptionRestart } from './use-subscription-restart.ts';
 
@@ -35,6 +36,7 @@ export function applyChatLifecycle(
     event: ChatLifecycleEvent
 ) {
     const { chatId, serverId } = event;
+    refreshPostsLinkingTo({ chatId, coalescer, queryClient, serverId });
     if (event.action === 'deleted') {
         applyChatDeletion({ chatId, coalescer, queryClient, serverId });
         return;

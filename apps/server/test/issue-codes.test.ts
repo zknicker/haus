@@ -7,7 +7,7 @@ const fixture = agentCreationFixture();
 test('concurrent Issues take distinct codes from their Project key, and the key is then fixed', async () => {
     const { owner, serverId } = fixture;
     const web = await createTestProject(owner, { name: 'web', serverId });
-    await owner.trpc.project.update.mutate({ chatId: web.id, key: 'SITE', serverId });
+    await owner.trpc.project.update.mutate({ key: 'SITE', projectId: web.id, serverId });
 
     const created = await Promise.all(
         Array.from({ length: 8 }, (_, index) =>
@@ -20,11 +20,11 @@ test('concurrent Issues take distinct codes from their Project key, and the key 
     expect(created.every(({ issue }) => issue.code === `SITE-${issue.number}`)).toBe(true);
 
     const [listed] = (await owner.trpc.project.list.query({ serverId })).filter(
-        (project) => project.chatId === web.id
+        (project) => project.id === web.id
     );
     expect(listed).toMatchObject({ key: 'SITE', keyEditable: false });
     await expect(
-        owner.trpc.project.update.mutate({ chatId: web.id, key: 'WWW', serverId })
+        owner.trpc.project.update.mutate({ key: 'WWW', projectId: web.id, serverId })
     ).rejects.toThrow('Issues already carry this Project’s key');
 
     const { issue } = await owner.trpc.issue.get.query({ code: 'SITE-3', serverId });
@@ -40,7 +40,7 @@ test('a number is never reused: the ledger only rises past numbers already given
     const docs = await createTestProject(owner, { name: 'docs', serverId });
     const [entry] = (await harness.sql`
         update task_keys set next_number = 41
-        where id = (select task_key_id from projects where chat_id = ${docs.id})
+        where id = (select task_key_id from projects where id = ${docs.id})
         returning key
     `) as { key: string }[];
     const { issue } = await owner.trpc.issue.create.mutate({
@@ -53,7 +53,7 @@ test('a number is never reused: the ledger only rises past numbers already given
     expect(issue.closedAt).not.toBeNull();
     const [ledger] = (await harness.sql`
         select next_number from task_keys
-        where id = (select task_key_id from projects where chat_id = ${docs.id})
+        where id = (select task_key_id from projects where id = ${docs.id})
     `) as { next_number: number }[];
     expect(ledger?.next_number).toBe(42);
 });

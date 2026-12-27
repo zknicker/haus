@@ -1,4 +1,4 @@
-import { type Agent, type Chat, type Project, projectErrorCodeSchema } from '@haus/api';
+import { type Agent, type Project, projectErrorCodeSchema } from '@haus/api';
 
 export interface CaptainCandidate {
     agent: Agent;
@@ -9,23 +9,8 @@ export function agentHomeProject(projects: readonly Project[], agentId: string) 
     return projects.find((project) => project.homeAgentIds.includes(agentId));
 }
 
-export function projectChoice(project: Project, chat: Chat | undefined) {
-    if (!chat || chat.archivedAt) {
-        return null;
-    }
-    return { chatId: project.chatId, color: chat.color, icon: chat.icon, name: project.name };
-}
-
-export function projectChoices(
-    projects: readonly Project[],
-    chats: ReadonlyMap<string, Chat>,
-    except?: string
-) {
-    return projects.flatMap((project) => {
-        const choice =
-            project.chatId === except ? null : projectChoice(project, chats.get(project.chatId));
-        return choice ? [choice] : [];
-    });
+export function activeProjects(projects: readonly Project[], except?: string) {
+    return projects.filter((project) => !project.archivedAt && project.id !== except);
 }
 
 export function matchesProjectSearch(name: string, input: string) {
@@ -38,9 +23,9 @@ export function projectCaptains(
     projectId: string
 ) {
     const agentsById = new Map(agents.map((agent) => [agent.id, agent]));
-    const project = projects.find((candidate) => candidate.chatId === projectId);
+    const project = projects.find((candidate) => candidate.id === projectId);
     const candidates: CaptainCandidate[] = projects
-        .filter((home) => home.chatId !== projectId)
+        .filter((home) => home.id !== projectId)
         .flatMap((home) =>
             home.homeAgentIds.flatMap((agentId) => {
                 const agent = agentsById.get(agentId);

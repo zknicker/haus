@@ -3,7 +3,6 @@ import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentsTable,
-    chatsTable,
     mcpConnectionsTable,
     projectMcpConnectionGrantsTable,
     projectsTable,
@@ -71,18 +70,10 @@ export async function writeProjectConnection(
         await authorizeGrantChange(tx, authority, input.serverId);
         const [scope] = await tx
             .select({
-                archivedAt: chatsTable.archivedAt,
+                archivedAt: projectsTable.archivedAt,
                 connected: mcpConnectionsTable.connected,
             })
             .from(projectsTable)
-            .innerJoin(
-                chatsTable,
-                and(
-                    eq(chatsTable.serverId, projectsTable.serverId),
-                    eq(chatsTable.id, projectsTable.chatId),
-                    isNull(chatsTable.deletedAt)
-                )
-            )
             .innerJoin(
                 mcpConnectionsTable,
                 and(
@@ -93,7 +84,8 @@ export async function writeProjectConnection(
             .where(
                 and(
                     eq(projectsTable.serverId, input.serverId),
-                    eq(projectsTable.chatId, input.projectId)
+                    eq(projectsTable.id, input.projectId),
+                    isNull(projectsTable.deletedAt)
                 )
             )
             .limit(1);

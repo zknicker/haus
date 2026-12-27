@@ -3,12 +3,14 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createTask } from '../src/tasks/task-create.ts';
 import type { HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestProject } from './project.fixture.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 import { taskFixture } from './task.fixture.ts';
 
 const agentId = 'agt_task_api';
 let allChatId: string;
-let projectChatId: string;
+let projectId: string;
 let connection: HausConnection;
 let fixture: ReturnType<typeof taskFixture>;
 let harness: HausServerHarness;
@@ -21,7 +23,7 @@ beforeAll(async () => {
     fixture = taskFixture(harness);
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = await fixture.signIn('user_task_api_owner');
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Task API Server',
         slug: 'task-api-server',
     });
@@ -29,7 +31,7 @@ beforeAll(async () => {
     allChatId = server.channels[0]?.id ?? '';
     ownerUserId = server.viewerUserId;
     await fixture.addAgent(serverId, agentId, 'task-agent');
-    projectChatId = (await owner.trpc.project.create.mutate({ name: 'ops', serverId })).chat.id;
+    projectId = (await createTestProject(owner, { name: 'ops', serverId })).id;
 });
 
 afterAll(async () => {
@@ -50,7 +52,7 @@ describe('short ids and versions', () => {
         const started = await Promise.all(
             Array.from({ length: 8 }, (_, index) =>
                 createTask(connection.db, person, {
-                    projectId: projectChatId,
+                    projectId,
                     serverId,
                     title: `Parallel ${index}`,
                 })
@@ -94,7 +96,8 @@ describe('short ids and versions', () => {
 describe('archive', () => {
     test('archive sets archivedAt once, and unarchive clears it', async () => {
         const task = await startTestTask(harness, owner, {
-            channelId: projectChatId,
+            channelId: allChatId,
+            projectId,
             serverId,
             title: 'Ship',
         });
@@ -120,7 +123,8 @@ describe('archive', () => {
 
     test('a post in an archived Task leaves it archived', async () => {
         const task = await startTestTask(harness, owner, {
-            channelId: projectChatId,
+            channelId: allChatId,
+            projectId,
             serverId,
             title: 'Stay archived',
         });
@@ -141,7 +145,7 @@ describe('archive', () => {
             insert into tasks (id, server_id, short_id, title, archived_at,
                 created_by_user_id, project_id)
             select 'tsk_task_api_history', ${serverId}, 'h1st0ry0', 'Old', now(),
-                ${ownerUserId}, projects.chat_id
+                ${ownerUserId}, projects.id
             from task_keys join projects on projects.task_key_id = task_keys.id
             where task_keys.server_id = ${serverId} and task_keys.key = 'GEN'
         `;

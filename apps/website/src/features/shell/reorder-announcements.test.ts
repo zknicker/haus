@@ -12,11 +12,11 @@ test('pointer announcements name the row kind being reordered', () => {
         'Picked up Captain Blippy.'
     );
     expect(
-        reorderAnnouncements('project').onDragEnd?.({
+        reorderAnnouncements('channel').onDragEnd?.({
             active: item('a', 'eng'),
             over: item('b', 'sec'),
         } as never)
-    ).toBe('Dropped project eng at project sec.');
+    ).toBe('Dropped channel eng at channel sec.');
     expect(reorderInstructions('captain').draggable).toStartWith(
         'To reorder a focused Captain, press space.'
     );
@@ -27,6 +27,6 @@ test('keyboard steps speak the same row kind', () => {
         'Picked up Captain Tiny.'
     );
     expect(
-        keyboardReorderAnnouncement('project', 'eng', { kind: 'move', position: 2, total: 3 })
-    ).toBe('Moved project eng to position 2 of 3.');
+        keyboardReorderAnnouncement('channel', 'eng', { kind: 'move', position: 2, total: 3 })
+    ).toBe('Moved channel eng to position 2 of 3.');
 });

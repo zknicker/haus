@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { chatsTable } from '../postgres/schema.ts';
+import { taskProjectLive } from '../tasks/task-chat-project.ts';
 
 export function visibleChats(userId: string) {
     return sql`(
@@ -26,27 +27,45 @@ export function visibleChats(userId: string) {
                 )
             )
         )
+        or (
+            ${chatsTable.kind} in ('captain', 'channel', 'task')
+            and exists (
+                select 1 from server_memberships membership
+                where membership.server_id = ${chatsTable.serverId}
+                    and membership.user_id = ${userId}
+                    and membership.revoked_at is null
+            )
+            and ${taskProjectLive}
+        )
+    )`;
+}
+
+export function followedChats(userId: string) {
+    return sql`(
+        (
+            ${chatsTable.kind} <> 'captain'
+            or exists (
+                select 1
+                from captain_chat_members captain_member
+                where captain_member.server_id = ${chatsTable.serverId}
+                    and captain_member.chat_id = ${chatsTable.id}
+                    and captain_member.user_id = ${userId}
+                    and captain_member.subscribed
+            )
+        )
+        and ${joinedChats(userId)}
+    )`;
+}
+
+export function joinedChats(userId: string) {
+    return sql`(
+        ${chatsTable.kind} <> 'channel'
         or exists (
             select 1
-            from channel_participants participant
-            where participant.server_id = ${chatsTable.serverId}
-                and participant.chat_id = ${chatsTable.id}
-                and participant.user_id = ${userId}
-        )
-        or ${chatsTable.kind} = 'captain'
-        or (
-            ${chatsTable.kind} = 'task'
-            and exists (
-                select 1
-                from chats parent
-                join channel_participants parent_participant
-                    on parent_participant.server_id = parent.server_id
-                    and parent_participant.chat_id = parent.id
-                    and parent_participant.user_id = ${userId}
-                where parent.server_id = ${chatsTable.serverId}
-                    and parent.id = ${chatsTable.parentChatId}
-                    and parent.deleted_at is null
-            )
+            from channel_members channel_member
+            where channel_member.server_id = ${chatsTable.serverId}
+                and channel_member.chat_id = ${chatsTable.id}
+                and channel_member.user_id = ${userId}
         )
     )`;
 }

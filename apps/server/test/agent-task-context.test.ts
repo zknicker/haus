@@ -11,7 +11,7 @@ import {
     tasksTable,
     usersTable,
 } from '../src/postgres/schema.ts';
-import { testProject } from './agent-home.ts';
+import { testAgentHome } from './agent-home.ts';
 import { deliverHuman, offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
@@ -215,14 +215,9 @@ async function addTask(seed: Seed, parentContent: string) {
         serverId: seed.serverId,
     });
     const chatId = createOpaqueId('cht');
-    await testProject(connection.db, seed.serverId, seed.channelId);
-    await connection.db.insert(chatsTable).values({
-        id: chatId,
-        kind: 'task',
-        parentChatId: seed.channelId,
-        parentChatKind: 'channel',
-        serverId: seed.serverId,
-    });
+    await connection.db
+        .insert(chatsTable)
+        .values({ id: chatId, kind: 'task', serverId: seed.serverId });
     await connection.db.insert(tasksTable).values({
         chatId,
         createdByUserId: seed.userId,
@@ -230,7 +225,7 @@ async function addTask(seed: Seed, parentContent: string) {
         shortId: 'ctx00001',
         originChatId: seed.channelId,
         originMessageId: parentMessageId,
-        projectId: seed.channelId,
+        projectId: await testAgentHome(connection.db, seed.serverId),
         serverId: seed.serverId,
         title: 'Context',
     });

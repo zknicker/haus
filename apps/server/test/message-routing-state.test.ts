@@ -6,6 +6,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
     agentsTable,
+    channelMembersTable,
     chatMessagesTable,
     chatsTable,
     computersTable,
@@ -13,7 +14,7 @@ import {
     serversTable,
     usersTable,
 } from '../src/postgres/schema.ts';
-import { testProject } from './agent-home.ts';
+import { testAgentHome } from './agent-home.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;
@@ -57,9 +58,9 @@ beforeAll(async () => {
         [opsId, 'ops'],
     ]) {
         await db.insert(chatsTable).values({ id: chatId, kind: 'channel', name, serverId });
-        await testProject(db, serverId, chatId);
     }
-    for (const [key, homeProjectId] of [
+    const homeProjectId = await testAgentHome(db, serverId);
+    for (const [key, chatId] of [
         ['forge', techId],
         ['sentry', techId],
         ['zero', opsId],
@@ -77,6 +78,7 @@ beforeAll(async () => {
             id: agentId,
             serverId,
         });
+        await db.insert(channelMembersTable).values({ agentId, chatId, serverId });
     }
     await post({ authorUserId: miraId, content: '@forge which PRs are open?' });
     for (let index = 0; index < 15; index++) {

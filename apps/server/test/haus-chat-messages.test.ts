@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
@@ -18,7 +19,7 @@ afterAll(async () => {
 });
 
 test('a human sends an immutable message to #all and reads it back by sequence', async () => {
-    const server = await client.trpc.server.create.mutate({
+    const server = await createTestServer(client, {
         displayName: 'Message Server',
         slug: 'message-server',
     });
@@ -110,7 +111,7 @@ test('concurrent sends allocate one stable sequence per nonce', async () => {
 });
 
 test('the Chat list quotes the newest top-level Message with its resolved author', async () => {
-    const server = await client.trpc.server.create.mutate({
+    const server = await createTestServer(client, {
         displayName: 'Last Message Server',
         slug: 'last-message-server',
     });
@@ -156,7 +157,7 @@ test('the Chat list quotes the newest top-level Message with its resolved author
 });
 
 test('a Task message never becomes its Channel last message', async () => {
-    const server = await client.trpc.server.create.mutate({
+    const server = await createTestServer(client, {
         displayName: 'Task Last Message',
         slug: 'task-last-message',
     });

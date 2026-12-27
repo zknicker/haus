@@ -1,5 +1,6 @@
 import type { LiveInput, LiveSize } from '@haus/api';
 import * as z from 'zod';
+import { browserTargets, webOrigin } from './browser-targets.ts';
 import { jpegPixels } from './jpeg-pixels.ts';
 import { createPageSize } from './page-size.ts';
 import { coordinate, type ScreenHost, type ScreenSource } from './source.ts';
@@ -13,6 +14,8 @@ const navigation = z.object({
     frame: z.object({ url: z.string(), parentId: z.string().optional() }),
 });
 const message = z.object({
+    id: z.number().optional(),
+    sessionId: z.string().optional(),
     method: z.string().optional(),
     params: z.unknown().optional(),
     error: z.unknown().optional(),
@@ -20,21 +23,40 @@ const message = z.object({
 const ownTabFrameLimit = { maxHeight: 8192, maxWidth: 8192 };
 type Dispatch = (method: string, params?: Record<string, unknown>) => void;
 
-interface BrowserPage {
+type BrowserPage = {
     origin: string;
-    ownTab?: { displayScale: number; size: LiveSize };
     socket: WebSocket;
     valid(): boolean;
+} & (
+    | { targetId: string; ownTab?: never }
+    | { targetId?: never; ownTab: { displayScale: number; size: LiveSize } }
+);
+
+function updateOrigin(target: { origin: string }, params: unknown, fail: () => void) {
+    const next = navigation.safeParse(params);
+    if (!next.success || next.data.frame.parentId) {
+        return;
+    }
+    const origin = webOrigin(next.data.frame.url);
+    if (!origin) {
+        fail();
+        return;
+    }
+    target.origin = origin;
 }
 
 export function streamPage(host: ScreenHost, page: BrowserPage, closedText: string) {
     const { socket } = page;
-    let { origin } = page;
+    const opener = { origin: page.origin, sessionId: undefined };
+    let active: { origin: string; sessionId?: string } = opener;
     let height = 0;
     let id = 1;
     let width = 0;
-    const dispatch: Dispatch = (method, params = {}) =>
-        socket.send(JSON.stringify({ id: ++id, method, params }));
+    const send = (method: string, params: Record<string, unknown>, sessionId?: string) => {
+        socket.send(JSON.stringify({ id: ++id, method, params, sessionId }));
+        return id;
+    };
+    const dispatch: Dispatch = (method, params = {}) => send(method, params, active.sessionId);
     const fail = () => host.fail(closedText);
     socket.onclose = fail;
     socket.onerror = fail;
@@ -47,23 +69,26 @@ export function streamPage(host: ScreenHost, page: BrowserPage, closedText: stri
             return;
         }
         const result = message.safeParse(JSON.parse(String(event.data)));
-        if (!result.success || result.data.error) {
+        if (!result.success) {
             fail();
             return;
         }
-        const { method, params } = result.data;
-        if (method === 'Page.frameNavigated') {
-            const next = navigation.safeParse(params);
-            if (next.success && !next.data.frame.parentId) {
-                const url = URL.parse(next.data.frame.url);
-                if (!url || !['http:', 'https:'].includes(url.protocol)) {
-                    fail();
-                    return;
-                }
-                origin = url.origin;
-            }
+        const { method, params, sessionId: from } = result.data;
+        if (from === undefined && targets?.(result.data)) {
+            return;
         }
-        if (method !== 'Page.screencastFrame') {
+        if (from !== undefined && from !== active.sessionId) {
+            return;
+        }
+        if (result.data.error) {
+            fail();
+            return;
+        }
+        if (method === 'Page.frameNavigated') {
+            updateOrigin(from ? active : opener, params, fail);
+            return;
+        }
+        if (method !== 'Page.screencastFrame' || from !== active.sessionId) {
             return;
         }
         const next = frame.safeParse(params);
@@ -78,7 +103,7 @@ export function streamPage(host: ScreenHost, page: BrowserPage, closedText: stri
             ? pageSize.frameArrived({ height, width }, jpegPixels(data))
             : { height, width };
         if (shown?.width && shown.height) {
-            host.frame({ kind: 'frame', format: 'jpeg', data, ...shown, origin });
+            host.frame({ kind: 'frame', format: 'jpeg', data, ...shown, origin: active.origin });
         }
         dispatch('Page.screencastFrameAck', { sessionId });
     };
@@ -105,15 +130,39 @@ export function streamPage(host: ScreenHost, page: BrowserPage, closedText: stri
         : null;
     startScreencast();
     const pressed = new Map<string, LiveInput>();
+    function release() {
+        for (const event of pressed.values()) {
+            browserInput(event, width, height, dispatch);
+        }
+        pressed.clear();
+    }
+    const targets = page.targetId
+        ? browserTargets(page.targetId, send, (popup) => {
+              if (popup) {
+                  release();
+                  dispatch('Page.stopScreencast');
+              } else {
+                  pressed.clear();
+              }
+              width = 0;
+              height = 0;
+              active = popup ?? opener;
+              dispatch('Page.bringToFront');
+              if (popup) {
+                  dispatch('Page.enable');
+              }
+              startScreencast();
+          })
+        : null;
     return {
         resize: (size) => pageSize?.resize(size),
         valid: () => page.valid() && socket.readyState === 1,
         input(event) {
             if (event.kind === 'release') {
-                for (const release of pressed.values()) {
-                    browserInput(release, width, height, dispatch);
-                }
-                pressed.clear();
+                release();
+                return;
+            }
+            if (!width || !height) {
                 return;
             }
             if (event.kind === 'key') {

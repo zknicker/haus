@@ -54,6 +54,12 @@ export function servedAutomationIdsIn(pathname: string, body: unknown) {
     return parsed.data?.automations.map((automation) => automation.id) ?? [];
 }
 
+const sendPaths = new Set(['/api/agent/channels', '/api/agent/messages/send']);
+
+export function isSendRequest(method: string, pathname: string) {
+    return method === 'POST' && sendPaths.has(pathname);
+}
+
 const committedSendSchema = z.object({
     message: z.object({ chat_id: z.string().min(1), content: z.string().optional() }).optional(),
     state: z.literal('sent'),
@@ -61,7 +67,7 @@ const committedSendSchema = z.object({
 
 export function committedSendIn(pathname: string, requestBody: string, body: unknown) {
     const committed = committedSendSchema.safeParse(body);
-    if (!(pathname === '/api/agent/messages/send' && committed.success)) {
+    if (!(sendPaths.has(pathname) && committed.success)) {
         return null;
     }
     const done = z.object({ done: z.literal(true) }).safeParse(parseRequest(requestBody)).success;

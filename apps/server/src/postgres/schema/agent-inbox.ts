@@ -1,4 +1,4 @@
-import type { AddressedReason, TaskDeliveryMode } from '@haus/api';
+import type { AddressedReason, MessageCauseAttribution, TaskDeliveryMode } from '@haus/api';
 import { sql } from 'drizzle-orm';
 import {
     boolean,
@@ -98,7 +98,9 @@ export const agentMessageDraftsTable = pgTable(
     {
         agentId: text('agent_id').notNull(),
         attachmentIds: bunJsonb('attachment_ids').notNull().$type<string[]>().default([]),
+        cause: bunJsonb('cause').$type<{ attribution: MessageCauseAttribution; id: string }>(),
         chatId: text('chat_id').notNull(),
+        completesReply: boolean('completes_reply').notNull().default(false),
         content: text('content').notNull(),
         reholdCount: integer('rehold_count').notNull(),
         replyToMessageId: text('reply_to_message_id'),

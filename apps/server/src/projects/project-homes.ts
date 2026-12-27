@@ -5,7 +5,7 @@ import { ProjectHasAgentsError } from './project-errors.ts';
 
 export async function refuseProjectWithHomeAgents(
     db: Pick<HausDatabase, 'select'>,
-    input: { chatId: string; serverId: string }
+    input: { projectId: string; serverId: string }
 ) {
     const agents = await db
         .select({ handle: agentsTable.handle })
@@ -13,7 +13,7 @@ export async function refuseProjectWithHomeAgents(
         .where(
             and(
                 eq(agentsTable.serverId, input.serverId),
-                eq(agentsTable.homeProjectId, input.chatId),
+                eq(agentsTable.homeProjectId, input.projectId),
                 isNull(agentsTable.retiredAt)
             )
         )

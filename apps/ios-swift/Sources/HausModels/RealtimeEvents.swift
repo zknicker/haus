@@ -7,13 +7,33 @@ import Foundation
 
 /// `chat.onMessageCreated`: a message committed.
 public struct MessageCreatedEvent: Decodable, Sendable, Equatable {
+    public struct Asked: Decodable, Sendable, Equatable {
+        public let chatID: String
+        public let messageID: String
+
+        enum CodingKeys: String, CodingKey {
+            case chatID = "chatId"
+            case messageID = "messageId"
+        }
+    }
+
+    /// The person's message this channel post answers, which now links to it.
+    public let asked: Asked?
     public let serverID: String
     public let chatID: String
     public let messageID: String
     public let sequence: Int
     public let taskID: String?
 
-    public init(serverID: String, chatID: String, messageID: String, sequence: Int, taskID: String? = nil) {
+    public init(
+        serverID: String,
+        chatID: String,
+        messageID: String,
+        sequence: Int,
+        taskID: String? = nil,
+        asked: Asked? = nil
+    ) {
+        self.asked = asked
         self.serverID = serverID
         self.chatID = chatID
         self.messageID = messageID
@@ -22,6 +42,7 @@ public struct MessageCreatedEvent: Decodable, Sendable, Equatable {
     }
 
     enum CodingKeys: String, CodingKey {
+        case asked
         case serverID = "serverId"
         case chatID = "chatId"
         case messageID = "messageId"

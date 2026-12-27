@@ -91,7 +91,7 @@ test('a text answer in a Captain chat and in a Task chat reaches the asker', asy
 });
 
 test('refuses non-addressees, unknown Decisions, and options out of range', async () => {
-    const decision = await seedDecision(place, place.allChatId, place.askerId);
+    const decision = await seedDecision(place, place.sideChatId, place.askerId);
     const option = { kind: 'option' as const, optionIndex: 0 };
     await expect(
         peer.trpc.decision.answer.mutate(answerInput(decision.id, option))
@@ -169,7 +169,7 @@ test('listOpen lists the viewer’s open Decisions in visible chats, oldest firs
     const channel = await seedDecision(list, list.channelId, list.askerId, '2026-12-01T10:00Z');
     const captain = await seedDecision(list, list.captainChatId, list.askerId, '2026-12-01T08:00Z');
     await seedDecision(list, list.hiddenChatId, list.askerId, '2026-12-01T07:00Z');
-    const answered = await seedDecision(list, list.allChatId, list.askerId, '2026-12-01T06:00Z');
+    const answered = await seedDecision(list, list.sideChatId, list.askerId, '2026-12-01T06:00Z');
     await owner.trpc.decision.answer.mutate(
         answerInput(answered.id, { kind: 'option', optionIndex: 0 }, list.serverId)
     );
@@ -194,25 +194,24 @@ test('listOpen lists the viewer’s open Decisions in visible chats, oldest firs
     expect(open[0]?.message).toMatchObject({ body: { kind: 'decision' }, id: captain.messageId });
 
     await harness.sql`
-        delete from channel_participants
+        delete from channel_members
         where chat_id = ${list.channelId} and user_id = ${list.ownerUserId}
     `;
     const afterLeaving = await owner.trpc.decision.listOpen.query({ serverId: list.serverId });
-    expect(afterLeaving.map((row) => row.decision.id)).toEqual([captain.id, task.id]);
+    expect(afterLeaving.map((row) => row.decision.id)).toEqual([captain.id, task.id, channel.id]);
 });
 
-test('onChanged reaches only members who can see the Decision’s chat', async () => {
+test('onChanged reaches a Server member who never joined the channel', async () => {
     const stream = collectStream(peer.trpc.decision.onChanged, { serverId: place.serverId });
     await stream.started;
-    const hidden = await seedDecision(place, place.channelId, place.askerId);
-    const visible = await seedDecision(place, place.allChatId, place.askerId);
-    const option = { kind: 'option' as const, optionIndex: 0 };
-    await owner.trpc.decision.answer.mutate(answerInput(hidden.id, option));
-    await owner.trpc.decision.answer.mutate(answerInput(visible.id, option));
+    const decision = await seedDecision(place, place.channelId, place.askerId);
+    await owner.trpc.decision.answer.mutate(
+        answerInput(decision.id, { kind: 'option', optionIndex: 0 })
+    );
 
-    const event = await stream.next((candidate) => candidate.decisionId === visible.id);
-    expect(event).toMatchObject({ change: 'closed', chatId: place.allChatId });
-    expect(stream.events.map((candidate) => candidate.decisionId)).not.toContain(hidden.id);
+    await expect(
+        stream.next((candidate) => candidate.decisionId === decision.id)
+    ).resolves.toMatchObject({ change: 'closed', chatId: place.channelId });
     stream.stop();
 });
 

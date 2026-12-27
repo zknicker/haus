@@ -565,7 +565,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List server channels and participant handles. */
+        /** List server channels, Projects and participant handles. */
         get: operations["getAgentServerInfo"];
         put?: never;
         post?: never;
@@ -575,17 +575,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/agent/channels/info": {
+    "/api/agent/channels": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get channel facts. */
-        get: operations["getAgentChannelInfo"];
+        /** List every channel with its members. */
+        get: operations["listAgentChannels"];
         put?: never;
-        post?: never;
+        /** Start a channel with its first message. */
+        post: operations["createAgentChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/channels/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add people or Captains to a channel. */
+        post: operations["addAgentChannelMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/channels/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a channel the calling agent is in. */
+        post: operations["archiveAgentChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agent/channels/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a channel. */
+        post: operations["leaveAgentChannel"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1320,6 +1372,10 @@ export interface components {
             timezone?: string;
         };
         AgentMessage: components["schemas"]["ChatMessage"] & {
+            asked_in?: {
+                message_id: string;
+                target: string;
+            };
             sender: components["schemas"]["AgentSender"];
         };
         AgentSearchResult: components["schemas"]["AgentMessage"] & {
@@ -1338,6 +1394,7 @@ export interface components {
             compositionId?: string;
             nonce?: string;
             cause?: string;
+            from?: string;
             replyToMessageId?: string;
         };
         AgentCreateAgentRequest: {
@@ -1576,26 +1633,68 @@ export interface components {
             timezone?: string | null;
         };
         AgentChannel: {
-            handle: string;
-            home: boolean;
-            project: string | null;
-            homeAgents: string[];
+            archived: boolean;
+            id: string;
+            member: boolean;
+            members: string[];
+            name: string;
+        };
+        AgentChannelList: {
+            channels: components["schemas"]["AgentChannel"][];
+        };
+        AgentChannelCreateRequest: {
+            compositionId?: string;
+            content: string;
+            from?: string;
+            /** @default [] */
+            members: string[];
+            name: string;
+            nonce: string;
+        };
+        AgentChannelCreateResponse: {
+            channel: components["schemas"]["AgentChannel"];
+            message: components["schemas"]["AgentMessage"];
+            /** @constant */
+            state: "sent";
+        } | {
+            channel: components["schemas"]["AgentChannel"];
+            /** @constant */
+            state: "exists";
+        };
+        AgentChannelAddRequest: {
+            members: string[];
+            target: string;
+        };
+        AgentChannelTargetRequest: {
+            target: string;
+        };
+        AgentChannelWriteResponse: {
+            channel: components["schemas"]["AgentChannel"];
+        };
+        AgentProject: {
+            archived: boolean;
+            captains: string[];
             description: string | null;
-            memberCount: number;
+            home: boolean;
+            key: string;
+            name: string;
         };
         AgentServerInfo: {
             channels: components["schemas"]["AgentChannel"][];
+            projects: components["schemas"]["AgentProject"][];
             agents: components["schemas"]["AgentDirectoryPerson"][];
             humans: components["schemas"]["AgentDirectoryPerson"][];
             limit: number;
             offset: number;
             total: {
                 channels: number;
+                projects: number;
                 agents: number;
                 humans: number;
             };
             hasMore: {
                 channels: boolean;
+                projects: boolean;
                 agents: boolean;
                 humans: boolean;
             };
@@ -1609,7 +1708,6 @@ export interface components {
         };
         AgentChannelMembers: {
             target: string;
-            project: string | null;
             members: components["schemas"]["AgentChannelMember"][];
         };
         /** @enum {string} */
@@ -3685,7 +3783,7 @@ export interface operations {
                 channels?: boolean;
                 agents?: boolean;
                 humans?: boolean;
-                home?: boolean;
+                projects?: boolean;
                 query?: string;
                 limit?: components["parameters"]["Limit"];
                 offset?: number;
@@ -3708,24 +3806,122 @@ export interface operations {
             default: components["responses"]["AgentError"];
         };
     };
-    getAgentChannelInfo: {
+    listAgentChannels: {
         parameters: {
-            query: {
-                target: components["parameters"]["AgentTarget"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Channel facts. */
+            /** @description Every channel, archived ones last. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AgentChannel"];
+                    "application/json": components["schemas"]["AgentChannelList"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    createAgentChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentChannelCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description The new channel and its message, or the channel that already has the name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentChannelCreateResponse"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    addAgentChannelMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentChannelAddRequest"];
+            };
+        };
+        responses: {
+            /** @description The channel with its members. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentChannelWriteResponse"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    archiveAgentChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentChannelTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description The archived channel. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentChannelWriteResponse"];
+                };
+            };
+            default: components["responses"]["AgentError"];
+        };
+    };
+    leaveAgentChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentChannelTargetRequest"];
+            };
+        };
+        responses: {
+            /** @description The channel the agent left. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentChannelWriteResponse"];
                 };
             };
             default: components["responses"]["AgentError"];

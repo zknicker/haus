@@ -7,7 +7,7 @@ import { updateIssue } from '../src/issues/issue-update.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { agentRunTriggersTable } from '../src/postgres/schema.ts';
 import { resolveAgentTurnTriggers } from '../src/server-agents/agent-turn-trigger-previews.ts';
-import { addChannel, deliverHuman, offlineDelivery } from './agent-inbox-harness.ts';
+import { deliverHuman, offlineDelivery } from './agent-inbox-harness.ts';
 import {
     addPeerAgent,
     assignNewIssue,
@@ -249,16 +249,16 @@ test('Issue items never run the main session ahead of the greeting', async () =>
     const board = await seedBoard();
     const { seed } = board;
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
-    const allChannelId = await addChannel(connection.db, seed, 'all');
+    const { captainChatId } = seed;
     await enqueueAgentGreeting(connection.db, {
         agentId: seed.agentId,
-        allChannelId,
+        captainChatId,
         serverId: seed.serverId,
     });
     await assign(board, 'Say hello');
 
     const first = await wake();
-    expect(first).toMatchObject({ chatId: allChannelId, greets: true });
+    expect(first).toMatchObject({ chatId: captainChatId, greets: true });
     expect(first).not.toHaveProperty('issueAssignments');
     await delivery.onAck({ agentId: seed.agentId, runId: first?.runId ?? '' });
     await delivery.onTurnSettled(seed.computerId, settledTurn(seed, first?.runId ?? ''));

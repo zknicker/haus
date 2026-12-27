@@ -8,7 +8,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
     agentsTable,
-    channelParticipantsTable,
+    channelMembersTable,
     chatMessagesTable,
     chatsTable,
     computersTable,
@@ -16,7 +16,7 @@ import {
     serversTable,
     usersTable,
 } from '../src/postgres/schema.ts';
-import { testProject } from './agent-home.ts';
+import { testAgentHome } from './agent-home.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
 let cluster: TestDatabase;
@@ -66,7 +66,7 @@ async function seedChannel(agentNames = ['Ada', 'Bo']) {
         serverId,
     });
     await db.insert(chatsTable).values({ id: chatId, kind: 'channel', name: 'product', serverId });
-    await testProject(db, serverId, chatId);
+    const homeProjectId = await testAgentHome(db, serverId);
     const agentIds: string[] = [];
     for (const name of agentNames) {
         const agentId = createOpaqueId('agt');
@@ -79,11 +79,16 @@ async function seedChannel(agentNames = ['Ada', 'Bo']) {
             handle: `${name.toLowerCase()}-${randomBytes(4).toString('hex')}`,
             homeTimezone: 'UTC',
             id: agentId,
-            homeProjectId: chatId,
+            homeProjectId,
             serverId,
         });
     }
-    await db.insert(channelParticipantsTable).values({ chatId, serverId, userId });
+    await db
+        .insert(channelMembersTable)
+        .values([
+            { chatId, serverId, userId },
+            ...agentIds.map((agentId) => ({ agentId, chatId, serverId })),
+        ]);
     await db.insert(chatMessagesTable).values({
         authorUserId: userId,
         chatId,
@@ -184,7 +189,7 @@ async function addHuman(channel: Channel) {
         userId,
     });
     await connection.db
-        .insert(channelParticipantsTable)
+        .insert(channelMembersTable)
         .values({ chatId: channel.chatId, serverId: channel.serverId, userId });
 }
 

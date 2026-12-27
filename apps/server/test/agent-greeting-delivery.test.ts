@@ -6,13 +6,7 @@ import { enqueueAgentGreeting, greetingDedupeKey } from '../src/agent-delivery/g
 import { enqueueRenameAnnouncement } from '../src/agent-delivery/rename-announcement.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
-import {
-    agentDeliveryTable,
-    agentInboxTable,
-    chatsTable,
-    chatMessagesTable,
-} from '../src/postgres/schema.ts';
-import { testAgentHome } from './agent-home.ts';
+import { agentDeliveryTable, agentInboxTable, chatMessagesTable } from '../src/postgres/schema.ts';
 import { deliverHuman, offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
@@ -31,7 +25,7 @@ afterAll(async () => {
 
 test("the creation wake and the creator's @mention coalesce into one greeting turn", async () => {
     const seed = await seedAgent(connection.db);
-    const allChannelId = await greet(seed);
+    await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
     const mentionId = await deliverHuman(connection.db, delivery, seed, {
         addressedReason: 'mention',
@@ -46,7 +40,7 @@ test("the creation wake and the creator's @mention coalesce into one greeting tu
     expect(start).toMatchObject({ chatId: seed.channelId, greets: true });
     expect(start?.drainItemIds).toEqual([mentionId]);
     expect(start?.inbox.map((item) => item.id)).toEqual([mentionId]);
-    expect(start?.inbox.some((item) => item.chatId === allChannelId)).toBe(false);
+    expect(start?.inbox.some((item) => item.chatId === seed.captainChatId)).toBe(false);
 
     await settle(delivery, seed, start?.runId ?? '');
 
@@ -56,12 +50,12 @@ test("the creation wake and the creator's @mention coalesce into one greeting tu
 
 test('a mention landing during the greeting turn reaches it as a notice, never a second greeting', async () => {
     const seed = await seedAgent(connection.db);
-    const allChannelId = await greet(seed);
+    await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
 
     const start = await wake();
     expect(start).toMatchObject({
-        chatId: allChannelId,
+        chatId: seed.captainChatId,
         drainItemIds: [],
         greets: true,
         inbox: [],
@@ -118,7 +112,7 @@ test('the greeting is claimed once per Agent and survives a resend and a failed 
 
 test('a sub-agent wake is never held behind a waiting greeting, which rides the next run', async () => {
     const seed = await seedAgent(connection.db);
-    const allChannelId = await greet(seed);
+    await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
     const wakeRow = { agentId: seed.agentId, chatId: null, content: '', serverId: seed.serverId };
     await connection.db.transaction(async (tx) => {
@@ -131,12 +125,12 @@ test('a sub-agent wake is never held behind a waiting greeting, which rides the 
     expect(first?.greets).toBeUndefined();
     await settle(delivery, seed, first?.runId ?? '');
     const next = runner.starts().at(-1);
-    expect(next).toMatchObject({ chatId: allChannelId, greets: true });
+    expect(next).toMatchObject({ chatId: seed.captainChatId, greets: true });
 });
 
 test('a greeting a stopped run already posted is spent; one it never posted rides the next run', async () => {
     const seed = await seedAgent(connection.db);
-    const allChannelId = await greet(seed);
+    await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
 
     const first = await wake();
@@ -149,7 +143,7 @@ test('a greeting a stopped run already posted is spent; one it never posted ride
     expect(second?.greets).toBe(true);
 
     await delivery.onAck({ agentId: seed.agentId, runId: second?.runId ?? '' });
-    await postAsAgent(seed, allChannelId, second?.runId ?? '');
+    await postAsAgent(seed, seed.captainChatId, second?.runId ?? '');
     await delivery.stop({ agentId: seed.agentId, serverId: seed.serverId });
     await deliverHuman(connection.db, delivery, seed, {
         addressedReason: 'mention',
@@ -166,7 +160,7 @@ test('a greeting a stopped run already posted is spent; one it never posted ride
 
 test('a replayed run whose introduction is already posted resends without the greeting', async () => {
     const seed = await seedAgent(connection.db);
-    const allChannelId = await greet(seed);
+    await greet(seed);
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);
     const mentionId = await deliverHuman(connection.db, delivery, seed, {
         addressedReason: 'mention',
@@ -177,7 +171,7 @@ test('a replayed run whose introduction is already posted resends without the gr
     expect(first?.greets).toBe(true);
 
     await delivery.onAck({ agentId: seed.agentId, runId: first?.runId ?? '' });
-    await postAsAgent(seed, allChannelId, first?.runId ?? '');
+    await postAsAgent(seed, seed.captainChatId, first?.runId ?? '');
     await delivery.dispatchAgent(seed.agentId, seed.serverId, { resendActive: true });
 
     const replay = runner.starts().at(-1);
@@ -204,10 +198,6 @@ async function postAsAgent(seed: Seed, chatId: string, runId: string) {
 test('a rename wakes the Captain with the request after reconnecting', async () => {
     const seed = await seedAgent(connection.db);
     const { serverId, agentId, agentHandle } = seed;
-    const chatId = createOpaqueId('cht');
-    await connection.db
-        .insert(chatsTable)
-        .values({ id: chatId, serverId, kind: 'channel', name: 'all', isAll: true });
     const { wake } = offlineDelivery(connection.db, seed);
     await enqueueRenameAnnouncement(
         connection.db,
@@ -217,24 +207,21 @@ test('a rename wakes the Captain with the request after reconnecting', async () 
     const start = await wake();
     expect(start?.inbox).toHaveLength(1);
     expect(start?.inbox[0]).toMatchObject({
-        chatId,
+        chatId: seed.captainChatId,
         senderHandle: 'haus',
         senderType: 'system',
-        target: '#all',
+        target: `captain:@${agentHandle}`,
     });
     expect(start?.inbox[0]?.content).toContain('Previous');
     expect(start?.inbox[0]?.content).toContain('Ada');
 });
 
 async function greet(seed: Seed) {
-    const [existing] = await greetingRows(seed);
-    const allChannelId = existing?.chatId ?? (await testAgentHome(connection.db, seed.serverId));
     await enqueueAgentGreeting(connection.db, {
         agentId: seed.agentId,
-        allChannelId,
+        captainChatId: seed.captainChatId,
         serverId: seed.serverId,
     });
-    return allChannelId;
 }
 
 async function settle(delivery: AgentDelivery, seed: Seed, runId: string) {

@@ -3,9 +3,9 @@ import { recordExactMessagesServed } from '../src/agent-delivery/cursors.ts';
 import { connectHausDatabase } from '../src/postgres/connection.ts';
 import type { PushSender } from '../src/push/push-sender.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
 
 const computerId = `cmp_${'n'.repeat(16)}`;
 const credentialHash = 'c'.repeat(64);
@@ -126,7 +126,6 @@ interface Runner {
 
 async function createChannel(
     context: {
-        harness: HausServerHarness;
         orbitAgentId: string;
         owner: HausClient;
         peerUserId: string;
@@ -135,15 +134,12 @@ async function createChannel(
     },
     name: string
 ) {
-    const { id } = await createTestProject(context.owner, {
+    const { id } = await createTestChannel(context.owner, {
         agentIds: [context.orbitAgentId, context.scoutAgentId],
         name,
         serverId: context.serverId,
+        userIds: [context.peerUserId],
     });
-    await context.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${context.serverId}, ${id}, ${context.peerUserId})
-    `;
     return id;
 }
 

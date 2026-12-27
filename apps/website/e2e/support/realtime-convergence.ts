@@ -1,6 +1,5 @@
 import type { Page, Route } from '@playwright/test';
 import { sendDesktopEvent } from './desktop-browser-stub.ts';
-import { captainsProjectId } from './project.ts';
 import type { RealtimeProxy } from './realtime-proxy.ts';
 import { type createRealtimeScene, showChat, visibleSurface } from './realtime-scene.ts';
 import { expect } from './test.ts';
@@ -68,14 +67,6 @@ export async function expectEventsConverge(page: Page, scene: Scene, proxy: Real
 
 export async function expectDeletedChatPurged(page: Page, scene: Scene) {
     await showChat(page, 'all');
-    const captains = await captainsProjectId(scene.client, scene.server.id);
-    for (const agentId of scene.homedAgentIds) {
-        await scene.client.agent.setHome.mutate({
-            agentId,
-            projectId: captains,
-            serverId: scene.server.id,
-        });
-    }
     await scene.client.chat.deleteChannel.mutate({
         chatId: scene.work.chatId,
         confirmation: 'product',

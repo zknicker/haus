@@ -29,7 +29,7 @@ describe('mention appearance', () => {
                 kind: 'chat',
                 label: '#product',
             })
-        ).toEqual({ channelAppearance: { color: null, icon: null }, icon: 'chat' });
+        ).toEqual({ icon: 'chat' });
     });
 
     it('resolves bundled GitHub skills to branded presentation', () => {

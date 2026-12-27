@@ -1,12 +1,12 @@
 import { computerProtocolVersion, GENERAL_TASK_KEY } from '@haus/api';
-import { eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
+import { createChannel } from '../channels/create-channel.ts';
 import { createCaptainChat } from '../chats/captain-chat.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
     agentsTable,
     agentTokenUsageDailyTable,
-    channelParticipantsTable,
     chatsTable,
     computersTable,
     mcpConnectionsTable,
@@ -16,7 +16,6 @@ import {
 } from '../postgres/schema.ts';
 import { insertProject } from '../projects/insert-project.ts';
 import { listAccessibleServers } from '../servers/accessible-servers.ts';
-import { allChannelDescription, allChannelName } from '../servers/contracts.ts';
 import { demoTokenUsage } from './demo-token-usage.ts';
 import { developmentComputerCredentialHash } from './seed-computer-attachment.ts';
 import { demoAgent } from './seed-demo-agent.ts';
@@ -53,8 +52,7 @@ export async function seedDevelopmentServer(
     const seeded = await db.transaction(async (tx) => {
         const serverId = createOpaqueId('srv');
         const membershipId = createOpaqueId('mem');
-        const channelId = createOpaqueId('cht');
-        const demoChannelId = createOpaqueId('cht');
+        const projectId = createOpaqueId('prj');
         const computerId = createOpaqueId('cmp');
         const blippyId = createOpaqueId('agt');
         const tinyId = createOpaqueId('agt');
@@ -75,27 +73,11 @@ export async function seedDevelopmentServer(
             .update(usersTable)
             .set({ avatarId: avatars.owner.id })
             .where(eq(usersTable.id, userId));
-        await tx.insert(chatsTable).values({
-            description: allChannelDescription,
-            id: channelId,
-            isAll: true,
-            kind: 'channel',
-            lastActivityAt: now,
-            lastMessageSequence: 9,
-            name: allChannelName,
-            serverId,
-        });
-        await tx.insert(channelParticipantsTable).values({ chatId: channelId, serverId, userId });
         await insertProject(tx, {
-            chat: {
-                id: demoChannelId,
-                lastActivityAt: now,
-                lastMessageSequence: 2,
-                name: 'product',
-            },
+            id: projectId,
             key: GENERAL_TASK_KEY,
+            name: 'product',
             serverId,
-            userIds: [userId],
         });
         await tx.insert(computersTable).values({
             architecture: process.arch,
@@ -117,7 +99,7 @@ export async function seedDevelopmentServer(
                 description: 'Keeps the plan tight and surfaces decisions early.',
                 displayName: 'Blippy',
                 handle: 'blippy',
-                homeProjectId: demoChannelId,
+                homeProjectId: projectId,
                 id: blippyId,
                 modelId: 'gpt-5.6-sol',
                 reportedAt: now,
@@ -130,7 +112,7 @@ export async function seedDevelopmentServer(
                 description: 'Pressure-tests the details and keeps the work grounded.',
                 displayName: 'Tiny',
                 handle: 'tiny',
-                homeProjectId: demoChannelId,
+                homeProjectId: projectId,
                 id: tinyId,
                 modelId: 'gpt-5.6-terra',
                 reportedAt: now,
@@ -141,15 +123,34 @@ export async function seedDevelopmentServer(
             createCaptainChat(tx, { agentId, ownerUserId: userId, serverId });
         const blippyDmId = await captainChat(blippyId);
         const tinyDmId = await captainChat(tinyId);
-        await tx
-            .update(chatsTable)
-            .set({ lastActivityAt: now, lastMessageSequence: 1 })
-            .where(inArray(chatsTable.id, [blippyDmId, tinyDmId]));
+        const channel = async (name: string) => {
+            const { chat } = await createChannel(tx, {
+                actor: { kind: 'user', userId },
+                agentIds: [blippyId, tinyId],
+                name,
+                serverId,
+                userIds: [],
+            });
+            return chat.id;
+        };
+        const allChannelId = await channel('all');
+        const productChannelId = await channel('product');
+        for (const [chatId, lastMessageSequence] of [
+            [allChannelId, 9],
+            [productChannelId, 2],
+            [blippyDmId, 1],
+            [tinyDmId, 1],
+        ] as const) {
+            await tx
+                .update(chatsTable)
+                .set({ lastActivityAt: now, lastMessageSequence })
+                .where(eq(chatsTable.id, chatId));
+        }
         const messages = await insertSeedServerMessages(tx, {
+            allChannelId,
             blippyDmId,
             blippyId,
-            channelId,
-            demoChannelId,
+            productChannelId,
             serverId,
             tinyDmId,
             tinyId,
@@ -158,9 +159,10 @@ export async function seedDevelopmentServer(
 
         await seedServerDemoTasks(tx, {
             agents: { blippyId, tinyId },
-            channels: { allId: channelId, demoId: demoChannelId },
+            channels: { allId: allChannelId, productId: productChannelId },
             computerId,
             messages,
+            projectId,
             serverId,
             userId,
         });

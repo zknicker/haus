@@ -16,6 +16,7 @@ import {
     requireAgentMessageAttachments,
 } from '../attachments/message-attachments.ts';
 import { type AttributedMessageCause, insertMessageCause } from '../automations/message-cause.ts';
+import { reopenChannel } from '../channels/archive-channel.ts';
 import { recordDriveCitations } from '../drive/citations.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
@@ -27,6 +28,7 @@ import { canonicalAgentContent } from './canonical-agent-content.ts';
 import { requireChatWritable } from './chat-access.ts';
 import { requireAgentMessageInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
+import { findPersonAsked } from './message-channel-posts.ts';
 import { prepareMessageCreatedEvent } from './message-created-event.ts';
 import {
     prepareMessageLinkEvents,
@@ -125,6 +127,7 @@ export async function sendAgentMessage(
         });
         const { content } = linked;
         await requireAgentMessageInLane(tx, { ...input, content });
+        const reopened = await reopenChannel(tx, input);
         const activities: AgentActivityEvent[] = [];
         const startedActivity = await appendServerAgentActivity(tx, {
             agentId: input.agentId,
@@ -189,17 +192,10 @@ export async function sendAgentMessage(
             chatIds: [input.chatId],
             serverId: input.serverId,
         });
-        if (input.cause) {
-            await insertMessageCause(tx, {
-                attribution: input.cause.attribution,
-                cause: input.cause.fire,
-                messageId: message.id,
-                serverId: input.serverId,
-            });
-        }
+        const asked = await recordMessageCause(tx, input, message.id);
 
         const [writtenChat] = await tx
-            .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
+            .select({ kind: chatsTable.kind })
             .from(chatsTable)
             .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
             .limit(1);
@@ -236,7 +232,7 @@ export async function sendAgentMessage(
 
         const event = await prepareMessageCreatedEvent(
             tx,
-            message,
+            { ...message, asked },
             replyParent?.parent.authorUserId ?? null
         );
 
@@ -254,6 +250,7 @@ export async function sendAgentMessage(
         const sent: SendAgentMessageResult = {
             activities,
             events: [
+                ...reopened,
                 event,
                 ...(await prepareMessageLinkEvents(tx, { ...linked, serverId: input.serverId })),
             ],
@@ -276,4 +273,23 @@ export async function sendAgentMessage(
         };
         return sent;
     });
+}
+
+async function recordMessageCause(
+    tx: HausDatabase,
+    input: Pick<SendAgentMessageInput, 'cause' | 'serverId'>,
+    messageId: string
+) {
+    if (!input.cause) {
+        return null;
+    }
+    await insertMessageCause(tx, {
+        attribution: input.cause.attribution,
+        cause: input.cause.source,
+        messageId,
+        serverId: input.serverId,
+    });
+    return input.cause.source.kind === 'message'
+        ? await findPersonAsked(tx, { postMessageId: messageId, serverId: input.serverId })
+        : null;
 }

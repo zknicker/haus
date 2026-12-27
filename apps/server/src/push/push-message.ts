@@ -30,14 +30,11 @@ export async function readPushMessage(
             message.author_user_id as "authorUserId",
             message.chat_id as "chatId",
             message.content,
-            coalesce(parent.id, chat.id) as "conversationChatId",
-            coalesce(parent.kind, chat.kind) as "conversationKind",
-            coalesce(parent.name, chat.name, captain.display_name) as "conversationName",
+            chat.id as "conversationChatId",
+            case chat.kind when 'task' then 'channel' else chat.kind end as "conversationKind",
+            coalesce(project.name, chat.name, captain.display_name) as "conversationName",
             array_remove(
-                array[
-                    coalesce(parent.dm_member_one_user_id, chat.dm_member_one_user_id),
-                    coalesce(parent.dm_member_two_user_id, chat.dm_member_two_user_id)
-                ],
+                array[chat.dm_member_one_user_id, chat.dm_member_two_user_id],
                 null
             )::text[] as "dmMemberUserIds",
             message.id as "messageId",
@@ -45,9 +42,9 @@ export async function readPushMessage(
             task.short_id as "taskShortId"
         from chat_messages message
         join chats chat on chat.server_id = message.server_id and chat.id = message.chat_id
-        left join chats parent
-            on parent.server_id = chat.server_id and parent.id = chat.parent_chat_id
         left join tasks task on task.server_id = chat.server_id and task.chat_id = chat.id
+        left join projects project
+            on project.server_id = task.server_id and project.id = task.project_id
         left join agents agent
             on agent.server_id = message.server_id and agent.id = message.author_agent_id
         left join agents captain
@@ -58,7 +55,8 @@ export async function readPushMessage(
             and message.id = ${input.messageId}
             and chat.deleted_at is null
             and chat.archived_at is null
-            and (parent.id is null or (parent.deleted_at is null and parent.archived_at is null))
+            and project.deleted_at is null
+            and project.archived_at is null
     `)) as PushMessage[];
     return rows[0] ?? null;
 }

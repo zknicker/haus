@@ -16,27 +16,4 @@ extension HausStore {
             input: ArchivedChatsInput(serverID: serverID)
         )
     }
-
-    @discardableResult
-    func createChannel(name: String, serverID: String) async throws -> ChatSummary {
-        let created: CreatedProjectResult = try await client.mutation(
-            "project.create",
-            input: CreateChannelInput(name: name, serverID: serverID)
-        )
-        try await reloadChats(serverID: serverID)
-        return created.chat
-    }
-
-    @discardableResult
-    func unarchiveChannel(
-        chatID: String,
-        serverID: String
-    ) async throws -> ChatChannelLifecycleReceipt {
-        let receipt: ChatChannelLifecycleReceipt = try await client.mutation(
-            "chat.unarchiveChannel",
-            input: ChatScopeInput(chatID: chatID, serverID: serverID)
-        )
-        try await reloadChats(serverID: serverID)
-        return receipt
-    }
 }

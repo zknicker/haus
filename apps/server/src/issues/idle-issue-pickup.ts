@@ -1,15 +1,15 @@
 import { type AgentIssueAssignment, issuePriorities } from '@haus/api';
-import { and, asc, eq, isNotNull, isNull, notExists, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull, notExists, or, sql } from 'drizzle-orm';
 import { inboxWork } from '../agent-delivery/inbox-work.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentDeliveryTable,
     agentInboxTable,
     agentsTable,
-    chatsTable,
     issueWaitsTable,
     issuesTable,
     issueTaskLinksTable,
+    projectsTable,
     taskKeysTable,
     tasksTable,
 } from '../postgres/schema.ts';
@@ -22,7 +22,7 @@ export function idlePickupKey(issueId: string, assignmentVersion?: number) {
 
 export async function enqueueIdlePickup(tx: HausDatabase, agentId: string) {
     const [candidate] = await listIdleCandidates(tx, agentId);
-    if (!candidate?.channelName) {
+    if (!candidate) {
         return null;
     }
     const pickup: AgentIssueAssignment = {
@@ -31,10 +31,7 @@ export async function enqueueIdlePickup(tx: HausDatabase, agentId: string) {
         code: candidate.code,
         id: idlePickupKey(candidate.issueId, candidate.assignmentVersion),
         issueId: candidate.issueId,
-        pickup: {
-            channelId: candidate.projectId,
-            channelName: candidate.channelName,
-        },
+        pickup: true,
         priority: candidate.priority,
         state: candidate.state,
         title: candidate.title,
@@ -72,7 +69,6 @@ export async function listIdleCandidates(tx: HausDatabase, agentId?: string) {
     return await tx
         .selectDistinctOn([issuesTable.assigneeAgentId], {
             agentId: agentsTable.id,
-            channelName: chatsTable.name,
             code: sql<string>`${taskKeysTable.key} || '-' || ${issuesTable.number}`,
             issueId: issuesTable.id,
             priority: issuesTable.priority,
@@ -111,11 +107,10 @@ export async function listIdleCandidates(tx: HausDatabase, agentId?: string) {
             )
         )
         .innerJoin(
-            chatsTable,
+            projectsTable,
             and(
-                eq(chatsTable.serverId, issuesTable.serverId),
-                eq(chatsTable.id, issuesTable.projectId),
-                eq(chatsTable.kind, 'channel')
+                eq(projectsTable.serverId, issuesTable.serverId),
+                eq(projectsTable.id, issuesTable.projectId)
             )
         )
         .leftJoin(
@@ -145,9 +140,8 @@ export async function listIdleCandidates(tx: HausDatabase, agentId?: string) {
                 isNull(issuesTable.assigneeTaskId),
                 isNull(issuesTable.assigneeUserId),
                 isNull(issueWaitsTable.issueId),
-                isNull(chatsTable.deletedAt),
-                isNotNull(chatsTable.name),
-                isNull(chatsTable.archivedAt),
+                isNull(projectsTable.deletedAt),
+                isNull(projectsTable.archivedAt),
                 notExists(
                     tx
                         .select({ id: agentInboxTable.id })

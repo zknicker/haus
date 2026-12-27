@@ -17,18 +17,16 @@ export type HomeState<Project, Captain> =
 export function homeState<Project extends { id: string }, Captain>({
     captains,
     deviceCount,
-    lastChatId,
     projects,
 }: {
     captains: readonly Captain[] | undefined;
     deviceCount: number | null | undefined;
-    lastChatId: string | null;
     projects: readonly Project[] | undefined;
 }) {
     if (!(projects && captains) || (captains.length === 0 && deviceCount === undefined)) {
         return { kind: 'loading' } satisfies HomeState<Project, Captain>;
     }
-    const initialProject = projects.find((project) => project.id === lastChatId) ?? projects[0];
+    const [initialProject] = projects;
     if (!initialProject || captains.length === 0) {
         return {
             kind: 'first-run',

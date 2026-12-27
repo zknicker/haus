@@ -20,7 +20,7 @@ export async function requireMessageAttachments(
     member: HausUser,
     input: {
         attachmentIds: string[];
-        chatId: string;
+        chatId: string | null;
         serverId: string;
     }
 ) {
@@ -34,7 +34,9 @@ export async function requireMessageAttachments(
         .where(
             and(
                 eq(attachmentsTable.serverId, input.serverId),
-                eq(attachmentsTable.chatId, input.chatId),
+                input.chatId === null
+                    ? isNull(attachmentsTable.chatId)
+                    : eq(attachmentsTable.chatId, input.chatId),
                 inArray(attachmentsTable.id, input.attachmentIds)
             )
         );

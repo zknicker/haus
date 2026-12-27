@@ -46,21 +46,10 @@ public enum ReferenceLabel {
     ) -> String {
         let bare = strippingSigil(label)
         switch kind {
-        case .channel: return channelTitle(bare)
         case .skill: return skillName(bare, id: id)
         case .app, .plugin: return capabilityName(bare, id: lookupID(id, kind: kind))
         default: return bare
         }
-    }
-
-    /// A channel's stored name read as a title: dashes and underscores become
-    /// spaces and each word opens in upper case. A word that already opens in
-    /// upper case is left alone, so `GTM-notes` stays `GTM Notes`.
-    public static func channelTitle(_ name: String) -> String {
-        strippingSigil(name)
-            .split(whereSeparator: { $0 == "-" || $0 == "_" || $0.isWhitespace })
-            .map(capitalizingFirst)
-            .joined(separator: " ")
     }
 
     /// The appearance the App names by hand for a reference of `kind`, read

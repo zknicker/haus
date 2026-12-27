@@ -69,7 +69,7 @@ test('a name its Captain or an Issue gave stays when the Task tries to name itse
         await fixture.post(renamePath, captain, { task: crew.shortId, title: 'Check backups' })
     ).toMatchObject({ body: { task: { title: 'Check backups' } }, status: 200 });
     const { issue } = await fixture.owner.trpc.issue.create.mutate({
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
         state: 'todo',
         title: 'Rotate the signing key',
@@ -108,7 +108,7 @@ async function startAsPerson(prompt: string) {
     const { task } = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt,
         requestId: `req_${crypto.randomUUID()}`,
         serverId: fixture.serverId,

@@ -140,8 +140,6 @@ export function registerBoundedNoticeWindowAlwaysCases() {
         await suiteState.connection.db.insert(chatsTable).values({
             id: taskChatId,
             kind: 'task',
-            parentChatId: channelId,
-            parentChatKind: 'channel',
             serverId: seed.serverId,
         });
         const briefingId = createOpaqueId('msg');

@@ -23,15 +23,15 @@ public enum HausPreviewFixtures {
 
     public static let chats: [ChatSummary] = decode(
         """
-        [{"archivedAt":null,"archivedByUserId":null,"color":null,"createdAt":"2026-01-01T00:00:00Z","icon":null,"id":"chat_all","isAll":true,"kind":"channel","lastActivityAt":"2026-01-01T00:01:00Z","lastMessageSequence":1,"name":"all","participantAgentIds":["agent_blippy"],"participantUserIds":["user_preview"],"peerAgentDisplayName":null,"peerAgentId":null,"peerAgentRetired":false,"peerUserId":null,"serverId":"srv_preview","unreadCount":0},
-         {"archivedAt":null,"archivedByUserId":null,"color":"amber","createdAt":"2026-01-01T00:00:00Z","icon":"RocketIcon","id":"chat_launches","isAll":false,"kind":"channel","lastActivityAt":"2026-01-01T00:01:00Z","lastMessageSequence":1,"name":"launches","participantAgentIds":["agent_blippy"],"participantUserIds":["user_preview"],"peerAgentDisplayName":null,"peerAgentId":null,"peerAgentRetired":false,"peerUserId":null,"serverId":"srv_preview","unreadCount":0},
-         {"archivedAt":null,"archivedByUserId":null,"color":null,"createdAt":"2026-01-01T00:00:00Z","icon":null,"id":"chat_blippy","isAll":false,"kind":"captain","captainChat":{"member":true,"subscribed":true},"lastActivityAt":"2026-01-01T00:01:00Z","lastMessageSequence":1,"name":null,"participantAgentIds":["agent_blippy"],"participantUserIds":["user_preview"],"peerAgentDisplayName":"Blippy","peerAgentId":"agent_blippy","peerAgentRetired":false,"peerUserId":null,"serverId":"srv_preview","unreadCount":0}]
+        [{"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,"captainChat":null,"createdAt":"2026-01-01T00:00:00Z","id":"chat_planning","kind":"channel","lastActivityAt":"2026-01-01T00:01:00Z","lastMessage":null,"lastMessageSequence":1,"name":"planning","participantAgentIds":["agent_blippy"],"participantUserIds":["user_preview"],"peerAgentDisplayName":null,"peerAgentId":null,"peerAgentRetired":false,"peerUserId":null,"serverId":"srv_preview","unreadCount":0},
+         {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,"captainChat":null,"createdAt":"2026-01-01T00:00:00Z","id":"chat_launches","kind":"channel","lastActivityAt":"2026-01-01T00:01:00Z","lastMessage":null,"lastMessageSequence":1,"name":"launches","participantAgentIds":["agent_blippy"],"participantUserIds":["user_preview"],"peerAgentDisplayName":null,"peerAgentId":null,"peerAgentRetired":false,"peerUserId":null,"serverId":"srv_preview","unreadCount":0},
+         {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,"captainChat":{"member":true,"subscribed":true},"createdAt":"2026-01-01T00:00:00Z","id":"chat_blippy","kind":"captain","lastActivityAt":"2026-01-01T00:01:00Z","lastMessage":null,"lastMessageSequence":1,"name":null,"participantAgentIds":["agent_blippy"],"participantUserIds":["user_preview"],"peerAgentDisplayName":"Blippy","peerAgentId":"agent_blippy","peerAgentRetired":false,"peerUserId":null,"serverId":"srv_preview","unreadCount":0}]
         """
     )
 
     public static let messages: [ChatMessage] = decode(
         """
-        [{"attachments":[],"author":{"agentId":"agent_blippy","kind":"agent","profile":{"avatarUrl":null,"deleted":false,"description":"Ships small changes and keeps the board honest.","displayName":"Blippy"}},"chatId":"chat_blippy","content":"Welcome to Haus.","createdAt":"2026-01-01T00:01:00Z","id":"message_preview","nonce":"nonce_preview","runId":null,"sequence":1,"serverId":"srv_preview","claim":null}]
+        [{"attachments":[],"author":{"agentId":"agent_blippy","kind":"agent","profile":{"avatarUrl":null,"deleted":false,"description":"Ships small changes and keeps the board honest.","displayName":"Blippy"}},"channelPosts":[],"chatId":"chat_blippy","content":"Welcome to Haus.","createdAt":"2026-01-01T00:01:00Z","id":"message_preview","nonce":"nonce_preview","runId":null,"sequence":1,"serverId":"srv_preview","claim":null}]
         """
     )
 

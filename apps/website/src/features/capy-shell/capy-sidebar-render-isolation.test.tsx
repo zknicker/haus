@@ -10,6 +10,7 @@ import {
     createTranscriptHarness,
     installTranscriptBrowserStubs,
     serverId,
+    viewerUserId,
 } from '../../test-support/transcript-render-harness.tsx';
 import { CommandMenuProvider } from '../shell/command-menu-provider.tsx';
 import { CapyShellKeys } from './capy-shell-keys.tsx';
@@ -44,8 +45,10 @@ const blippyDm = chat('cht_dm_blippy', {
     peerAgentDisplayName: 'Blippy',
     peerAgentId: 'agt_blippy',
 });
-const projectA = () => chat('cht_a', { participantAgentIds: ['agt_blippy'] });
-const projectB = () => chat('cht_b', { participantAgentIds: ['agt_tiny'] });
+const joined = { participantUserIds: [viewerUserId] };
+const channelA = () => chat('cht_a', joined);
+const channelB = () => chat('cht_b', joined);
+const outside = () => chat('cht_outside', { participantAgentIds: ['agt_tiny'] });
 const openTask = {
     activity: 'idle',
     archivedAt: null,
@@ -64,7 +67,8 @@ async function mountCapySidebar() {
         return null;
     }
     const harness = createTranscriptHarness();
-    harness.setChats([projectA(), projectB(), blippyDm]);
+    harness.setChats([channelA(), outside(), channelB(), blippyDm]);
+    harness.utils.server.bySlug.setData({ slug: 'render' }, { viewerUserId } as never);
     harness.utils.task.listActive.setData({ serverId }, [openTask]);
     harness.utils.chat.unreadPreviews.setData({ serverId }, { previews: [] });
     const view = await harness.mount(
@@ -82,7 +86,7 @@ async function mountCapySidebar() {
     return { ...harness, ...view, navigate: (path: string) => router.navigate(path) };
 }
 
-test('Captains lead in the saved order with new ones after, then Tasks, then Projects', async () => {
+test('Captains lead in the saved order with new ones after, then Tasks, then joined channels', async () => {
     window.localStorage.setItem(
         `haus.sidebar.captains.${serverId}`,
         JSON.stringify(['agt_tiny', 'agt_gone'])
@@ -90,13 +94,13 @@ test('Captains lead in the saved order with new ones after, then Tasks, then Pro
     const harness = await mountCapySidebar();
     const text = harness.container.textContent ?? '';
 
-    const headersAndRows = /Captains|Tiny|Blippy|Tasks|Projects|cht_a|cht_b/gu;
+    const headersAndRows = /Captains|Tiny|Blippy|Tasks|Channels|cht_a|cht_b|cht_outside/gu;
     expect(text.match(headersAndRows) ?? []).toEqual([
         'Captains',
         'Tiny',
         'Blippy',
         'Tasks',
-        'Projects',
+        'Channels',
         'cht_a',
         'cht_b',
     ]);
@@ -105,14 +109,14 @@ test('Captains lead in the saved order with new ones after, then Tasks, then Pro
     window.localStorage.removeItem(`haus.sidebar.captains.${serverId}`);
 });
 
-test('an unread count in one Project renders that Project’s row and nothing else', async () => {
+test('an unread count in one channel renders that channel’s row and nothing else', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.setChats([
-            projectA(),
+            channelA(),
             chat('cht_b', {
+                ...joined,
                 lastActivityAt: '2026-11-19T12:00:00.000Z',
-                participantAgentIds: ['agt_tiny'],
                 unreadCount: 1,
             }),
             { ...blippyDm },
@@ -121,7 +125,7 @@ test('an unread count in one Project renders that Project’s row and nothing el
 
     // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
     expect(harness.container.textContent).toContain('cht_b1');
-    expect(census.count('SortableProjectRow', 'cht_b')).toBe(1);
+    expect(census.count('SortableChannelRow', 'cht_b')).toBe(1);
     expect(census.count('CapySidebar')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
@@ -129,21 +133,21 @@ test('an unread count in one Project renders that Project’s row and nothing el
     await harness.unmount();
 });
 
-test('a change to a Project timestamp alone leaves the sidebar untouched', async () => {
+test('a change to a channel timestamp alone leaves the sidebar untouched', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
         harness.setChats([
             chat('cht_a', {
+                ...joined,
                 lastActivityAt: '2026-11-19T12:00:00.000Z',
                 lastMessageSequence: 7,
-                participantAgentIds: ['agt_blippy'],
             }),
-            projectB(),
+            channelB(),
             { ...blippyDm },
         ]);
     });
 
-    expect(census.count('SortableProjectRow', 'cht_a')).toBe(0);
+    expect(census.count('SortableChannelRow', 'cht_a')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
@@ -154,14 +158,14 @@ test('a change to a Project timestamp alone leaves the sidebar untouched', async
 test('an unread count in a Captain DM renders only that Captain’s row', async () => {
     const harness = await mountCapySidebar();
     const census = await harness.change(() => {
-        harness.setChats([projectA(), projectB(), { ...blippyDm, unreadCount: 2 }]);
+        harness.setChats([channelA(), channelB(), { ...blippyDm, unreadCount: 2 }]);
     });
 
     // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
     expect(harness.container.textContent).toContain('Blippy2');
     expect(census.count('CaptainNavigationRow', 'agt_blippy')).toBe(1);
     expect(census.count('CaptainSection')).toBe(0);
-    expect(census.count('SortableProjectRow')).toBe(0);
+    expect(census.count('SortableChannelRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
 
     await harness.unmount();
@@ -181,7 +185,7 @@ test('a Captain starting work renders only that Captain’s row', async () => {
     // WARNING: React Aria 1.23's Tree re-renders sibling rows; assert one row total once upstream stops.
     expect(census.count('CaptainNavigationRow', 'agt_blippy')).toBe(1);
     expect(census.count('CaptainSection')).toBe(0);
-    expect(census.count('SortableProjectRow')).toBe(0);
+    expect(census.count('SortableChannelRow')).toBe(0);
     expect(census.count('OpenTaskNavigationRow')).toBe(0);
     expect(census.count('CapySidebar')).toBe(0);
 
@@ -218,7 +222,7 @@ test('an unread message in a Task renders only that Task’s row', async () => {
 
     expect(harness.container.textContent).toContain('Composer fonts99+');
     expect(census.count('OpenTaskNavigationRow', 'tsk_1')).toBe(1);
-    expect(census.count('SortableProjectRow')).toBe(0);
+    expect(census.count('SortableChannelRow')).toBe(0);
     expect(census.count('CaptainNavigationRow')).toBe(0);
 
     await harness.unmount();

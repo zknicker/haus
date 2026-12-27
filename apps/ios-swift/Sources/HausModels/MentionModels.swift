@@ -8,18 +8,12 @@ public enum MentionOptionKind: String, Codable, Sendable {
 }
 
 public struct MentionOptionMetadata: Codable, Sendable, Equatable {
-    /// A chat option's channel appearance preset id, for example `violet`.
-    public let chatColor: String?
-    /// A chat option's channel glyph, a curated hugeicons export name.
-    public let chatIcon: String?
     /// A skill option's own description, the sentence its library entry carries.
     public let description: String?
     public let userAvatarURL: String?
     public let userHandle: String?
 
     enum CodingKeys: String, CodingKey {
-        case chatColor
-        case chatIcon
         case description
         case userAvatarURL = "userAvatarUrl"
         case userHandle

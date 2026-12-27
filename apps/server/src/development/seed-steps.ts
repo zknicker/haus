@@ -3,6 +3,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import type { ServerSummary } from '../servers/contracts.ts';
 import { ensureDevelopmentArtifactMessage } from './seed-artifact-message.ts';
 import { seedDevelopmentAutomationCauses } from './seed-automation-causes.ts';
+import { seedDevelopmentChannels } from './seed-channels.ts';
 import { ensureDevelopmentChatAttachment } from './seed-chat-attachment.ts';
 import {
     developmentComputerDataRoot,
@@ -40,6 +41,7 @@ export async function ensureDevelopmentSeedSteps(
     await seedDevelopmentInboxShowcase(db, { serverId: server.id, userId });
     await seedDevelopmentUiGallery(db, { serverId: server.id, userId });
     await seedDevelopmentAutomationCauses(db, { serverId: server.id, userId });
+    await seedDevelopmentChannels(db, { serverId: server.id, userId });
     await seedDevelopmentProjectAppearance(db, { serverId: server.id });
     await seedDevelopmentBacklog(db, { serverId: server.id, userId });
     await seedDevelopmentForgePilot(db, { serverId: server.id, userId });

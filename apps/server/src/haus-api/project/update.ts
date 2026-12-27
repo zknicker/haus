@@ -7,7 +7,7 @@ export const updateProjectProcedure = projectProcedure
     .input(projectUpdateInputSchema)
     .output(projectMutationResultSchema)
     .mutation(async ({ ctx, input }) => {
-        const { events, ...result } = await updateProject(ctx.hausDb, ctx.member, input);
+        const { events, project } = await updateProject(ctx.hausDb, ctx.member, input);
         publishRealtime(events);
-        return result;
+        return { project };
     });

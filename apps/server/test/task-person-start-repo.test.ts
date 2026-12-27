@@ -29,7 +29,7 @@ function start(requestId: string, extra: Record<string, unknown>) {
     return fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Fix the flaky export test',
         requestId,
         serverId: fixture.serverId,

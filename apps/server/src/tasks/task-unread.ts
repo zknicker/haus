@@ -1,5 +1,4 @@
 import { sql } from 'drizzle-orm';
-import { listedChats } from '../chats/chat-unread.ts';
 import { chatMessagesTable, chatsTable, tasksTable } from '../postgres/schema.ts';
 
 export function taskUnreadCount(userId: string) {
@@ -22,10 +21,15 @@ export function unreadTasks(userId: string) {
     return sql`(
         ${chatsTable.kind} = 'task'
         and ${chatsTable.deletedAt} is null
-        and (${chatsTable.serverId}, ${chatsTable.parentChatId}) in (
-            select "chats"."server_id", "chats"."id"
-            from "chats"
-            where ${listedChats(userId, 'active')}
+        and (${chatsTable.serverId}, ${chatsTable.id}) in (
+            select project_task.server_id, project_task.chat_id
+            from tasks project_task
+            join projects project
+                on project.server_id = project_task.server_id
+                and project.id = project_task.project_id
+            where project_task.chat_id is not null
+                and project.archived_at is null
+                and project.deleted_at is null
         )
         and ${taskUnreadCount(userId)} > 0
     )`;

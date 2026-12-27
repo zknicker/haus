@@ -1,64 +1,14 @@
 import { expect, test } from 'bun:test';
 import type * as z from 'zod';
 import type { AgentApiRequester } from '../agent-api-client.ts';
-import type { AgentCliMessage } from '../agent-api-schemas.ts';
-import { AgentCliError } from '../agent-error.ts';
-import type { ParsedArgs } from '../parse.ts';
+import {
+    type CapturedSend,
+    capturingSendClient,
+    depsFor,
+    message,
+    sendArgs,
+} from './agent-message-send.fixture.ts';
 import { runSend } from './agent-message-send.ts';
-
-function message(id: string, sequence: number) {
-    return {
-        attachments: [],
-        author: { id: 'usr_operator', kind: 'user', label: 'Operator', metadata: {} },
-        body_kind: 'text',
-        chat_id: 'chat_messages',
-        content: `body-${id}`,
-        created_at: `2026-08-17T12:00:${String(sequence).padStart(2, '0')}.000Z`,
-        deleted_at: null,
-        delivery_id: null,
-        id,
-        metadata: {},
-        nonce: null,
-        role: 'user',
-        sender: { description: null, handle: 'operator', type: 'human' },
-        sequence,
-    } satisfies AgentCliMessage;
-}
-
-function depsFor(client: AgentApiRequester, outputs: string[]) {
-    return {
-        client,
-        mintNonce: () => 'nonce',
-        readStdin: async () => '',
-        stdinIsTty: false,
-        write: (text: string) => outputs.push(text),
-    };
-}
-
-function sendArgs(
-    values: Record<string, string>,
-    flags: Record<string, boolean> = {},
-    valueLists: Record<string, string[]> = {}
-) {
-    return { flags, help: false, positionals: [], valueLists, values } satisfies ParsedArgs;
-}
-
-interface CapturedSend {
-    body?: Record<string, unknown>;
-}
-
-function capturingSendClient(captured: CapturedSend) {
-    return {
-        request: async <T>(_route: string, schema: z.ZodType<T>, input?: { body?: unknown }) => {
-            captured.body = input?.body as Record<string, unknown>;
-            return schema.parse({
-                message: message('msg_sent', 7),
-                recentUnread: [],
-                state: 'sent',
-            }) as T;
-        },
-    } satisfies AgentApiRequester;
-}
 
 test('send passes --cause through as the request body cause for a stdin send', async () => {
     const captured: CapturedSend = {};
@@ -178,55 +128,6 @@ test('send carries --cause in the --send-draft and --anyway modes', async () => 
         nonce: 'nonce',
         sendDraft: true,
         target: 'task:k3mq7xta',
-    });
-});
-
-test('send omits cause entirely when no fire caused the message', async () => {
-    const captured: CapturedSend = {};
-    const deps = {
-        ...depsFor(capturingSendClient(captured), []),
-        readStdin: async () => 'ordinary reply',
-    };
-
-    await runSend(sendArgs({ '--target': '#general' }), deps);
-
-    expect(captured.body).not.toHaveProperty('cause');
-});
-
-test('send rejects an empty --cause locally before any request', async () => {
-    let called = false;
-    const client: AgentApiRequester = {
-        request: async () => {
-            called = true;
-            throw new Error('unreachable');
-        },
-    };
-
-    await expect(
-        runSend(sendArgs({ '--target': '#general', '--cause': '  ' }), depsFor(client, []))
-    ).rejects.toMatchObject({ code: 'INVALID_ARG', message: '--cause requires a fire id.' });
-    expect(called).toBe(false);
-});
-
-test('send surfaces the Server INVALID_ARG message for an unusable cause', async () => {
-    const client: AgentApiRequester = {
-        request: async () => {
-            throw new AgentCliError(
-                'INVALID_ARG',
-                'cause trf_41c2d8e9 belongs to a trigger you do not own.'
-            );
-        },
-    };
-    const deps = {
-        ...depsFor(client, []),
-        readStdin: async () => 'body',
-    };
-
-    await expect(
-        runSend(sendArgs({ '--target': '#general', '--cause': 'trf_41c2d8e9' }), deps)
-    ).rejects.toMatchObject({
-        code: 'INVALID_ARG',
-        message: 'cause trf_41c2d8e9 belongs to a trigger you do not own.',
     });
 });
 

@@ -15,7 +15,7 @@ export function ProjectCell({
     value: string | null;
 }) {
     const picker = useProjectPicker({ onSelect, serverId, value });
-    const shown = picker.selected ? <ProjectValue choice={picker.selected} /> : null;
+    const shown = picker.selected ? <ProjectValue project={picker.selected} /> : null;
 
     if (isReadOnly) {
         return <CellFact label="Project">{shown}</CellFact>;
@@ -30,7 +30,7 @@ export function ProjectCell({
                 placeholder="Select a project"
                 value={value}
             >
-                <ProjectSearchList choices={picker.choices} />
+                <ProjectSearchList projects={picker.projects} />
             </CellPicker>
             {picker.dialog}
         </>

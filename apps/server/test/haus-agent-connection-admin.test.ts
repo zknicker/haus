@@ -27,7 +27,7 @@ beforeAll(async () => {
         if (!project) {
             throw new Error(`missing Project ${name}`);
         }
-        return { id: project.chatId, key: project.key, name: project.name };
+        return { id: project.id, key: project.key, name: project.name };
     };
     captains = pick('captains');
     product = pick('product');

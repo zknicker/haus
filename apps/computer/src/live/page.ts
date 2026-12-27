@@ -4,6 +4,7 @@ import { SystemCdpProber } from '../browser/cdp-probe.ts';
 import { getBrowserService } from '../browser/service.ts';
 import { readTabList } from '../browser/tab-plan.ts';
 import { runtimeSearchPath } from '../runtime-discovery.ts';
+import { webOrigin } from './browser-targets.ts';
 import { screenSocket } from './source.ts';
 
 const targets = z.array(z.object({ id: z.string(), type: z.string(), url: z.string() }));
@@ -75,13 +76,8 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
             await run(['tab', label]);
         }
         const selected = (await listing()).find((tab) => tab.active);
-        const origin = URL.parse(selected?.url ?? '')?.origin;
-        if (
-            !origin ||
-            !/^https?:\/\//u.test(origin) ||
-            selected?.label !== label ||
-            selected.tabId !== known.tabId
-        ) {
+        const origin = webOrigin(selected?.url ?? '');
+        if (!origin || selected?.label !== label || selected.tabId !== known.tabId) {
             throw new Error('Tab changed');
         }
         const marker = 'data-haus-' + crypto.randomUUID();
@@ -95,7 +91,7 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
                 if (
                     page.type !== 'page' ||
                     !/^[a-f0-9]+$/iu.test(page.id) ||
-                    URL.parse(page.url)?.origin !== origin
+                    webOrigin(page.url) !== origin
                 ) {
                     continue;
                 }
@@ -103,6 +99,7 @@ export async function agentPage(root: string, agentId: string, signal: AbortSign
                 if (socket) {
                     return {
                         socket,
+                        targetId: page.id,
                         origin,
                         valid: () =>
                             getBrowserService() === service &&

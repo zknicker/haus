@@ -2,11 +2,12 @@ import { expect, test } from 'bun:test';
 import { addClaimPeer, suiteState } from './haus-claims.fixture.ts';
 import { createHausClient } from './haus-client.ts';
 import { captureAllTopics, publishedKinds } from './realtime-capture.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 export function registerPromotesOneCanonicalServerCases() {
     test('promotes one canonical Server message into a claim', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Server',
             slug: 'claim-server',
         });
@@ -48,10 +49,6 @@ export function registerPromotesOneCanonicalServerCases() {
                 claim: { messageId: sent.message.id, number: 1 },
             },
         ]);
-        const children = (await suiteState.harness.sql`
-        select id from chats where server_id = ${server.id} and parent_chat_id = ${chatId}
-    `) as { id: string }[];
-        expect(children).toEqual([]);
         const promotionMessages = await suiteState.owner.trpc.chat.messages.query({
             chatId,
             serverId: server.id,
@@ -73,7 +70,7 @@ export function registerPromotesOneCanonicalServerCases() {
     });
 
     test('does not promote a Task message into human work', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Unclaimable Task Message',
             slug: 'unclaimable-task-message',
         });
@@ -98,7 +95,7 @@ export function registerPromotesOneCanonicalServerCases() {
     });
 
     test('creates a claim-message atomically and replays the same nonce idempotently', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Create',
             slug: 'claim-create',
         });
@@ -135,7 +132,7 @@ export function registerPromotesOneCanonicalServerCases() {
     });
 
     test('lists a DM claim with its peer identity', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim DM Peer',
             slug: 'claim-dm-peer',
         });
@@ -163,8 +160,35 @@ export function registerPromotesOneCanonicalServerCases() {
         peer.client.close();
     });
 
+    test('lists claims in channels a person has not joined, and never those in a DM between others', async () => {
+        const server = await createTestServer(suiteState.owner, {
+            displayName: 'Claim Visibility',
+            slug: 'claim-visibility',
+        });
+        const chatId = server.channels[0].id;
+        const peer = await addClaimPeer(server.id);
+        const reader = await addClaimPeer(server.id);
+        const dm = await suiteState.owner.trpc.chat.ensureDm.mutate({
+            peerUserId: peer.userId,
+            serverId: server.id,
+        });
+        for (const target of [chatId, dm.id]) {
+            await suiteState.owner.trpc.claim.create.mutate({
+                chatId: target,
+                content: 'Who sees this?',
+                nonce: `claim-visibility-${target}`,
+                serverId: server.id,
+            });
+        }
+
+        const { claims } = await reader.client.trpc.claim.list.query({ serverId: server.id });
+        expect(claims.map(({ claim }) => claim.chatId)).toEqual([chatId]);
+        peer.client.close();
+        reader.client.close();
+    });
+
     test('rejects claim creation in a Task as a bad request', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Task Create',
             slug: 'claim-task-create',
         });
@@ -185,7 +209,7 @@ export function registerPromotesOneCanonicalServerCases() {
     });
 
     test('blocks a nonmember from creating a claim', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Unknown User',
             slug: 'claim-unknown-user',
         });

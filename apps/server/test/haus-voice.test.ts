@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { messageCreatedTopic } from '../src/realtime/topics.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import type { JsonObject } from './json-value.ts';
@@ -120,11 +121,8 @@ test('requires membership, private DM access, and the exact app protocol', async
     await stranger.trpc.server.create.mutate({ displayName: 'Stranger', slug: 'stranger' });
     await expect(rejectedCall(stranger.sessionToken)).resolves.toBe(403);
     await expect(rejectedCall(owner.sessionToken, appProtocolVersion + 1)).resolves.toBe(403);
-    const channel = (await owner.trpc.chat.list.query({ serverId })).find(
-        (chat) => chat.kind === 'channel'
-    );
-    expect(channel?.kind).toBe('channel');
-    await expect(rejectedCall(owner.sessionToken, appProtocolVersion, channel?.id)).resolves.toBe(
+    const channel = await createTestChannel(owner, { name: 'voice-channel', serverId });
+    await expect(rejectedCall(owner.sessionToken, appProtocolVersion, channel.id)).resolves.toBe(
         403
     );
     stranger.close();

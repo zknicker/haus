@@ -12,6 +12,7 @@ import { useDmEnsure } from '../../../hooks/servers/use-dm-ensure.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import { WindowTitle } from '../../../hooks/shell/use-window-title.ts';
 import { useViewportBelow } from '../../../hooks/use-viewport-below.ts';
+import { canPostIn } from '../../../lib/channel-membership.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { agentPanelKey, agentPanelSubject } from '../../agent-panel/agent-panel-model.ts';
 import { CaptainSidePanel } from '../../agent-panel/agent-panel.tsx';
@@ -74,7 +75,7 @@ export function ChatView({
     const peerRetired = chat.kind === 'captain' && chat.peerAgentRetired;
     const chatName =
         chat.kind === 'channel'
-            ? (chat.name ?? 'project')
+            ? (chat.name ?? 'channel')
             : chat.peerAgentId
               ? (chat.peerAgentDisplayName ?? 'Captain')
               : `DM · ${humans.name(chat.peerUserId)}`;
@@ -168,12 +169,15 @@ export function ChatView({
                 scrollerRef={scrollerRef}
                 renderTimelineContent={(scrollContentRef) => (
                     <ChatTranscript
+                        canReact={canPostIn(chat, server.viewerUserId)}
                         chatId={chat.id}
                         messages={transcriptMessages}
                         onOpenArtifact={openArtifact}
                         onOpenInlineReply={revealMessage}
                         onReferenceActivate={handleReferenceActivate}
-                        onSelectInlineReply={selectInlineReply}
+                        onSelectInlineReply={
+                            canPostIn(chat, server.viewerUserId) ? selectInlineReply : undefined
+                        }
                         onStartDm={startDm}
                         onVisibleSequenceChange={visibleSequence.set}
                         ownerAgentId={

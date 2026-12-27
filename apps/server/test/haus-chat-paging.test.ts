@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -22,7 +23,7 @@ afterAll(async () => {
 });
 
 test('chat history traverses 1001 messages in both directions without gaps or duplicates', async () => {
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Bidirectional paging',
         slug: 'bidirectional-paging',
     });
@@ -147,7 +148,7 @@ test('chat history traverses 1001 messages in both directions without gaps or du
     expect(emptyAfter.nextBeforeSequence).toBe(1002);
     expect(emptyAfter.nextAfterSequence).toBeNull();
 
-    const singleServer = await owner.trpc.server.create.mutate({
+    const singleServer = await createTestServer(owner, {
         displayName: 'Single-message paging',
         slug: 'single-message-paging',
     });
@@ -184,7 +185,7 @@ test('chat history traverses 1001 messages in both directions without gaps or du
 });
 
 test('around and directional cursors honor inline-root filters and not-found anchors', async () => {
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Filtered paging',
         slug: 'filtered-paging',
     });

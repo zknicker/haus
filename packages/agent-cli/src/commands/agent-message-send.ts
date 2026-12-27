@@ -6,9 +6,11 @@ import type { SubCommand } from '../subcommand.ts';
 import { assertAgentTarget, requiredValue, valuesFor } from './agent-command-utils.ts';
 import { defaultMessageDeps, type MessageDeps } from './agent-message-deps.ts';
 import {
+    fromFlagDescription,
     HEREDOC_RECIPE,
     heredocError,
     optionalCause,
+    optionalFrom,
     validateDraftOptions,
 } from './agent-message-input.ts';
 
@@ -40,6 +42,11 @@ export const messageSendSubcommand: SubCommand = {
             description: 'Record the trigger or reminder fire this message answers',
         },
         {
+            name: '--from',
+            valueName: '<messageId>',
+            description: fromFlagDescription,
+        },
+        {
             name: '--done',
             description:
                 'This message answers the request where it arrived: an inline reply in a channel or DM, or a post in the Task it arrived in. People there stop seeing you work. Omit on interim posts',
@@ -52,7 +59,7 @@ export const messageSendSubcommand: SubCommand = {
     positionals: [],
     run: (args) => runSend(args, defaultMessageDeps()),
     summary: 'Send a message body read only from stdin',
-    usage: 'haus message send --target <t> [--reply-to <messageId>] [--attachment-id <id> ...] [--cause <fireId>] [--done] [--send-draft] [--anyway]',
+    usage: 'haus message send --target <t> [--reply-to <messageId>] [--attachment-id <id> ...] [--cause <fireId>] [--from <messageId>] [--done] [--send-draft] [--anyway]',
 };
 
 export async function runSend(args: ParsedArgs, deps: MessageDeps) {
@@ -74,6 +81,7 @@ export async function runSend(args: ParsedArgs, deps: MessageDeps) {
     const replyToMessageId =
         args.values['--reply-to'] === undefined ? undefined : requiredValue(args, '--reply-to');
     const cause = optionalCause(args);
+    const from = optionalFrom(args);
     validateDraftOptions({ attachmentIds, continueAnyway, replyToMessageId, sendDraft });
     const stdin = deps.stdinIsTty ? '' : await deps.readStdin();
     if (sendDraft && stdin.trim()) {
@@ -88,6 +96,7 @@ export async function runSend(args: ParsedArgs, deps: MessageDeps) {
     const body = {
         ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
         ...(cause ? { cause } : {}),
+        ...(from ? { from } : {}),
         ...(replyToMessageId ? { replyToMessageId } : {}),
         ...(deps.compositionId ? { compositionId: deps.compositionId } : {}),
         ...(sendDraft ? {} : { content: stdin }),

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
@@ -12,7 +13,7 @@ const slug = 'departure-hq';
 beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_departure_owner', ['departure-owner@haus.test']);
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Departure HQ',
         slug,
     });

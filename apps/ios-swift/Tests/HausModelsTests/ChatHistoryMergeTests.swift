@@ -33,6 +33,7 @@ final class ChatHistoryMergeTests: XCTestCase {
         let json = """
         {
           "attachments": [],
+          "channelPosts": [],
           "author": {"agentId":"agent_cove","kind":"agent","profile":null},
           "chatId":"chat_cove",
           "content":"\(content)",

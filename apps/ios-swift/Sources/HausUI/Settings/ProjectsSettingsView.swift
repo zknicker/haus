@@ -5,6 +5,7 @@ import SwiftUI
 struct ProjectsSettingsView: View {
     let projects: [SettingsProject]?
     let reload: @Sendable () async throws -> Void
+    let restore: (@MainActor (_ projectID: String) async throws -> Void)?
     let onOpen: (String) -> Void
 
     @State private var failure: String?
@@ -13,19 +14,23 @@ struct ProjectsSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if let projects {
+                    let active = projects.filter { $0.archivedAt == nil }
                     SettingsListGroup {
-                        if projects.isEmpty {
+                        if active.isEmpty {
                             AutomationNote("No Projects yet.")
                         }
-                        ForEach(projects) { project in
-                            DisclosureRow(
-                                project.name,
+                        ForEach(active) { project in
+                            SettingsMarkedRow(
+                                title: project.name,
                                 value: project.key,
-                                icon: .channel,
-                                showsDivider: project.id != projects.last?.id
-                            ) { onOpen(project.id) }
+                                showsDivider: project.id != active.last?.id,
+                                action: { onOpen(project.id) }
+                            ) { side in
+                                ProjectIconBox(appearance: project.appearance, size: side)
+                            }
                         }
                     }
+                    ArchivedProjectsSection(projects: projects.filter { $0.archivedAt != nil }, restore: restore)
                 } else if let failure {
                     SettingsListGroup { AutomationNote(failure) }
                 }
@@ -86,7 +91,7 @@ struct ProjectSettingsDetailView: View {
 
 #Preview("Projects") {
     NavigationStack {
-        ProjectsSettingsView(projects: SettingsFixtures.projects, reload: {}, onOpen: { _ in })
+        ProjectsSettingsView(projects: SettingsFixtures.projects, reload: {}, restore: { _ in }, onOpen: { _ in })
     }
 }
 

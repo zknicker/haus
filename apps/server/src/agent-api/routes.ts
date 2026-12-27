@@ -60,9 +60,9 @@ const directoryQuerySchema = z.object({
     agents: z.coerce.boolean().default(false),
     channels: z.coerce.boolean().default(false),
     humans: z.coerce.boolean().default(false),
-    home: z.coerce.boolean().default(false),
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).max(10_000).default(0),
+    projects: z.coerce.boolean().default(false),
     query: z.string().trim().min(1).max(200).optional(),
 });
 const targetQuerySchema = z.object({ target: z.string().trim().min(1).max(200) });
@@ -102,7 +102,11 @@ export function registerAgentApiRoutes(
         modelCatalog: options.modelCatalog,
         postCommitWork: options.postCommitWork,
     });
-    registerAgentChannelRoutes(app, { db: options.db });
+    registerAgentChannelRoutes(app, {
+        agentDelivery: options.agentDelivery,
+        db: options.db,
+        postCommitWork: options.postCommitWork,
+    });
     registerAgentComputerRoutes(app, { computers: options.computers, db: options.db });
     registerAgentConnectionRoutes(app, options.db);
     registerAgentDecisionRoutes(app, {

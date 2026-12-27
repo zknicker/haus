@@ -33,7 +33,6 @@ struct RichMessageContentView: View {
                 .padding(.top, headingInset(for: block, at: index))
             }
         }
-        .task { ChannelIconCatalog.shared.load() }
         .task(id: avatarURLs) { await loadAvatars() }
     }
 
@@ -54,18 +53,13 @@ struct RichMessageContentView: View {
     /// avatar's presence is `AvatarImageCache`'s answer alone, never a
     /// per-view set: the cache restores an evicted avatar from its disk bytes
     /// and only reports absence once those are gone too, so a recycled row
-    /// cannot flip a drawn avatar back to initials. Reading the channel
-    /// catalog here is also what subscribes this body to its one-time load.
+    /// cannot flip a drawn avatar back to initials.
     private var markRevision: Int {
         var hasher = Hasher()
         hasher.combine(loadedAvatarURLs)
         for case .reference(let reference) in blocks.flatMap(\.segments) {
             if let url = reference.avatarURL {
                 hasher.combine(AvatarImageCache.shared.image(for: url) != nil)
-            }
-            if reference.kind == .channel {
-                let appearance = reference.channelAppearance ?? .default
-                hasher.combine(ChannelIconCatalog.shared.subpaths(for: appearance.icon) != nil)
             }
         }
         return hasher.finalize()

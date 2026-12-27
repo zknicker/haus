@@ -57,7 +57,7 @@ test('a Captain assigning an Issue to a Task it started does not wake itself', a
         { agentId: seed.agentId, kind: 'captain' },
         {
             assignee: { kind: 'task', taskId },
-            projectId: seed.channelId,
+            projectId: board.projectId,
             serverId: seed.serverId,
             title: 'Self-staffed',
         }

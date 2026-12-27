@@ -3,6 +3,7 @@ import type { Chat } from '@haus/api';
 import { QueryClient } from '@tanstack/react-query';
 import { httpLink } from '@trpc/client';
 import { createTRPCQueryUtils } from '@trpc/react-query';
+import { testChat } from '../../features/chats/chat.fixture.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryClientDefaultOptions } from '../../lib/query-policy.ts';
 import {
@@ -98,28 +99,5 @@ function unread(utils: ReturnType<typeof cache>['utils']) {
 }
 
 function row(id: string, unreadCount: number, lastMessageSequence: number) {
-    return {
-        archivedAt: null,
-        archivedByUserId: null,
-        captainChat: null,
-        color: null,
-        createdAt: '2026-01-01T00:00:00Z',
-        description: null,
-        icon: null,
-        id,
-        isAll: false,
-        kind: 'channel',
-        lastActivityAt: null,
-        lastMessage: null,
-        lastMessageSequence,
-        name: id,
-        participantAgentIds: [],
-        participantUserIds: [],
-        peerAgentDisplayName: null,
-        peerAgentId: null,
-        peerAgentRetired: false,
-        peerUserId: null,
-        serverId,
-        unreadCount,
-    } satisfies Chat;
+    return testChat({ id, lastMessageSequence, name: id, serverId, unreadCount });
 }

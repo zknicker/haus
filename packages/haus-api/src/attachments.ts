@@ -28,7 +28,8 @@ export type AttachmentMetadata = z.infer<typeof attachmentMetadataSchema>;
 
 export const attachmentReserveInputSchema = z
     .object({
-        chatId: idSchema,
+        /** Null for a file of a Task the person is about to start. */
+        chatId: idSchema.nullable(),
         filename: attachmentFilenameSchema,
         mediaType: attachmentMetadataSchema.shape.mediaType,
         nonce: z.string().trim().min(1).max(128),

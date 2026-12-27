@@ -1,5 +1,6 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { requireChatWritable } from '../chats/chat-access.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import {
@@ -115,10 +116,9 @@ export async function scheduleReminder(
             homeTimezone: agent.homeTimezone,
             now,
         });
-        await requireChatWritable(tx, {
-            chatId: input.anchorChatId,
-            serverId: input.serverId,
-        });
+        const { anchorChatId: chatId, serverId } = input;
+        await requireChatWritable(tx, { chatId, serverId });
+        await requireAgentPostsInLane(tx, { agentId, chatId, serverId });
         if (fireAt.getTime() <= now.getTime()) {
             throw new ReminderScheduleExpiredError();
         }

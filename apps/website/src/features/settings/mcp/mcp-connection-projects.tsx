@@ -4,6 +4,7 @@ import { Separator, Switch } from '@heroui/react';
 import { Fragment } from 'react';
 import { useProjectConnection } from '../../../hooks/projects/use-project-connection.ts';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
+import { activeProjects } from '../../../lib/project-homes.ts';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { ConnectionSection } from './connection-section.tsx';
 import type { McpConnection } from './mcp-server-shared.ts';
@@ -15,9 +16,7 @@ export function McpProjectAccessSection({
     connection: McpConnection;
     serverId: string;
 }) {
-    const projects = (useProjects(serverId).data ?? []).filter(
-        (project) => !(project.isHaus || project.archived)
-    );
+    const projects = activeProjects(useProjects(serverId).data ?? []);
     const granted = new Set(connection.projects.map((project) => project.id));
 
     return (
@@ -25,11 +24,11 @@ export function McpProjectAccessSection({
             <ItemCardGroup>
                 {projects.length > 0 ? (
                     projects.map((project, index) => (
-                        <Fragment key={project.chatId}>
+                        <Fragment key={project.id}>
                             {index > 0 ? <Separator /> : null}
                             <ProjectAccessRow
                                 connection={connection}
-                                granted={granted.has(project.chatId)}
+                                granted={granted.has(project.id)}
                                 project={project}
                                 serverId={serverId}
                             />
@@ -54,16 +53,16 @@ function ProjectAccessRow({
     project: Project;
     serverId: string;
 }) {
-    const change = useProjectConnection(serverId, project.chatId);
+    const change = useProjectConnection(serverId, project.id);
 
     return (
         <ItemCard>
             <ItemCard.Content>
-                <ItemCard.Title>#{project.name}</ItemCard.Title>
+                <ItemCard.Title>{project.name}</ItemCard.Title>
             </ItemCard.Content>
             <ItemCard.Action>
                 <Switch
-                    aria-label={`Use ${connection.name} in #${project.name}`}
+                    aria-label={`Use ${connection.name} in ${project.name}`}
                     isDisabled={!(granted || connection.connected)}
                     isSelected={granted}
                     onChange={(enabled) => change.setConnection(connection.id, enabled)}

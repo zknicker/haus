@@ -25,7 +25,7 @@ function seedOnStudio(input: { captainId?: string; starterUserId?: string }) {
     return seedTaskAgent(fixture.harness, {
         ...input,
         computerId: studioId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
 }

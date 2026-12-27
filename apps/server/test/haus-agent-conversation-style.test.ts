@@ -174,7 +174,7 @@ test('no other Agent API surface reads a conversation style', async () => {
     for (const [path, query] of [
         ['/api/agent/profile', { target: '@peer' }],
         ['/api/agent/server', { agents: 'true', channels: 'true', humans: 'true' }],
-        ['/api/agent/channels/info', { target: '#product' }],
+        ['/api/agent/channels', {}],
         ['/api/agent/channels/members', { target: '#product' }],
     ] as const) {
         const url = new URL(path, fixture.harness.url);

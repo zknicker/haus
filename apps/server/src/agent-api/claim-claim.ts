@@ -1,6 +1,5 @@
 import type { ClaimConflict } from '@haus/api';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { requireChatWritable } from '../chats/chat-access.ts';
 import { buildClaimConflict } from '../claims/claim-conflict.ts';
 import { prepareClaimEvent } from '../claims/claim-events.ts';
 import { claimHasOtherOwnerForAgent } from '../claims/claim-ownership.ts';
@@ -11,7 +10,11 @@ import type { PreparedRealtimeEvent } from '../realtime/topic.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { AgentClaimError } from './claim-error.ts';
 import { hasUnseenClaimContext } from './claim-freshness.ts';
-import { queryAgentClaims, resolveAgentClaimWriteTarget } from './claim-lookup.ts';
+import {
+    queryAgentClaims,
+    requireAgentClaimWrite,
+    resolveAgentClaimTarget,
+} from './claim-lookup.ts';
 import { followClaim, promoteAgentMessageClaim } from './claim-promotion.ts';
 import { type AgentClaimRow, claimRows } from './claim-row.ts';
 import { resolveAgentMessage } from './message-read.ts';
@@ -34,13 +37,13 @@ export async function claimAgentClaims(
     runner: ResolvedRunner,
     input: { messageId?: string; numbers?: number[]; target: string }
 ) {
-    const chatId = await resolveAgentClaimWriteTarget(db, runner, input.target);
+    const chatId = await resolveAgentClaimTarget(db, runner, input.target);
     const messageId = input.messageId
         ? (await resolveAgentMessage(db, runner, input.messageId)).id
         : undefined;
     return await db.transaction(async (tx) => {
         await lockServerRow(tx, runner.serverId);
-        await requireChatWritable(tx, { chatId, serverId: runner.serverId });
+        await requireAgentClaimWrite(tx, runner, chatId);
         const events: PreparedRealtimeEvent[] = [];
         const found = await queryAgentClaims(tx, runner, chatId, {
             messageId,

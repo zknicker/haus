@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A conversation or Task row on Home, one line at every width.
+/// A channel or Task row on Home, one line at every width.
 struct HomeRow: View {
     let row: HomeRowPresentation
     let now: Date
@@ -23,7 +23,7 @@ struct HomeRow: View {
             DenseListTrailing(isUnread: row.isUnread)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(row.isUnread ? "Unread, \(row.meta(now: now))" : row.meta(now: now))
+        .accessibilityValue(row.accessibilityValue(now: now))
     }
 
     @ViewBuilder
@@ -33,8 +33,8 @@ struct HomeRow: View {
             CaptainFaceMark(captain: captain, side: denseMark)
         case .person(let name, let avatarURL):
             AvatarView(name: name, url: avatarURL, size: denseMark)
-        case .project(let appearance):
-            ChannelIconBox(appearance: appearance, size: denseMark, glyphSize: denseMark * 2 / 3)
+        case .channel:
+            ChannelIconBox(size: denseMark, glyphSize: denseMark * 2 / 3)
         case .task(let state):
             TaskActivityDisc(state: state, size: denseDisc, surface: HausPlatformColor.canvas)
         }
@@ -52,7 +52,7 @@ struct HomeRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(row.isUnread ? "Unread, \(row.meta(now: now))" : row.meta(now: now))
+        .accessibilityValue(row.accessibilityValue(now: now))
     }
 
     @ViewBuilder
@@ -62,8 +62,8 @@ struct HomeRow: View {
             CaptainFaceMark(captain: captain, side: side)
         case .person(let name, let avatarURL):
             AvatarView(name: name, url: avatarURL, size: side)
-        case .project(let appearance):
-            ChannelIconBox(appearance: appearance, size: side)
+        case .channel:
+            ChannelIconBox(size: side)
         case .task(let state):
             TaskActivityDisc(
                 state: state,

@@ -2,6 +2,7 @@ import {
     formatAttachmentSuffix,
     formatInboxTime,
     formatInlineReplyContext,
+    formatMessageAskedIn,
     formatSenderLabel,
     indentContinuationLines,
     shortInboxId,
@@ -25,7 +26,13 @@ export function formatHistoryLine(message: AgentCliMessage) {
         ...senderTimezoneField(message),
         `type=${message.sender.type}`,
     ];
-    return `[${attributes.join(' ')}] ${formatSender(message)}: ${indentContinuationLines(message.content)}${messageSuffixes(message)}${formatInlineReplyContext(message.reply)}`;
+    return `[${attributes.join(' ')}] ${formatSender(message)}: ${indentContinuationLines(message.content)}${messageSuffixes(message)}${formatInlineReplyContext(message.reply)}${askedInLine(message)}`;
+}
+
+function askedInLine({ asked_in: askedIn }: AgentCliMessage) {
+    return askedIn
+        ? `\n${formatMessageAskedIn({ messageId: askedIn.message_id, target: askedIn.target })}`
+        : '';
 }
 
 export function formatDeliveryEnvelope(target: string, message: AgentCliMessage) {
@@ -36,7 +43,7 @@ export function formatDeliveryEnvelope(target: string, message: AgentCliMessage)
         ...senderTimezoneField(message),
         `type=${message.sender.type}`,
     ];
-    return `[${attributes.join(' ')}] ${formatSender(message)}: ${indentContinuationLines(message.content)}${messageSuffixes(message)}${formatInlineReplyContext(message.reply)}`;
+    return `[${attributes.join(' ')}] ${formatSender(message)}: ${indentContinuationLines(message.content)}${messageSuffixes(message)}${formatInlineReplyContext(message.reply)}${askedInLine(message)}`;
 }
 
 /**

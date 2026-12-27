@@ -19,7 +19,7 @@ export function useAgentHomeMove(serverId: string) {
                             return {
                                 ...project,
                                 homeAgentIds:
-                                    project.chatId === projectId ? [...others, agentId] : others,
+                                    project.id === projectId ? [...others, agentId] : others,
                             };
                         })
                     ),

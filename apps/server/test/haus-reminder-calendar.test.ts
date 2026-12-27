@@ -7,8 +7,10 @@ import {
     tickReminders,
 } from '../src/reminders/reminders.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 const agentId = 'agt_calendar_author';
 let anchorMessageId: string;
@@ -22,7 +24,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = createHausClient(harness, await harness.humans.mintSessionToken('user_calendar_owner'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Calendar Server',
         slug: 'calendar-server',
     });
@@ -39,6 +41,7 @@ beforeAll(async () => {
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${serverId}, 'calendar-cove', 'Cove', 'UTC', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId, serverId });
 });
 
 afterAll(async () => {

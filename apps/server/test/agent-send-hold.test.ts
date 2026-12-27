@@ -13,7 +13,7 @@ import {
     postMessage,
     readerRunner,
     seedReader,
-    homeAgentIn,
+    joinChannel,
 } from './agent-read.fixture.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
@@ -36,7 +36,7 @@ test('history from before an Agent joined never holds its first send', async () 
     for (let index = 0; index < 72; index += 1) {
         await postMessage(db, seed, { chatId: seed.channelId, content: `Old ${index}` });
     }
-    await homeAgentIn(db, {
+    await joinChannel(db, {
         agentId: seed.agentId,
         chatId: seed.channelId,
         serverId: seed.serverId,
@@ -88,7 +88,7 @@ test('text a Task writes posts past an unseen message, which still holds its nex
     const { chatId } = await addTask(db, seed, {
         anchorId: anchor.id,
         followed: true,
-        parentChatId: seed.channelId,
+        channelId: seed.channelId,
     });
     const runner = readerRunner(seed, 'run_spoken');
     const unseen = await postMessage(db, seed, { chatId, content: 'Also add a flag.' });
@@ -106,7 +106,7 @@ test('a Task holds for every unseen message, delivered or not, as Raft counts it
     const { chatId: taskChatId } = await addTask(db, seed, {
         anchorId: anchor.id,
         followed: true,
-        parentChatId: seed.channelId,
+        channelId: seed.channelId,
     });
     const reply = await postMessage(db, seed, { chatId: taskChatId, content: 'Earlier reply.' });
     const runner = readerRunner(seed, 'run_task_hold');

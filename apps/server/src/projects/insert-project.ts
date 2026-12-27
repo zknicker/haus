@@ -1,36 +1,24 @@
 import type { HausDatabase } from '../postgres/connection.ts';
 import { violatesConstraint } from '../postgres/constraint-violation.ts';
-import { channelParticipantsTable, chatsTable, projectsTable } from '../postgres/schema.ts';
-import { ChannelNameTakenError } from './project-errors.ts';
+import { projectsTable } from '../postgres/schema.ts';
+import { ProjectNameTakenError } from './project-errors.ts';
 import { claimProjectKey } from './project-key.ts';
 
-export interface NewProject {
-    chat: Omit<typeof chatsTable.$inferInsert, 'kind' | 'serverId'> & { id: string; name: string };
-    key?: string;
-    serverId: string;
-    userIds: readonly string[];
-}
+export type NewProject = Omit<typeof projectsTable.$inferInsert, 'taskKeyId'> & { key?: string };
 
-export async function insertProject(tx: HausDatabase, input: NewProject) {
-    const { serverId } = input;
+export async function insertProject(tx: HausDatabase, { key, ...project }: NewProject) {
+    const claimed = await claimProjectKey(tx, {
+        key,
+        name: project.name,
+        serverId: project.serverId,
+    });
     try {
-        await tx.insert(chatsTable).values({ ...input.chat, kind: 'channel', serverId });
+        await tx.insert(projectsTable).values({ ...project, taskKeyId: claimed.taskKeyId });
     } catch (error) {
-        if (violatesConstraint(error, 'chats_server_channel_name_key')) {
-            throw new ChannelNameTakenError();
+        if (violatesConstraint(error, 'projects_server_name_key')) {
+            throw new ProjectNameTakenError();
         }
         throw error;
     }
-    if (input.userIds.length > 0) {
-        await tx
-            .insert(channelParticipantsTable)
-            .values(input.userIds.map((userId) => ({ chatId: input.chat.id, serverId, userId })));
-    }
-    const { taskKeyId, movedFiles } = await claimProjectKey(tx, {
-        key: input.key,
-        name: input.chat.name,
-        serverId,
-    });
-    await tx.insert(projectsTable).values({ chatId: input.chat.id, serverId, taskKeyId });
-    return { taskKeyId, movedFiles };
+    return claimed;
 }

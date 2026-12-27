@@ -6,13 +6,24 @@ public struct SettingsProject: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
     public let key: String
+    public let appearance: ProjectAppearance
     public let defaultMachine: String?
+    public let archivedAt: Date?
 
-    public init(id: String, name: String, key: String, defaultMachine: String? = nil) {
+    public init(
+        id: String,
+        name: String,
+        key: String,
+        appearance: ProjectAppearance = .default,
+        defaultMachine: String? = nil,
+        archivedAt: Date? = nil
+    ) {
         self.id = id
         self.name = name
         self.key = key
+        self.appearance = appearance
         self.defaultMachine = defaultMachine
+        self.archivedAt = archivedAt
     }
 }
 
@@ -83,6 +94,8 @@ public struct SettingsServerContent {
     /// `modelConnections.list`; nil until it has loaded or when it is denied.
     public let modelConnections: [SettingsModelConnection]?
     public let reloadProjects: @Sendable () async throws -> Void
+    /// Takes a Project out of the archive; nil when the reader may not.
+    public let restoreProject: (@MainActor (_ projectID: String) async throws -> Void)?
     /// `artifact.list` for one Drive folder, by its path prefix.
     public let loadDrive: @Sendable (String) async throws -> DriveListing
     public let openDriveFile: @MainActor (DriveFilePresentation) -> Void
@@ -91,12 +104,14 @@ public struct SettingsServerContent {
         projects: [SettingsProject]?,
         modelConnections: [SettingsModelConnection]?,
         reloadProjects: @escaping @Sendable () async throws -> Void,
+        restoreProject: (@MainActor (_ projectID: String) async throws -> Void)?,
         loadDrive: @escaping @Sendable (String) async throws -> DriveListing,
         openDriveFile: @escaping @MainActor (DriveFilePresentation) -> Void
     ) {
         self.projects = projects
         self.modelConnections = modelConnections
         self.reloadProjects = reloadProjects
+        self.restoreProject = restoreProject
         self.loadDrive = loadDrive
         self.openDriveFile = openDriveFile
     }
@@ -106,6 +121,7 @@ public struct SettingsServerContent {
             projects: SettingsFixtures.projects,
             modelConnections: SettingsFixtures.modelConnections,
             reloadProjects: {},
+            restoreProject: { _ in },
             loadDrive: { _ in DriveListing(folders: [], files: []) },
             openDriveFile: { _ in }
         )
@@ -114,7 +130,14 @@ public struct SettingsServerContent {
 
 extension SettingsFixtures {
     public static let projects = [
-        SettingsProject(id: "project-haus", name: "haus", key: "HAUS", defaultMachine: "Zach's MacBook Pro"),
+        SettingsProject(
+            id: "project-haus",
+            name: "haus",
+            key: "HAUS",
+            appearance: ProjectAppearance(icon: "RocketIcon", color: "violet"),
+            defaultMachine: "Zach's MacBook Pro"
+        ),
+        SettingsProject(id: "project-atlas", name: "atlas", key: "ATL", archivedAt: .now.addingTimeInterval(-604_800)),
     ]
 
     public static let modelConnections = [

@@ -2,13 +2,11 @@ import type { Project } from '@haus/api';
 import { Autocomplete, type Key, Label, ListBox, SearchField, Separator } from '@heroui/react';
 import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { ChannelIconBox } from '../../components/chats/channel-icon-box.tsx';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useProjects } from '../../hooks/projects/use-projects.ts';
-import { useChatAppearances } from '../../hooks/servers/use-chats.ts';
-import { useCreateServerChannel } from '../../hooks/servers/use-create-server-channel.ts';
-import { matchesProjectSearch, projectChoice, projectChoices } from '../../lib/project-homes.ts';
-import { ChannelCreateDialog } from './channel-create-dialog.tsx';
+import { activeProjects, matchesProjectSearch } from '../../lib/project-homes.ts';
+import { ProjectCreateDialog } from './project-create-dialog.tsx';
 
 const newProjectKey = 'new-project';
 
@@ -54,7 +52,7 @@ export function ProjectSelect({
                     <Autocomplete.Value>
                         {({ defaultChildren }) =>
                             picker.selected ? (
-                                <ProjectValue choice={picker.selected} />
+                                <ProjectValue project={picker.selected} />
                             ) : (
                                 defaultChildren
                             )
@@ -63,7 +61,7 @@ export function ProjectSelect({
                     <Autocomplete.Indicator />
                 </Autocomplete.Trigger>
                 <Autocomplete.Popover>
-                    <ProjectSearchList choices={picker.choices} />
+                    <ProjectSearchList projects={picker.projects} />
                 </Autocomplete.Popover>
             </Autocomplete>
             {picker.dialog}
@@ -83,66 +81,43 @@ export function useProjectPicker({
     value: string | null;
 }) {
     const projects = useProjects(serverId).data ?? noProjects;
-    const chats = useChatAppearances(serverId);
-    const create = useCreateServerChannel();
     const [creating, setCreating] = React.useState(false);
-    const choices = projectChoices(projects, chats, except);
-    const current = projects.find((project) => project.chatId === value);
-    const created = create.data?.chat.id === value ? create.data : undefined;
-    const selected =
-        (current && projectChoice(current, chats.get(current.chatId))) ??
-        (created ? projectChoice(created.project, created.chat) : null);
 
     return {
-        choices,
         dialog: (
-            <ChannelCreateDialog
-                errorMessage={create.error?.message ?? null}
-                isPending={create.isPending}
+            <ProjectCreateDialog
                 onClose={() => setCreating(false)}
-                serverId={serverId}
-                onSubmit={(input) =>
-                    create.mutate(
-                        { ...input, serverId },
-                        {
-                            onSuccess: ({ chat }) => {
-                                setCreating(false);
-                                onSelect(chat.id);
-                            },
-                        }
-                    )
-                }
+                onCreated={onSelect}
                 open={creating}
+                serverId={serverId}
             />
         ),
         onChange: (key: Key | null) => {
             if (key === newProjectKey) {
-                create.reset();
                 setCreating(true);
             } else if (typeof key === 'string' && key !== value) {
                 onSelect(key);
             }
         },
-        selected,
+        projects: activeProjects(projects, except),
+        selected: projects.find((project) => project.id === value) ?? null,
     };
 }
 
-type ProjectChoice = ReturnType<typeof projectChoices>[number];
-
 export function ProjectValue({
-    choice,
+    project: { color, icon, name },
 }: {
-    choice: Pick<ProjectChoice, 'color' | 'icon' | 'name'>;
+    project: Pick<Project, 'color' | 'icon' | 'name'>;
 }) {
     return (
         <span className="inline-flex max-w-full min-w-0 items-center gap-2 align-middle">
-            <ChannelIconBox color={choice.color} icon={choice.icon} size="inline" />
-            <span className="truncate">{choice.name}</span>
+            <ProjectIconBox color={color} icon={icon} size="inline" />
+            <span className="truncate">{name}</span>
         </span>
     );
 }
 
-export function ProjectSearchList({ choices }: { choices: readonly ProjectChoice[] }) {
+export function ProjectSearchList({ projects }: { projects: readonly Project[] }) {
     return (
         <Autocomplete.Filter
             filter={(textValue, input, node) =>
@@ -162,21 +137,13 @@ export function ProjectSearchList({ choices }: { choices: readonly ProjectChoice
                 </SearchField.Group>
             </SearchField>
             <ListBox>
-                {choices.length > 0 ? (
+                {projects.length > 0 ? (
                     <>
                         <ListBox.Section>
-                            {choices.map((choice) => (
-                                <ListBox.Item
-                                    id={choice.chatId}
-                                    key={choice.chatId}
-                                    textValue={choice.name}
-                                >
-                                    <ChannelIconBox
-                                        color={choice.color}
-                                        icon={choice.icon}
-                                        size="inline"
-                                    />
-                                    <Label>{choice.name}</Label>
+                            {projects.map(({ color, icon, id, name }) => (
+                                <ListBox.Item id={id} key={id} textValue={name}>
+                                    <ProjectIconBox color={color} icon={icon} size="inline" />
+                                    <Label>{name}</Label>
                                     <ListBox.ItemIndicator />
                                 </ListBox.Item>
                             ))}

@@ -76,14 +76,16 @@ public struct PushNotificationCommunication: Sendable, Equatable {
         case channel(name: String?)
         /// A Captain's shared chat, named by its Captain.
         case captain(name: String?)
+        /// A Task's chat, named by its Project.
+        case task(projectName: String?)
 
         /// The group title iOS shows above the sender: `#name` for a Channel,
-        /// the Captain's name for a Captain chat.
+        /// the Captain's name for a Captain chat, the Project's for a Task.
         public var groupName: String? {
             switch self {
             case .dm: nil
             case let .channel(name): name.map { "#\($0)" }
-            case let .captain(name): name
+            case let .captain(name), let .task(name): name
             }
         }
 
@@ -110,7 +112,7 @@ public struct PushNotificationCommunication: Sendable, Equatable {
               let id = Self.string(senderInfo["id"]),
               let kind = Self.string(senderInfo["kind"]).flatMap(Sender.Kind.init(rawValue:)),
               let name = Self.string(senderInfo["name"]),
-              let conversation = Self.conversation(conversationInfo)
+              let conversation = Self.conversation(conversationInfo, isTask: Self.string(userInfo["taskId"]) != nil)
         else { return nil }
         self.init(
             sender: Sender(
@@ -153,12 +155,13 @@ public struct PushNotificationCommunication: Sendable, Equatable {
         return "\(first.prefix(1))\(last.prefix(1))".uppercased()
     }
 
-    private static func conversation(_ info: [String: Any]) -> Conversation? {
+    private static func conversation(_ info: [String: Any], isTask: Bool) -> Conversation? {
         switch info["kind"] as? String {
         case "dm":
             return .dm
         case "channel":
-            return .channel(name: string(info["name"]))
+            let name = string(info["name"])
+            return isTask ? .task(projectName: name) : .channel(name: name)
         case "captain":
             return .captain(name: string(info["name"]))
         default:

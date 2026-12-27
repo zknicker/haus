@@ -56,5 +56,5 @@ function writeDraft(text: string) {
     updateChatDraftContent(draftKey, text);
     addChatDraftAttachments(draftKey, [new File(['png'], 'mock.png', { type: 'image/png' })]);
     const { attachments } = readChatDraft(draftKey);
-    return { attachments, projectChatId: 'cht_eng', text };
+    return { attachments, projectId: 'cht_eng', text };
 }

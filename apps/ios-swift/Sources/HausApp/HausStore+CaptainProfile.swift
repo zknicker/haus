@@ -20,7 +20,7 @@ extension HausStore {
             automaticColor: resolveAgentColor(color: nil, avatarColor: agent.avatarColor, id: agent.id),
             resolvedColor: agent.resolvedColor,
             home: held.first { $0.homeAgentIDs.contains(agentID) }.map(Self.choice),
-            projects: held.filter { !$0.archived }.map(Self.choice),
+            projects: held.filter { $0.archivedAt == nil }.map(Self.choice),
             machineID: agent.computerID,
             machines: (computers ?? []).map { computer in
                 CaptainMachineChoice(

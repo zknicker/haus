@@ -2,13 +2,13 @@ import { beforeAll, describe, expect, test } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
 import type { HausClient } from './haus-client.ts';
+import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
 let orbit: { token: string };
 let kit: { token: string };
 let peer: { token: string };
 let bea: HausClient;
-let opsId: string;
 
 interface StartReply {
     code?: string;
@@ -47,18 +47,18 @@ beforeAll(async () => {
     const kitAgentId = await fixture.createAgent('Kit', 'kit');
     await owner.trpc.agent.setHome.mutate({
         agentId: kitAgentId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId,
     });
-    opsId = (await owner.trpc.project.create.mutate({ key: 'OPS', name: 'ops', serverId })).chat.id;
-    await owner.trpc.agent.setHome.mutate({
-        agentId: fixture.peerAgentId,
-        projectId: opsId,
+    await createTestProject(owner, {
+        homeAgentIds: [fixture.peerAgentId],
+        key: 'OPS',
+        name: 'ops',
         serverId,
     });
     orbit = await fixture.mintRunner('run_task_start_orbit');
     kit = await fixture.mintRunner('run_task_start_kit', kitAgentId);
-    peer = await fixture.mintRunner('run_task_start_peer', fixture.peerAgentId, opsId);
+    peer = await fixture.mintRunner('run_task_start_peer', fixture.peerAgentId);
     bea = await fixture.signIn('user_task_start_bea', ['bea-task-start@haus.test']);
     const { token } = await owner.trpc.invitation.create.mutate({
         email: 'bea-task-start@haus.test',
@@ -102,7 +102,7 @@ describe('a Captain starts crew', () => {
             computerId: fixture.computerId,
             model: 'gpt-5.6-sol',
             origin: { chatId: fixture.channelId, messageId: origin.message.id },
-            projectId: fixture.channelId,
+            projectId: fixture.projectId,
             title: 'Rotate the signing key',
             titleCustom: true,
         });
@@ -171,7 +171,7 @@ describe('a Captain starts crew', () => {
         });
         expect(task).toMatchObject({
             origin: { chatId: asked.message.chatId, messageId: asked.message.id },
-            projectId: fixture.channelId,
+            projectId: fixture.projectId,
         });
         expect(
             (await bea.trpc.task.get.query({ serverId, shortId: task.shortId })).origin

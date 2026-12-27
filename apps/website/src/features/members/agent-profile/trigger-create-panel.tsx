@@ -50,7 +50,7 @@ export function TriggerCreatePanel({
 }) {
     const create = useTriggerCreate(serverId, agent.id);
     const installations = useServerGithubInstallations(serverId);
-    const projectId = agentHomeProject(useProjects(serverId).data ?? [], agent.id)?.chatId ?? null;
+    const projectId = agentHomeProject(useProjects(serverId).data ?? [], agent.id)?.id ?? null;
     const now = useRelativeNow(60_000);
     const options = installations.data
         ? githubInstallationOptions(installations.data, { now, projectId })

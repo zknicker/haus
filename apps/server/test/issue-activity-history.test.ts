@@ -6,7 +6,7 @@ import { getIssueDetail } from '../src/issues/issue-list.ts';
 import { updateIssue } from '../src/issues/issue-update.ts';
 import { setIssueWait } from '../src/issues/issue-waits.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { agentInboxTable, channelParticipantsTable } from '../src/postgres/schema.ts';
+import { agentInboxTable, channelMembersTable } from '../src/postgres/schema.ts';
 import { tickReminders } from '../src/reminders/scheduler.ts';
 import { deliverHuman, offlineDelivery } from './agent-inbox-harness.ts';
 import { assignNewIssue, insertCrewTask, seedTaskBoard } from './issue-delivery.fixture.ts';
@@ -32,7 +32,7 @@ test('an assignment, pause, delivered review, manual Task link and closure remai
     const member = { kind: 'user', userId } as const;
     const { delivery } = offlineDelivery(db, board.seed);
     await deliverHuman(db, delivery, board.seed, { chatId: captainChatId });
-    await db.insert(channelParticipantsTable).values({ chatId: channelId, serverId, userId });
+    await db.insert(channelMembersTable).values({ chatId: channelId, serverId, userId });
     const { issue } = await assignNewIssue(db, board, 'Check that reminders keep ticking');
     const ref = { serverId, issueId: issue.id };
     const feed = () => listIssueActivity(db, member, serverId);

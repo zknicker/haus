@@ -3,19 +3,15 @@ import type { HausClient } from './haus-client.ts';
 
 export async function createTestProject(
     owner: Pick<HausClient, 'trpc'>,
-    {
-        agentIds = [],
-        homeAgentIds = [],
-        ...input
-    }: ProjectCreateInput & { agentIds?: readonly string[]; homeAgentIds?: readonly string[] }
+    { homeAgentIds = [], ...input }: ProjectCreateInput & { homeAgentIds?: readonly string[] }
 ) {
-    const { chat } = await owner.trpc.project.create.mutate(input);
-    for (const agentId of agentIds) {
+    const { project } = await owner.trpc.project.create.mutate(input);
+    for (const agentId of homeAgentIds) {
         await owner.trpc.agent.setHome.mutate({
             agentId,
-            projectId: chat.id,
+            projectId: project.id,
             serverId: input.serverId,
         });
     }
-    return chat;
+    return project;
 }

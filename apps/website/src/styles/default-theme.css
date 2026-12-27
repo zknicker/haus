@@ -1234,7 +1234,6 @@
         display: flex;
         width: var(--sidebar-row-slot);
         justify-content: center;
-        margin-inline-start: auto;
         margin-inline-end: var(--sidebar-mark-inset);
         opacity: 0;
         transition: opacity 150ms var(--ease-out);
@@ -3745,12 +3744,12 @@
      * hover fill sits behind the tile. The tile answers the pointer the way a
      * reference does: light deepens, dark brightens.
      */
-    .channel-appearance-trigger--header:hover:not(:disabled) .channel-icon-box {
+    .project-appearance-trigger--header:hover:not(:disabled) .channel-icon-box {
         filter: brightness(0.94) saturate(1.2);
     }
 
-    [data-theme='dark'] .channel-appearance-trigger--header:hover:not(:disabled) .channel-icon-box,
-    .dark .channel-appearance-trigger--header:hover:not(:disabled) .channel-icon-box {
+    [data-theme='dark'] .project-appearance-trigger--header:hover:not(:disabled) .channel-icon-box,
+    .dark .project-appearance-trigger--header:hover:not(:disabled) .channel-icon-box {
         filter: brightness(1.16);
     }
 
@@ -4119,7 +4118,7 @@
      * The rule keys off the grid container rather than each Button, so the
      * cells stay stock HeroUI at the call site.
      */
-    .channel-icon-swatches {
+    .project-icon-swatches {
         --channel-swatch: var(
             --channel-color-light,
             color-mix(in srgb, var(--foreground) 60%, transparent)
@@ -4127,12 +4126,12 @@
         --channel-swatch-strong: var(--channel-color-light, var(--foreground));
     }
 
-    .channel-name-field .input-group__prefix {
+    .project-name-field .input-group__prefix {
         --border-width-field: 0;
     }
 
-    [data-theme='dark'] .channel-icon-swatches,
-    .dark .channel-icon-swatches {
+    [data-theme='dark'] .project-icon-swatches,
+    .dark .project-icon-swatches {
         --channel-swatch: var(
             --channel-color-dark,
             color-mix(in srgb, var(--foreground) 66%, transparent)
@@ -4140,12 +4139,12 @@
         --channel-swatch-strong: var(--channel-color-dark, var(--foreground));
     }
 
-    .channel-icon-swatches .button--ghost {
+    .project-icon-swatches .button--ghost {
         color: var(--channel-swatch);
     }
 
-    .channel-icon-swatches .button--ghost:hover,
-    .channel-icon-swatches .button--secondary {
+    .project-icon-swatches .button--ghost:hover,
+    .project-icon-swatches .button--secondary {
         color: var(--channel-swatch-strong);
     }
 
@@ -4170,20 +4169,16 @@
         top: calc(var(--app-shell-band-height) + var(--spacing) * 24);
     }
 
-    .chip.reference-chip--channel {
-        --chip-fg: var(--channel-color-light, var(--foreground));
-    }
-
     .chip.reference-chip--skill {
         --chip-fg: var(--skill-reference);
     }
 
     /*
-     * A pull request has no identity color of its own — no brand, no
-     * configured Channel color — so it reads in foreground ink, the same
-     * fallback a colorless Channel takes. Everything else about it is the
-     * shared reference grammar: inherited size, 18px mark, dotted underline.
+     * Channels and pull requests have no identity color of their own, so they
+     * read in foreground ink. Everything else about them is the shared
+     * reference grammar: inherited size, 18px mark, dotted underline.
      */
+    .chip.reference-chip--channel,
     .chip.reference-chip--pull-request {
         --chip-fg: var(--foreground);
     }
@@ -4191,11 +4186,6 @@
     /* The three-sparkle glyph carries extra empty space on its inline end. */
     .chip.reference-chip--skill .reference-chip__mark {
         margin-inline-end: calc(var(--spacing) * -0.5);
-    }
-
-    [data-theme="dark"] .chip.reference-chip--channel,
-    .dark .chip.reference-chip--channel {
-        --chip-fg: var(--channel-color-dark, var(--foreground));
     }
 
     /*

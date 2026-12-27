@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { updateAgentClaim } from '../src/agent-api/claims.ts';
 import { updateClaim } from '../src/claims/update-claim.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { channelParticipantsTable, usersTable } from '../src/postgres/schema.ts';
+import { channelMembersTable, usersTable } from '../src/postgres/schema.ts';
 import {
     type BackgroundClaim,
     beginRun,
@@ -79,11 +79,10 @@ test('run settlement projects its claims without wedging its transaction', async
 
 async function seedLiveClaim() {
     const claim = await seedBackgroundClaim(connection.db);
-    await connection.db.insert(channelParticipantsTable).values({
-        chatId: claim.chatId,
-        serverId: claim.serverId,
-        userId: claim.userId,
-    });
+    await connection.db.insert(channelMembersTable).values([
+        { agentId: claim.agentId, chatId: claim.chatId, serverId: claim.serverId },
+        { chatId: claim.chatId, serverId: claim.serverId, userId: claim.userId },
+    ]);
     return claim;
 }
 

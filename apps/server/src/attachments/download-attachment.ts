@@ -44,12 +44,6 @@ export async function openAttachmentDownload(
                 serverId: attachment.serverId,
                 viewer: { kind: 'user', userId: member.id },
             }));
-        if (!generated) {
-            throw new AttachmentUploadError(
-                'That attachment is not available for download.',
-                'forbidden'
-            );
-        }
     }
 
     if (

@@ -37,7 +37,7 @@ export function createRunLedger({
     }
 
     function run(state) {
-        state.runs[stamp] ??= { agents: [], chatIds: [] };
+        state.runs[stamp] ??= { agents: [], chatIds: [], projectIds: [] };
         return state.runs[stamp];
     }
 
@@ -64,6 +64,14 @@ export function createRunLedger({
                 }
             });
         },
+        rememberProject(projectId) {
+            return serialize((state) => {
+                const projectIds = run(state).projectIds;
+                if (!projectIds.includes(projectId)) {
+                    projectIds.push(projectId);
+                }
+            });
+        },
         forgetAgents(agentIds) {
             const removed = new Set(agentIds);
             return serialize((state) => {
@@ -72,11 +80,13 @@ export function createRunLedger({
                 }
             });
         },
-        forgetChats(chatIds) {
-            const removed = new Set(chatIds);
+        forgetPlaces({ chatIds, projectIds }) {
+            const chats = new Set(chatIds);
+            const projects = new Set(projectIds);
             return serialize((state) => {
                 for (const entry of Object.values(state.runs)) {
-                    entry.chatIds = entry.chatIds.filter((chatId) => !removed.has(chatId));
+                    entry.chatIds = entry.chatIds.filter((id) => !chats.has(id));
+                    entry.projectIds = entry.projectIds.filter((id) => !projects.has(id));
                 }
             });
         },
@@ -87,6 +97,7 @@ export function createRunLedger({
                     .map(([key, entry]) => ({
                         agents: [...entry.agents],
                         chatIds: [...entry.chatIds],
+                        projectIds: [...entry.projectIds],
                         stamp: key,
                     }))
             );
@@ -96,7 +107,7 @@ export function createRunLedger({
 
 function prune(state) {
     for (const [key, entry] of Object.entries(state.runs)) {
-        if (entry.agents.length === 0 && entry.chatIds.length === 0) {
+        if ([entry.agents, entry.chatIds, entry.projectIds].every((list) => list.length === 0)) {
             delete state.runs[key];
         }
     }
@@ -110,6 +121,7 @@ async function readState(file) {
             runs[key] = {
                 agents: Array.isArray(entry?.agents) ? entry.agents : [],
                 chatIds: Array.isArray(entry?.chatIds) ? entry.chatIds : [],
+                projectIds: Array.isArray(entry?.projectIds) ? entry.projectIds : [],
             };
         }
         return adoptLegacyChats({ runs }, parsed?.chatsByHandle);
@@ -123,7 +135,7 @@ function adoptLegacyChats(state, chatsByHandle) {
         Array.isArray(owned) ? owned : []
     );
     if (chatIds.length > 0) {
-        state.runs['standing-pool'] = { agents: [], chatIds };
+        state.runs['standing-pool'] = { agents: [], chatIds, projectIds: [] };
     }
     return state;
 }

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { joinTestChannel } from './channel.fixture.ts';
 import {
     mintRunner,
     agentSend,
@@ -6,14 +7,15 @@ import {
     agentPost,
     suiteState,
 } from './haus-agent-run.fixture.ts';
-import { homeAgentsInChannel } from './project-home.fixture.ts';
 
 export function registerChannelSendHoldsDurableCases() {
     test('a channel send holds a durable draft until the Agent catches up', async () => {
         const channelId = 'cht_targetchannel01';
-        await homeAgentsInChannel(suiteState.harness.sql, suiteState.serverId, channelId, [
-            suiteState.agentId,
-        ]);
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId],
+            chatId: channelId,
+            serverId: suiteState.serverId,
+        });
         const minted = await mintRunner({ chatId: suiteState.captainChatId, runId: 'run_hold_1' });
         await suiteState.owner.trpc.chat.send.mutate({
             chatId: channelId,
@@ -78,9 +80,11 @@ export function registerChannelSendHoldsDurableCases() {
 
     test('send hold counts exact Agent handle mentions, never opaque ids or handle prefixes', async () => {
         const channelId = 'cht_targetchannel01';
-        await homeAgentsInChannel(suiteState.harness.sql, suiteState.serverId, channelId, [
-            suiteState.agentId,
-        ]);
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId],
+            chatId: channelId,
+            serverId: suiteState.serverId,
+        });
         const minted = await mintRunner({
             chatId: suiteState.captainChatId,
             runId: 'run_hold_mentions_1',

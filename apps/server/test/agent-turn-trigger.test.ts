@@ -7,7 +7,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import {
     agentsTable,
-    channelParticipantsTable,
+    channelMembersTable,
     chatMessagesTable,
     chatsTable,
     computersTable,
@@ -95,13 +95,18 @@ test('a failed turn still names and quotes the human message that woke it', asyn
         },
     });
 
-    const outsider = await addMember(seed.serverId);
-    const [hidden] = await listAgentTurns(connection.db, outsider, {
-        agentId: seed.agentId,
-        limit: 10,
-        serverId: seed.serverId,
-    });
-    expect(hidden?.trigger).toEqual({ kind: 'private' });
+    const reader = await addMember(seed.serverId);
+    const read = async () => {
+        const [row] = await listAgentTurns(connection.db, reader, {
+            agentId: seed.agentId,
+            limit: 10,
+            serverId: seed.serverId,
+        });
+        return row?.trigger;
+    };
+    expect(await read()).toEqual(turn?.trigger ?? null);
+    await deleteChannel(seed);
+    expect(await read()).toEqual({ kind: 'private' });
 });
 
 test('a running turn names its trigger before it settles, gated like agent.turns', async () => {
@@ -156,20 +161,25 @@ test('a running turn names its trigger before it settles, gated like agent.turns
         { runId: 'run_unknown02', trigger: null },
     ]);
 
-    const outsider = await addMember(seed.serverId);
-    expect(await readAgentRunTrigger(connection.db, outsider, input)).toEqual({
+    expect(
+        await readAgentRunTrigger(connection.db, seed.owner, { ...input, runId: 'run_unknown01' })
+    ).toEqual({ trigger: null });
+
+    const reader = await addMember(seed.serverId);
+    expect(await readAgentRunTrigger(connection.db, reader, input)).toMatchObject({
+        trigger: { chatId: seed.chatId, kind: 'message' },
+    });
+    await deleteChannel(seed);
+    expect(await readAgentRunTrigger(connection.db, reader, input)).toEqual({
         trigger: { kind: 'private' },
     });
     expect(
-        await readAgentRunTriggers(connection.db, outsider, {
+        await readAgentRunTriggers(connection.db, reader, {
             agentId: seed.agentId,
             runIds: [runId],
             serverId: seed.serverId,
         })
     ).toEqual([{ runId, trigger: { kind: 'private' } }]);
-    expect(
-        await readAgentRunTrigger(connection.db, seed.owner, { ...input, runId: 'run_unknown01' })
-    ).toEqual({ trigger: null });
 });
 
 test('a turn the Server never dispatched reports no trigger instead of guessing', async () => {
@@ -193,6 +203,13 @@ test('a turn the Server never dispatched reports no trigger instead of guessing'
     expect(turns.map((turn) => turn.trigger)).toEqual([null]);
     expect(turns[0]?.totalTokens).toBe(21);
 });
+
+async function deleteChannel(seed: Awaited<ReturnType<typeof seedAgent>>) {
+    await connection.db
+        .update(chatsTable)
+        .set({ deletedAt: new Date(), deletedByUserId: seed.owner.id })
+        .where(eq(chatsTable.id, seed.chatId));
+}
 
 async function insertMessage(
     seed: Awaited<ReturnType<typeof seedAgent>>,
@@ -231,24 +248,16 @@ function summary(agentId: string, runId: string, status: 'completed' | 'failed')
 
 async function seedAgent() {
     const db = connection.db;
-    const userId = createOpaqueId('usr');
     const serverId = createOpaqueId('srv');
     const computerId = createOpaqueId('cmp');
     const agentId = createOpaqueId('agt');
     const chatId = createOpaqueId('cht');
-    await db.insert(usersTable).values({ authSubject: createOpaqueId('clk'), id: userId });
     await db
         .insert(serversTable)
         .values({ displayName: 'Triggers', id: serverId, slug: createOpaqueId('slug') });
-    await db.insert(serverMembershipsTable).values({
-        handle: `human-${randomBytes(4).toString('hex')}`,
-        id: createOpaqueId('mem'),
-        role: 'owner',
-        serverId,
-        userId,
-    });
+    const owner = await addMember(serverId, 'owner');
     await db.insert(computersTable).values({
-        attachedByUserId: userId,
+        attachedByUserId: owner.id,
         credentialHash: randomBytes(32).toString('hex'),
         id: computerId,
         serverId,
@@ -270,11 +279,11 @@ async function seedAgent() {
         name: `room-${randomBytes(4).toString('hex')}`,
         serverId,
     });
-    await db.insert(channelParticipantsTable).values({ chatId, serverId, userId });
-    return { agentId, chatId, computerId, owner: { id: userId } as HausUser, serverId };
+    await db.insert(channelMembersTable).values({ chatId, serverId, userId: owner.id });
+    return { agentId, chatId, computerId, owner, serverId };
 }
 
-async function addMember(serverId: string) {
+async function addMember(serverId: string, role: 'member' | 'owner' = 'member') {
     const userId = createOpaqueId('usr');
     await connection.db
         .insert(usersTable)
@@ -282,7 +291,7 @@ async function addMember(serverId: string) {
     await connection.db.insert(serverMembershipsTable).values({
         handle: `human-${randomBytes(4).toString('hex')}`,
         id: createOpaqueId('mem'),
-        role: 'member',
+        role,
         serverId,
         userId,
     });

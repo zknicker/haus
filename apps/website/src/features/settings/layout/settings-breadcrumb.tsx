@@ -68,7 +68,7 @@ function useLeafCrumb(pathname: string, serverId: string) {
         (candidate) => candidate.id === computerId
     );
     const project = useProjects(projectId === undefined ? undefined : serverId).data?.find(
-        (candidate) => candidate.chatId === projectId
+        (candidate) => candidate.id === projectId
     );
 
     if (userId && member.data) {

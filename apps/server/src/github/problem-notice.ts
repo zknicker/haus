@@ -7,7 +7,7 @@ export const triggerProblemInboxSource = 'trigger_problem';
 const problemFix: Record<GithubTriggerProblem, { cause: string; fix: string }> = {
     agent_access_revoked: {
         cause: 'your Project no longer has its GitHub connection',
-        fix: 'Ask a Server Owner or Admin to add GitHub back in Project settings → Connections.',
+        fix: 'Ask a Server Owner or Admin to add GitHub back in Settings → Projects → your Project → Connections.',
     },
     installation_removed: {
         cause: 'its GitHub installation was removed from Haus',

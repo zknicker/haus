@@ -39,6 +39,7 @@ final class ChatMessageReactionsTests: XCTestCase {
         {
           \(entry)
           "attachments": [],
+          "channelPosts": [],
           "author": {"kind":"human","userId":"user_1"},
           "chatId": "chat_1",
           "content": "thanks, that's perfect!",

@@ -81,12 +81,12 @@ function keptExplanation(audit: MessageRoutingAudit) {
     const choice = keptChoice(audit);
     if (isMentionScopeJudgment(audit)) {
         return choice === 'others'
-            ? 'Jev judged this was for other Captains too, not only the mentioned ones. Every Captain in the project was notified.'
-            : 'Jev judged it unclear whether other Captains were meant. Every Captain in the project was notified.';
+            ? 'Jev judged this was for other Captains too, not only the mentioned ones. Every Captain in the channel was notified.'
+            : 'Jev judged it unclear whether other Captains were meant. Every Captain in the channel was notified.';
     }
     switch (choice) {
         case 'multiple':
-            return 'Jev judged this was for everyone in the project. Normal delivery was kept.';
+            return 'Jev judged this was for everyone in the channel. Normal delivery was kept.';
         case 'human':
             return 'Jev judged this was for a human. Normal delivery was kept.';
         default:
@@ -105,7 +105,7 @@ export function routingExplanation(audit: MessageRoutingAudit) {
         case 'kept':
             return keptExplanation(audit);
         case 'mentioned':
-            return 'Jev judged the message was for the mentioned Captains alone. Other Captains in the project were not notified.';
+            return 'Jev judged the message was for the mentioned Captains alone. Other Captains in the channel were not notified.';
         case 'narrow':
             return audit.candidateAgentIds.length === 1
                 ? 'Jev identified the only eligible Captain as the addressee. Recipients are unchanged; the message is addressed to that Captain.'
@@ -122,7 +122,7 @@ export function routingExplanation(audit: MessageRoutingAudit) {
             return 'The conversation or eligible Captains changed during inference. The judgment was discarded and current delivery rules were used.';
         case 'bypass':
             return audit.bypassReason === 'sole'
-                ? 'The only eligible Captain and the only human share this project, so the message is addressed to that Captain without Jev.'
+                ? 'The only eligible Captain and the only human share this channel, so the message is addressed to that Captain without Jev.'
                 : `Jev was skipped: ${routingOutcomeLabel(audit)}. Recipients came from the normal delivery rules.`;
     }
 }

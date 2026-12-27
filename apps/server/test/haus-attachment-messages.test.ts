@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let client: HausClient;
@@ -13,7 +14,7 @@ beforeAll(async () => {
         harness,
         await harness.humans.mintSessionToken('attachment_message_owner')
     );
-    const server = await client.trpc.server.create.mutate({
+    const server = await createTestServer(client, {
         displayName: 'Attachment Messages',
         slug: 'attachment-messages',
     });
@@ -144,7 +145,7 @@ test('association rejects pending, foreign-Server, and already-associated ids', 
         nonce: 'pending-association',
         serverId,
     });
-    const other = await client.trpc.server.create.mutate({
+    const other = await createTestServer(client, {
         displayName: 'Foreign Attachments',
         slug: 'foreign-attachments',
     });

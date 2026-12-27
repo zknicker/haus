@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Agent, ChatEngagement } from '@haus/api';
+import type { Agent, Chat, ChatEngagement } from '@haus/api';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { getQueryKey } from '@trpc/react-query';
 import type { ReactNode } from 'react';
@@ -111,18 +111,27 @@ test('an open inline reply stacks under the typing row instead of covering it', 
     expect(markup).not.toMatch(/class="[^"]*bg-background[^"]*" data-slot="chat-composer-stack"/);
 });
 
-function renderFooter(inlineReply: ChatInlineReplyTarget | null) {
+test('someone outside a channel gets Join channel where its members type', () => {
+    const outside = renderFooter(null, { participantUserIds: ['usr_bo'] });
+    expect(outside).toContain('Join channel');
+    expect(outside).not.toContain('>Message</div>');
+    const archived = renderFooter(null, { archivedAt: '2026-09-23T12:00:00.000Z' });
+    expect(archived).toContain('>Message</div>');
+    expect(archived).not.toContain('Join channel');
+});
+
+function renderFooter(inlineReply: ChatInlineReplyTarget | null, chat: Partial<Chat> = {}) {
     return render(
         seededClient([engagement('agt_juniper')]),
         <ChatViewFooter
-            chat={testChat({ id: chatId, serverId })}
+            chat={testChat({ id: chatId, participantUserIds: ['usr_ada'], serverId, ...chat })}
             chatName="planning"
             ensureDmError={null}
             inlineReply={inlineReply}
             onInlineReplyCancel={() => undefined}
             onInlineReplySent={() => undefined}
             peerRetired={false}
-            server={{ role: 'member' } as ServerDetail}
+            server={{ role: 'member', viewerUserId: 'usr_ada' } as ServerDetail}
         />
     );
 }

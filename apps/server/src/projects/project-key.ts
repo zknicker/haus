@@ -13,7 +13,7 @@ export async function claimProjectKey(
 ) {
     const { serverId } = input;
     const ledger = await tx
-        .select({ id: taskKeysTable.id, key: taskKeysTable.key, owner: projectsTable.chatId })
+        .select({ id: taskKeysTable.id, key: taskKeysTable.key, owner: projectsTable.id })
         .from(taskKeysTable)
         .leftJoin(projectsTable, eq(projectsTable.taskKeyId, taskKeysTable.id))
         .where(eq(taskKeysTable.serverId, serverId));

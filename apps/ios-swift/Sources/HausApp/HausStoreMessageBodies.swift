@@ -51,8 +51,7 @@ extension HausStore {
                     id: id,
                     kind: .channel,
                     label: ReferenceLabel.display(name, kind: .channel),
-                    avatarURL: nil,
-                    channelAppearance: ChannelAppearance(icon: chat.icon, color: chat.color)
+                    avatarURL: nil
                 )
             case .sharedArtifact:
                 return sharedArtifactReference(key: id)

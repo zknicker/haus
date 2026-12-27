@@ -24,18 +24,6 @@ export function useChatListSelection<T>(serverId: string, select: (chats: Chat[]
         .data;
 }
 
-export function useChatNavigationLayout(serverId: string) {
-    return useChatListSelection(serverId, selectNavigationLayout) ?? noLayout;
-}
-
-export interface ChatNavigationLayout {
-    agentDmChatIds: Readonly<Record<string, string>>;
-    allChannelId: string | undefined;
-    channelIds: readonly string[];
-    projectIds: readonly string[];
-    humanDmIds: readonly string[];
-}
-
 export function useChatNavigationEntry(serverId: string, chatId: string) {
     const select = React.useCallback(
         (chats: Chat[]) => {
@@ -43,8 +31,6 @@ export function useChatNavigationEntry(serverId: string, chatId: string) {
             return (
                 chat
                     ? {
-                          color: chat.color,
-                          icon: chat.icon,
                           id: chat.id,
                           kind: chat.kind,
                           name: chat.name,
@@ -63,15 +49,7 @@ export function useChatNavigationEntry(serverId: string, chatId: string) {
 
 export type ChatNavigationEntry = Pick<
     Chat,
-    | 'color'
-    | 'icon'
-    | 'id'
-    | 'kind'
-    | 'name'
-    | 'peerAgentDisplayName'
-    | 'peerAgentId'
-    | 'serverId'
-    | 'unreadCount'
+    'id' | 'kind' | 'name' | 'peerAgentDisplayName' | 'peerAgentId' | 'serverId' | 'unreadCount'
 >;
 
 export function useAgentDmEntry(serverId: string, agentId: string) {
@@ -92,54 +70,4 @@ export function useAgentDmEntry(serverId: string, agentId: string) {
 export interface AgentDmEntry {
     id: string;
     unreadCount: number;
-}
-
-export function useChatAppearances(serverId: string) {
-    const [select] = React.useState(createAppearanceSelector);
-    return (
-        hausTrpc.chat.list.useQuery({ serverId }, { ...queryPolicy.syncedSnapshot, select }).data ??
-        noChats
-    );
-}
-
-const noChats: ReadonlyMap<string, Chat> = new Map();
-const noLayout: ChatNavigationLayout = {
-    agentDmChatIds: {},
-    allChannelId: undefined,
-    channelIds: [],
-    humanDmIds: [],
-    projectIds: [],
-};
-
-function selectNavigationLayout(chats: Chat[]) {
-    const agentDmChatIds: Record<string, string> = {};
-    for (const chat of chats) {
-        if (chat.kind === 'captain' && chat.peerAgentId && !(chat.peerAgentId in agentDmChatIds)) {
-            agentDmChatIds[chat.peerAgentId] = chat.id;
-        }
-    }
-    const channels = chats.filter((chat) => chat.kind === 'channel');
-    return {
-        agentDmChatIds,
-        allChannelId: channels.find((chat) => chat.isAll)?.id,
-        channelIds: channels.map((chat) => chat.id),
-        humanDmIds: chats
-            .filter((chat) => chat.kind === 'dm' && !chat.peerAgentId)
-            .map((chat) => chat.id),
-        projectIds: channels.filter((chat) => !chat.isAll).map((chat) => chat.id),
-    } satisfies ChatNavigationLayout;
-}
-
-function createAppearanceSelector() {
-    let previous: { byId: Map<string, Chat>; key: string } | null = null;
-    return (chats: Chat[]) => {
-        const key = chats
-            .map((chat) => `${chat.id}:${chat.color ?? ''}:${chat.icon ?? ''}`)
-            .sort()
-            .join('|');
-        if (previous?.key !== key) {
-            previous = { byId: new Map(chats.map((chat) => [chat.id, chat])), key };
-        }
-        return previous.byId;
-    };
 }

@@ -63,7 +63,7 @@ export function CaptainRenameDialog({
                             </div>
                             <p>
                                 {name} will announce the change in{' '}
-                                <strong className="text-foreground">#all</strong>.{' '}
+                                <strong className="text-foreground">its Captain chat</strong>.{' '}
                                 {moving ? (
                                     <>
                                         @{agent.handle} will stop working and may be claimed by

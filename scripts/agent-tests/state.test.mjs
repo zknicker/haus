@@ -10,6 +10,7 @@ describe('crash ledger', () => {
         const crashed = createRunLedger({ repositoryRoot, stamp: 'run_a' });
         await crashed.rememberAgent({ displayName: 'Eval Worker run_a-1', id: 'agt_a' });
         await crashed.rememberChat('cht_a');
+        await crashed.rememberProject('prj_a');
         expect(await crashed.leftovers()).toEqual([]);
 
         const current = createRunLedger({ repositoryRoot, stamp: 'run_b' });
@@ -18,12 +19,13 @@ describe('crash ledger', () => {
             {
                 agents: [{ displayName: 'Eval Worker run_a-1', handle: null, id: 'agt_a' }],
                 chatIds: ['cht_a'],
+                projectIds: ['prj_a'],
                 stamp: 'run_a',
             },
         ]);
 
         expect(await current.leftovers()).toHaveLength(1);
-        await current.forgetChats(['cht_a']);
+        await current.forgetPlaces({ chatIds: ['cht_a'], projectIds: ['prj_a'] });
         await current.forgetAgents(['agt_a']);
         expect(await current.leftovers()).toEqual([]);
     });
@@ -36,7 +38,7 @@ describe('crash ledger', () => {
 
         const ledger = createRunLedger({ repositoryRoot, stackId: '', stamp: 'run_a' });
         expect(await ledger.leftovers()).toEqual([
-            { agents: [], chatIds: ['cht_old'], stamp: 'standing-pool' },
+            { agents: [], chatIds: ['cht_old'], projectIds: [], stamp: 'standing-pool' },
         ]);
     });
 
@@ -60,7 +62,7 @@ describe('crash ledger', () => {
             stamp: 'run_c',
         });
         expect(await next.leftovers()).toEqual([
-            { agents: [], chatIds: ['cht_change'], stamp: 'run_a' },
+            { agents: [], chatIds: ['cht_change'], projectIds: [], stamp: 'run_a' },
         ]);
     });
 });

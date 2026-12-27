@@ -65,6 +65,9 @@ extension MessageTimelineRow {
                 bubble(tone: tone, edge: .trailing)
                 footnote(alignment: .trailing)
                 cards(alignment: .trailing)
+                if !message.channelPosts.isEmpty {
+                    ChannelPostLinks(posts: message.channelPosts)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)

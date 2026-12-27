@@ -81,10 +81,10 @@ async function openHome(initialProjectId: string, captain: HomeCaptain | null = 
             onCaptainChange={() => undefined}
             projects={['cht_eng', 'cht_ops'].map((id) => ({
                 color: null,
+                homeAgentIds: id === 'cht_ops' ? ['agt_forge'] : [],
                 icon: null,
                 id,
                 name: id,
-                participantAgentIds: id === 'cht_ops' ? ['agt_forge'] : [],
             }))}
             serverId="srv_render"
             slug="render"

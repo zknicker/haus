@@ -11,6 +11,7 @@ public struct MessageTimelineView: View {
     /// A tap on the transcript itself, not on a row control; the screen puts the keyboard away.
     private let onContentTap: () -> Void
     let allowsInlineReplies: Bool
+    let allowsReactions: Bool
     let onSelectInlineReply: (MessagePresentation) -> Void
     let onOpenAttachment: (MessageAttachmentPresentation) async throws -> URL
     private let onOpenAgent: (String) -> Void
@@ -75,6 +76,7 @@ public struct MessageTimelineView: View {
         unreadMessageID: String? = nil,
         onContentTap: @escaping () -> Void = {},
         allowsInlineReplies: Bool = false,
+        allowsReactions: Bool = true,
         onSelectInlineReply: @escaping (MessagePresentation) -> Void = { _ in },
         onOpenAttachment: @escaping (MessageAttachmentPresentation) async throws -> URL = { attachment in
             guard let localURL = attachment.localURL else { throw CancellationError() }
@@ -95,6 +97,7 @@ public struct MessageTimelineView: View {
         self.unreadMessageID = unreadMessageID
         self.onContentTap = onContentTap
         self.allowsInlineReplies = allowsInlineReplies
+        self.allowsReactions = allowsReactions
         self.onSelectInlineReply = onSelectInlineReply
         self.onOpenAttachment = onOpenAttachment
         self.onOpenAgent = onOpenAgent
@@ -195,6 +198,7 @@ public struct MessageTimelineView: View {
         .messageLift(
             $liftTarget,
             board: reactionBoard,
+            allowsReactions: allowsReactions,
             onReply: allowsInlineReplies ? onSelectInlineReply : nil,
             onViewTurnDetails: onViewTurnDetails
         )

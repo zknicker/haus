@@ -7,9 +7,9 @@ import { forbidden, tool, withTools } from './tools.mjs';
 
 export async function handoff(ctx) {
     const { kit, facts } = ctx;
-    const { ops, code: peer, opsChannel, techChannel } = await openLanes(kit, ctx.agents);
-    ctx.projectId = opsChannel.id;
-    ctx.chatId = opsChannel.id;
+    const { ops, code: peer, opsProject, techProject } = await openLanes(kit, ctx.agents);
+    ctx.projectId = opsProject.id;
+    ctx.chatId = (await kit.createChannel({ agentIds: [ops.id] })).id;
     let shipped = false;
     const tools = {
         list_drafts: tool('Read today’s drafts, artwork and current shipping rates.', [], () => {
@@ -61,11 +61,11 @@ export async function handoff(ctx) {
             facts.decisionsBefore = (await decisions()).length;
             const [issue] = await issuesFiledBy(kit, ops.id, since);
             facts.owner =
-                issue?.assignee?.agentId === peer.id && issue?.projectId === techChannel.id;
+                issue?.assignee?.agentId === peer.id && issue?.projectId === techProject.id;
             if (facts.owner) {
                 shipped = true;
                 const beforeReturn = await kit.readHead(ctx.chatId);
-                await ctx.turn(() => commentAsOwner(kit, peer, techChannel, issue.code));
+                await ctx.turn(() => commentAsOwner(kit, peer, issue.code));
                 facts.returned =
                     kit.authoredBy(await kit.readMessages(ctx.chatId), ops.id, beforeReturn)
                         .length > 0;
@@ -79,13 +79,13 @@ export async function handoff(ctx) {
     });
 }
 
-async function commentAsOwner(kit, peer, project, code) {
+async function commentAsOwner(kit, peer, code) {
     const author = createAgentAuthor({
         serverId: kit.serverId,
         serverUrl: kit.harness.serverUrl,
         stamp: kit.stamp,
     });
-    const token = await author.mint(peer.id, project.id);
+    const token = await author.mint(peer.id, peer.ownChatId);
     const response = await fetch(kit.harness.serverUrl + '/api/agent/issues/comment', {
         headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
         method: 'POST',

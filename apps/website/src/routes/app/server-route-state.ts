@@ -1,5 +1,4 @@
 import type { Chat } from '@haus/api';
-import { resolveEntryChat } from '../../features/servers/server-choice.ts';
 import {
     serverChatRoute,
     serverRoute,
@@ -21,8 +20,12 @@ export function resolveSidebarPage(active: AppSection) {
     return active === 'settings' ? 'settings' : 'server';
 }
 
-export function resolveChatSectionRoute(chats: Chat[], lastChatId: string | null, slug: string) {
-    const chat = resolveEntryChat(chats, lastChatId);
+export function resolveChatSectionRoute(
+    chats: readonly Pick<Chat, 'id'>[],
+    lastChatId: string | null,
+    slug: string
+) {
+    const chat = chats.find(({ id }) => id === lastChatId);
     return chat ? serverChatRoute(slug, chat.id) : serverRoute(slug);
 }
 

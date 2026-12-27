@@ -69,9 +69,9 @@ test('the app topic renders each place as one line with its role and caveat', ()
     expect(body).toContain(
         '- Connect a 1Password vault to a Computer: Settings → Devices → (your device) → Tools → 1Password → Connect (Server Owner). Desktop App only.\n'
     );
-    expect(body).toContain('## Channels\n\n- Create a channel: New → New project.');
-    expect(renderAppPlace(placeFor('Rename a channel or change its description'))).toBe(
-        'Rename a channel or change its description: Project actions → Project settings → General.'
+    expect(body).toContain('## Channels\n\n- Start a channel: New → New channel.');
+    expect(renderAppPlace(placeFor('Rename a channel'))).toBe(
+        'Rename a channel: Channel actions → Rename…'
     );
     expect(body).toContain('## Common questions\n\n- What a Computer gives an Agent:');
     expect(body).toContain('Its Captain panel shows the last error, with Restart');
@@ -85,8 +85,8 @@ test('the app topic renders each place as one line with its role and caveat', ()
     expect(body).toContain('Haus App lists no support email, phone number, or response time');
     expect(
         body.length,
-        'raised from 5000 for the Models connection place, the Repositories place, the Agent access place, its attacher role and the other-Computer answer, the Project default place for Workers (Make default retired), Settings → Repositories (repo access), and the All Captains, computer use and Run Workers here places, the Captain panel All settings step, and the GitHub, Add repository, Repos folder and Link checkouts places, and the No access place when Repositories folded into GitHub'
-    ).toBeLessThanOrEqual(6738);
+        'raised from 5000 for the Models connection place, the Repositories place, the Agent access place, its attacher role and the other-Computer answer, the Project default place for Workers (Make default retired), Settings → Repositories (repo access), and the All Captains, computer use and Run Workers here places, the Captain panel All settings step, and the GitHub, Add repository, Repos folder and Link checkouts places, the No access place when Repositories folded into GitHub, and channel members, delete and Project places once a Project had no channel'
+    ).toBeLessThanOrEqual(7059);
 });
 
 function anchorRoot(anchor: AppPlaceAnchor) {

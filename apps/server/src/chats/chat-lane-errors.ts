@@ -1,7 +1,7 @@
 import { type ChatLaneRefusalCode, chatLaneRefusalDataKey } from '@haus/api';
 
 export interface LaneProject {
-    key: string | null;
+    key: string;
     name: string;
 }
 
@@ -17,26 +17,67 @@ export class ChatLaneRefusalError extends Error {
     }
 }
 
+export class MentionOutsideChannelError extends ChatLaneRefusalError {
+    constructor(input: {
+        channel: string;
+        handles: readonly string[];
+        withoutHandle: readonly string[];
+    }) {
+        const handles = input.handles.map((handle) => `@${handle}`);
+        const names = [...handles, ...input.withoutHandle];
+        super(
+            'MENTION_OUTSIDE_CHANNEL',
+            `${names.join(', ')} ${names.length > 1 ? 'aren’t' : 'isn’t'} in #${input.channel}, so this won’t reach them.`,
+            input.withoutHandle.length > 0
+                ? `Remove the @mention and send again. ${input.withoutHandle.join(', ')} ${input.withoutHandle.length > 1 ? 'have' : 'has'} no handle yet, so they join from the App.`
+                : `Add them first with haus channel add "#${input.channel}" ${handles.join(' ')}, or remove the @mention and send again.`
+        );
+        this.name = 'MentionOutsideChannelError';
+    }
+}
+
+export class PostOutsideChannelError extends ChatLaneRefusalError {
+    constructor(input: { channel: string; handle: string | null }) {
+        super(
+            'POST_OUTSIDE_CHANNEL',
+            `You’re not in #${input.channel}. You can read it, and you post only in channels you’re in.`,
+            input.handle
+                ? `Join it first with haus channel add "#${input.channel}" @${input.handle}, then send again.`
+                : 'A Task posts only in its own chat.'
+        );
+        this.name = 'PostOutsideChannelError';
+    }
+}
+
+export class PersonOutsideChannelError extends ChatLaneRefusalError {
+    constructor(channel: string) {
+        super(
+            'POST_OUTSIDE_CHANNEL',
+            `You’re not in #${channel}. Choose “Join channel” to write here.`,
+            'Choose “Join channel”, then try again.'
+        );
+        this.name = 'PersonOutsideChannelError';
+    }
+}
+
 export class MentionOutsideProjectError extends ChatLaneRefusalError {
     constructor(input: {
         captains: ReadonlyArray<{ handle: string; home: LaneProject | null }>;
         room: LaneProject;
-        roomIsTask: boolean;
     }) {
-        const room = input.roomIsTask ? `a #${input.room.name} Task` : `#${input.room.name}`;
         const homes = input.captains.map(({ handle, home }) =>
-            home ? `@${handle} works in #${home.name}` : `@${handle} has no Project`
+            home ? `@${handle} works in ${home.name}` : `@${handle} has no Project`
         );
         const boards = [
             ...new Set(input.captains.flatMap(({ home }) => (home ? [boardOf(home)] : []))),
         ];
-        const first = input.captains.find(({ home }) => home?.key);
+        const first = input.captains.find(({ home }) => home);
         super(
             'MENTION_OUTSIDE_PROJECT',
             `${homes.join(', ')}, so ${input.captains.length > 1 ? 'they' : 'it'} can't be ` +
-                `@mentioned in ${room}. Cross-Project work goes through an Issue on ` +
+                `@mentioned in a ${input.room.name} Task. Cross-Project work goes through an Issue on ` +
                 `${boards.length > 0 ? boards.join(' or ') : 'that Project’s board'}.`,
-            first?.home?.key
+            first?.home
                 ? `Remove the @mention, and file an Issue on its board instead: haus issue create --project ${first.home.key} --assignee @${first.handle}.`
                 : 'Remove the @mention and send again.'
         );
@@ -51,14 +92,14 @@ export class PostOutsideProjectError extends ChatLaneRefusalError {
         room: LaneProject;
     }) {
         const where = input.home
-            ? `#${input.home.name}, your Captain chat, and #all`
-            : 'your Captain chat and #all';
+            ? `${input.home.name} Tasks, your Captain chat, and the channels you’re in`
+            : 'your Captain chat and the channels you’re in';
         super(
             'POST_OUTSIDE_PROJECT',
-            `#${input.room.name} and its Tasks belong to another Project. You post only in ${where}. ` +
+            `That Task belongs to ${input.room.name}. You post only in ${where}. ` +
                 'Reading there stays open.',
-            `To ask #${input.room.name} for work, file an Issue on ${boardOf(input.room)} ` +
-                `assigned to one of its Captains: haus issue create --project ${input.room.key ?? '<KEY>'} ` +
+            `To ask ${input.room.name} for work, file an Issue on ${boardOf(input.room)} ` +
+                `assigned to one of its Captains: haus issue create --project ${input.room.key} ` +
                 `--assignee @${input.captains[0] ?? '<captain>'}.`
         );
         this.name = 'PostOutsideProjectError';
@@ -73,5 +114,5 @@ export function chatLaneErrorData(error: { cause?: unknown }) {
 }
 
 function boardOf(project: LaneProject) {
-    return project.key ? `the ${project.key} board` : `#${project.name}’s board`;
+    return `the ${project.key} board`;
 }

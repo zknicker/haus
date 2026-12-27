@@ -2,9 +2,9 @@ import { expect, test } from 'bun:test';
 import { formatImageGenerationLink } from '@haus/api';
 import { createHomedAgent } from './agent-home.fixture.ts';
 import { readTargetAsAgent } from './agent-read-target.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import type { HausClient } from './haus-client.ts';
 import { imageGenerationFixture } from './image-generation.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
 
 const fixture = imageGenerationFixture();
 
@@ -30,7 +30,7 @@ test('a ready generated image loads exactly where its generation is visible', as
         })
     ).agent.id;
     const sharedId = (
-        await createTestProject(owner, {
+        await createTestChannel(owner, {
             agentIds: [orbitAgentId, novaAgentId],
             name: 'shared',
             serverId,
@@ -72,7 +72,7 @@ test('a ready generated image loads exactly where its generation is visible', as
     });
     expect(reference.status).toBe(200);
     expect(channelId).not.toBe(sharedId);
-    expect((await humanDownload(peer, attachmentId)).status).toBe(403);
+    expect((await humanDownload(peer, attachmentId)).status).toBe(200);
 
     await owner.trpc.chat.send.mutate({
         agentId: orbitAgentId,

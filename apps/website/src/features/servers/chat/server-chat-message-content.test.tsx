@@ -40,7 +40,6 @@ function renderMessage(content: string, driveCitations: DriveCitation[]) {
                 <hausTrpc.Provider client={client} queryClient={queryClient}>
                     <ServerChatMessageContent
                         agentsById={new Map()}
-                        chatsById={new Map()}
                         humans={humanDirectory([], undefined)}
                         message={{
                             content,

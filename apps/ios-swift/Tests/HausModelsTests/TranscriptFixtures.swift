@@ -13,7 +13,7 @@ enum TranscriptFixture {
             #","reactions":[{"emoji":"\#($0)","actors":[{"handle":null,"id":"user_1","kind":"human"}]}]"#
         } ?? ""
         let json = """
-        {"attachments":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"\(chatID)",
+        {"attachments":[],"channelPosts":[],"author":{"agentId":"agent_1","kind":"agent"},"chatId":"\(chatID)",
          "content":"\(content)","createdAt":"2026-01-01T00:00:00Z","id":"\(id)","nonce":"nonce_\(id)",
          "runId":null,"sequence":\(sequence),"serverId":"server_1"\(reactions)}
         """

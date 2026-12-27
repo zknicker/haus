@@ -1,9 +1,5 @@
 import { and, eq, exists, inArray, or, type SQL, sql } from 'drizzle-orm';
-import {
-    type LinkViewer,
-    linkChatVisibleSql,
-    linkParentChatsTable,
-} from '../chats/link-visibility.ts';
+import { type LinkViewer, linkChatVisibleSql } from '../chats/link-visibility.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     chatsTable,
@@ -27,13 +23,6 @@ export function imageGenerationVisibleSql(
                 and(
                     eq(chatsTable.serverId, imageGenerationLinksTable.serverId),
                     eq(chatsTable.id, imageGenerationLinksTable.chatId)
-                )
-            )
-            .leftJoin(
-                linkParentChatsTable,
-                and(
-                    eq(linkParentChatsTable.serverId, chatsTable.serverId),
-                    eq(linkParentChatsTable.id, chatsTable.parentChatId)
                 )
             )
             .where(
