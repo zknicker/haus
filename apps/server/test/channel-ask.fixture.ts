@@ -2,9 +2,9 @@ import { afterAll, beforeAll } from 'bun:test';
 import type { AgentSendInput } from '@haus/api';
 import { buildInboxItems } from '../src/agent-delivery/inbox-items.ts';
 import {
-    attachQueuedItemsToRun,
     listInboxItemsByDedupeKeys,
     listQueuedMessageItems,
+    markInboxItemsNoticed,
 } from '../src/agent-delivery/store.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
@@ -118,8 +118,9 @@ export function channelAskFixture() {
         const run = await startRun(handle);
         const agentId = agents[handle] ?? '';
         const queued = await listQueuedMessageItems(connection.db, agentId, 40);
-        await attachQueuedItemsToRun(connection.db, {
+        await markInboxItemsNoticed(connection.db, {
             agentId,
+            initial: true,
             itemIds: queued.map(({ id }) => id),
             runId: run.runId,
         });

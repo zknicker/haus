@@ -64,7 +64,7 @@ export async function inferMessageCause(db: HausDatabase, input: RunPost) {
 }
 
 async function listShownItems(db: HausDatabase, input: RunPost) {
-    const shownInPrompt = db
+    const shownInRun = db
         .select({ messageId: agentInboxExactVisibilityTable.messageId })
         .from(agentInboxExactVisibilityTable)
         .where(
@@ -75,6 +75,10 @@ async function listShownItems(db: HausDatabase, input: RunPost) {
                 eq(agentInboxExactVisibilityTable.servedRunId, input.runId)
             )
         );
+    const offeredToRun = or(
+        eq(agentInboxTable.runId, input.runId),
+        eq(agentInboxTable.noticeRunId, input.runId)
+    );
     return await db
         .select({ chatId: agentInboxTable.chatId, dedupeKey: agentInboxTable.dedupeKey })
         .from(agentInboxTable)
@@ -82,8 +86,13 @@ async function listShownItems(db: HausDatabase, input: RunPost) {
             and(
                 eq(agentInboxTable.serverId, input.serverId),
                 eq(agentInboxTable.agentId, input.agentId),
-                eq(agentInboxTable.runId, input.runId),
-                or(isNotNull(agentInboxTable.servedAt), exists(shownInPrompt))
+                or(
+                    and(
+                        eq(agentInboxTable.runId, input.runId),
+                        isNotNull(agentInboxTable.servedAt)
+                    ),
+                    and(offeredToRun, exists(shownInRun))
+                )
             )
         );
 }

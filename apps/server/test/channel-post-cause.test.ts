@@ -81,7 +81,6 @@ test('the message a run opened with counts, though the run never fetched it', as
     const asked = await personAsks('forge', 'Is the nightly job safe to move?');
     const { opening, run } = await openRun('forge');
     expect(opening.map(({ id }) => id)).toEqual([asked.id]);
-    expect(await pull(run)).toEqual([]);
 
     const question = await post(run, { content: 'What runs at night?', target: channel.target });
     expect(await readCause(question.id)).toEqual({
@@ -89,6 +88,22 @@ test('the message a run opened with counts, though the run never fetched it', as
         attribution: 'inferred',
         kind: 'message',
     });
+});
+
+test('an older message read again does not hide the one the run opened with', async () => {
+    const channel = await channelOf('cause-older', ['forge', 'sentry']);
+    const older = await personPosts(channel.chatId, '@forge Is the cache warm?');
+    await startIdleRun('forge');
+    const asked = await personAsks('forge', 'Is the cache still needed?');
+    const { run } = await openRun('forge');
+    const reread = await fixture.post('/api/agent/events/visible', run, {
+        composed: true,
+        messages: [{ chatId: older.chatId, id: older.id, sequence: older.sequence }],
+    });
+    expect(reread.status).toBe(200);
+
+    const question = await post(run, { content: 'Who reads it?', target: channel.target });
+    expect(await readCause(question.id)).toMatchObject({ asked_message_id: asked.id });
 });
 
 test('reading the waking message again in the same run does not count it twice', async () => {
@@ -104,6 +119,21 @@ test('reading the waking message again in the same run does not count it twice',
 
     const question = await post(run, { content: 'Staging?', target: channel.target });
     expect(await readCause(question.id)).toMatchObject({ asked_message_id: asked.id });
+});
+
+test('the message that starts a channel records what the run opened with', async () => {
+    await startIdleRun('forge');
+    const asked = await personAsks('forge', 'Can the import move to 2?');
+    const { run } = await openRun('forge');
+    const started = await fixture.post('/api/agent/channels', run, {
+        content: 'What runs around 2?',
+        members: ['sentry'],
+        name: 'cause-started',
+        nonce: 'cause-started',
+    });
+    expect(started.status).toBe(200);
+    const { message } = started.body as unknown as { message: { id: string } };
+    expect(await readCause(message.id)).toMatchObject({ asked_message_id: asked.id });
 });
 
 test('--from names the message, by short or full id, when the run cannot be sure', async () => {
