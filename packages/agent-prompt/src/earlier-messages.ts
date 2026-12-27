@@ -1,20 +1,36 @@
 const summarized =
     'This conversation was just summarized to make room, and the summary shortens what people wrote.';
 
-/** What a harness's own summary shortened: the messages that session had received, given back whole. */
-export function formatEarlierMessages(messages: readonly string[], turn: 'ended' | 'running') {
-    const standing =
-        turn === 'running'
-            ? 'Carry on with the last one if its work is not finished.'
-            : 'The turns they started have ended.';
+/** What a harness's own summary shortened before this turn: those messages, given back whole. */
+export function formatEarlierMessages(messages: readonly string[]) {
     return messages.length === 0
         ? null
         : [
               '<haus-earlier-messages>',
-              `${summarized} These are the latest messages you had received, word for word, oldest first. None of them is new. ${standing}`,
+              `${summarized} These are the ones it shortened, word for word, oldest first. None of them is new. The turns they started have ended.`,
               ...messages.flatMap(messageBlock),
               '</haus-earlier-messages>',
           ].join('\n');
+}
+
+/** For a turn that is still running when its harness summarizes: what the summary holds, and what it cut. */
+export function formatSummarized(cut: {
+    readonly earlier: readonly string[];
+    readonly ofTurn: readonly string[];
+}) {
+    return [
+        '<haus-summarized>',
+        'This conversation was just summarized to make room, partway through your turn. What the summary says you read, found, wrote or did is done, and the work goes on from the point it reached.',
+        ...section(
+            'The summary shortened these messages from earlier turns, so here they are word for word, oldest first. Those turns have ended.',
+            cut.earlier
+        ),
+        ...section(
+            'The summary shortened what this turn was asked, so here it is word for word. It is the request you are already partway through, not a new one.',
+            cut.ofTurn
+        ),
+        '</haus-summarized>',
+    ].join('\n');
 }
 
 /** For a turn that ended on a summary which had cut off what the turn was asked. */
@@ -30,6 +46,10 @@ export function formatCutRequest(messages: readonly string[], done: readonly str
         'What is left is whatever the message asks for beyond that. If that is nothing, say so in a few words.',
         '</haus-cut-request>',
     ].join('\n');
+}
+
+function section(lead: string, messages: readonly string[]) {
+    return messages.length === 0 ? [] : ['', lead, ...messages.flatMap(messageBlock)];
 }
 
 function messageBlock(message: string) {

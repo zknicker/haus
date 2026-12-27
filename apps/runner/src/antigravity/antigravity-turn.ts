@@ -16,7 +16,8 @@ import type { AcpUpdate } from './acp-client.ts';
 import { AntigravityDone } from './antigravity-done.ts';
 import { AntigravityEvents } from './antigravity-events.ts';
 import { isHausTool, isSearch } from './antigravity-home.ts';
-import { cutRequestText, openingText, restatedText } from './antigravity-prompt.ts';
+import { type AntigravityMessage, texts } from './antigravity-messages.ts';
+import { cutRequestText, hasStanding, openingText, restatedText } from './antigravity-prompt.ts';
 import { AntigravityPrompts } from './antigravity-prompts.ts';
 import type { AntigravityThread } from './antigravity-thread.ts';
 import { withinAntigravityLimit } from './antigravity-tool-limit.ts';
@@ -30,7 +31,7 @@ export class AntigravityTurn {
     readonly events = new EventQueue<TurnEvent>();
     private readonly done = new AntigravityDone();
     private readonly items: AntigravityEvents;
-    private readonly ofTurn: string[] = [];
+    private readonly ofTurn: AntigravityMessage[] = [];
     private readonly prompts: AntigravityPrompts;
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new Set<string>();
@@ -38,6 +39,7 @@ export class AntigravityTurn {
     private aborting = false;
     private finished = false;
     private hasGoneOn = false;
+    private losesStanding = false;
     private mustRestate = false;
     private refused: string | null = null;
     private stopListening: () => void = () => undefined;
@@ -66,6 +68,10 @@ export class AntigravityTurn {
 
     private get client() {
         return this.deps.thread.client;
+    }
+
+    private get cut() {
+        return this.deps.thread.messages.cutDuring(this.ofTurn);
     }
 
     get isSettled() {
@@ -98,10 +104,11 @@ export class AntigravityTurn {
         void this.client.exited.then((error) => this.fail(error));
         signal.addEventListener('abort', this.onAbort, { once: true });
         const { messages } = this.deps.thread;
-        const earlier = messages.take();
+        const earlier = messages.cut;
         messages.beginTurn();
-        this.receivedMessage(this.request.prompt);
-        void this.say(openingText(this.request, earlier), true);
+        const text = openingText(this.request, texts(earlier));
+        messages.gaveBack(earlier);
+        void this.say(text, [...earlier, this.received(this.request.prompt)]);
     }
 
     async steer(text: string) {
@@ -109,18 +116,21 @@ export class AntigravityTurn {
             return idle;
         }
         this.steers.add(text);
-        this.receivedMessage(text);
-        await this.say(text, true, () => this.steers.delete(text));
+        await this.say(text, [this.received(text)], () => this.steers.delete(text));
         return delivered;
     }
 
-    private receivedMessage(text: string) {
-        this.ofTurn.push(text);
-        this.deps.thread.messages.add(text);
+    private received(text: string) {
+        const message = this.deps.thread.messages.add(text);
+        this.ofTurn.push(message);
+        return message;
     }
 
-    private say(text: string, isOfTurn: boolean, consumed?: () => void) {
-        this.deps.thread.messages.sending(text, { isOfTurn });
+    private say(text: string, messages: readonly AntigravityMessage[], consumed?: () => void) {
+        this.deps.thread.messages.sending(text, {
+            hasStanding: hasStanding(text, this.request.context),
+            messages,
+        });
         return this.prompts.add(text, consumed);
     }
 
@@ -212,34 +222,40 @@ export class AntigravityTurn {
             this.events.push(event);
             if (event.type === 'tool-result' && event.toolName === compactionToolName) {
                 this.mustRestate = true;
-                this.deps.thread.messages.compacted();
+                const { keepsStanding } = this.deps.thread.messages.compacted();
+                this.losesStanding = !keepsStanding;
             }
         }
     }
 
     private missedWords() {
-        return this.mustRestate && !this.hasGoneOn && this.deps.thread.messages.cutsTurn();
+        return this.mustRestate && !this.hasGoneOn && this.cut.ofTurn.length > 0;
     }
 
     private goOn() {
-        const { ofTurn } = this;
-        const received = this.deps.thread.messages.take();
+        const { all, earlier } = this.cut;
         this.hasGoneOn = true;
         this.mustRestate = false;
         const text = cutRequestText({
             context: this.request.context,
             done: this.done.lines,
-            earlier: received.slice(0, Math.max(0, received.length - ofTurn.length)),
-            ofTurn,
+            earlier,
+            ofTurn: texts(this.ofTurn),
         });
-        void this.say(text, false);
+        this.deps.thread.messages.gaveBack(all);
+        void this.say(text, [...all, ...this.ofTurn]);
     }
 
     private async restate() {
-        if (this.mustRestate) {
-            this.mustRestate = false;
-            const received = this.deps.thread.messages.take();
-            await this.say(restatedText(this.request.context, received), false);
+        if (!this.mustRestate) {
+            return;
+        }
+        this.mustRestate = false;
+        const { all, earlier, ofTurn } = this.cut;
+        const context = this.losesStanding ? this.request.context : undefined;
+        const text = restatedText({ context, earlier, ofTurn });
+        if (text !== null && (await this.say(text, all))) {
+            this.deps.thread.messages.gaveBack(all);
         }
     }
 

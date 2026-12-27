@@ -1,11 +1,11 @@
 import { expect, test } from 'bun:test';
-import { formatCutRequest, formatEarlierMessages } from './earlier-messages.ts';
+import { formatCutRequest, formatEarlierMessages, formatSummarized } from './earlier-messages.ts';
 
-test('messages a summary shortened come back whole, oldest first, and not as new ones', () => {
-    expect(formatEarlierMessages(['Use blue.\n', 'Ship it Friday.'], 'running')).toBe(
+test('messages a summary shortened before a turn come back whole, and not as new ones', () => {
+    expect(formatEarlierMessages(['Use blue.\n', 'Ship it Friday.'])).toBe(
         [
             '<haus-earlier-messages>',
-            'This conversation was just summarized to make room, and the summary shortens what people wrote. These are the latest messages you had received, word for word, oldest first. None of them is new. Carry on with the last one if its work is not finished.',
+            'This conversation was just summarized to make room, and the summary shortens what people wrote. These are the ones it shortened, word for word, oldest first. None of them is new. The turns they started have ended.',
             '',
             '<message>',
             'Use blue.',
@@ -17,10 +17,16 @@ test('messages a summary shortened come back whole, oldest first, and not as new
             '</haus-earlier-messages>',
         ].join('\n')
     );
-    expect(formatEarlierMessages(['Use blue.'], 'ended')).toContain(
-        'None of them is new. The turns they started have ended.'
-    );
-    expect(formatEarlierMessages([], 'ended')).toBeNull();
+    expect(formatEarlierMessages([])).toBeNull();
+});
+
+test('a running turn hears that its summary holds, and gets back only what was cut', () => {
+    const none = formatSummarized({ earlier: [], ofTurn: [] });
+    expect(none).toContain('is done, and the work goes on from the point it reached.');
+    expect(none).not.toContain('<message>');
+    const both = formatSummarized({ earlier: ['Use blue.'], ofTurn: ['Paint it.'] });
+    expect(both).toContain('Those turns have ended.\n\n<message>\nUse blue.');
+    expect(both).toContain('not a new one.\n\n<message>\nPaint it.');
 });
 
 test('a cut request comes back whole beside what the turn already did and wrote', () => {

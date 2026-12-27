@@ -7,11 +7,18 @@ import {
     calls,
     captainPolicy,
     conversationOf,
+    type GeminiRequest,
     inTurn,
     ran,
     says,
     systemPromptOf,
 } from './antigravity-stand-in.ts';
+
+function textsOf(request: GeminiRequest | undefined) {
+    return (request?.body.contents ?? []).flatMap(({ parts }) =>
+        parts.map(({ text }) => text ?? '')
+    );
+}
 
 afterEach(async () => {
     setSystemTime();
@@ -54,6 +61,81 @@ test('a full context is compacted by Antigravity, shows as one, and keeps the pr
     expect(others).toEqual([]);
     expect(events.at(-1)?.type).toBe('turn-finish');
     expect(await session.contextUsage()).toMatchObject({ compactAtTokens: 50_000 });
+});
+
+test('a running turn gets back only the messages the summary cut, after rules and memory', async () => {
+    const older = `${'Visit notes. '.repeat(1000)}Shop 600 opens at noon.`;
+    const rig = await antigravityRig({
+        answer: inTurn(
+            () => says('Noted.'),
+            () => says('Sure.'),
+            () => calls('bash', { command: 'read' }, 60_000),
+            () => says('SUMMARY OF IT ALL', 60_500),
+            () => calls('bash', { command: 'again' }, 2000),
+            () => says('Done.', 2100)
+        ),
+        settings: { compactAtTokens: 50_000 },
+        tools: { bash: () => ran('read') },
+    });
+    const session = await rig.open();
+    await ask(session, older);
+    await ask(session, 'Any questions?');
+    await ask(session, 'Read a lot.', {
+        context: { changes: '', current: { memory: null, rules: 'RULE: be kind.' } },
+    });
+
+    const texts = textsOf(rig.gemini.requests.at(-1));
+    const restated = texts.find((text) => text.includes('<haus-summarized>'));
+    expect(restated).toContain('RULE: be kind.');
+    expect(restated).toContain(older);
+    expect(restated).not.toContain('Any questions?');
+    expect(restated).not.toContain('Read a lot.');
+});
+
+test('an old message that left the summary long ago waits for the next turn', async () => {
+    const old = `${'Visit notes. '.repeat(1000)}Shop 600 opens at noon.`;
+    const notes = Array.from({ length: 10 }, (_, index) => `Note ${index}.`);
+    const rig = await antigravityRig({
+        answer: inTurn(
+            () => says('Noted.'),
+            ...notes.map(() => () => says('Sure.')),
+            () => calls('bash', { command: 'read' }, 60_000),
+            () => says('SUMMARY OF IT ALL', 60_500),
+            () => calls('bash', { command: 'again' }, 2000),
+            () => says('Done.', 2100),
+            () => says('At noon.', 2200)
+        ),
+        settings: { compactAtTokens: 50_000 },
+        tools: { bash: () => ran('read') },
+    });
+    const session = await rig.open();
+    for (const text of [old, ...notes, 'Read a lot.']) {
+        await ask(session, text);
+    }
+    expect(conversationOf(rig.gemini.requests.at(-1))).not.toContain('Shop 600');
+    await ask(session, 'When does shop 600 open?');
+    expect(conversationOf(rig.gemini.requests.at(-1))).toContain(old);
+});
+
+test('a running turn gets nothing back when the summary kept every message', async () => {
+    const rig = await antigravityRig({
+        answer: inTurn(
+            () => calls('bash', { command: 'read' }, 60_000),
+            () => says('SUMMARY OF IT ALL', 60_500),
+            () => calls('bash', { command: 'again' }, 2000),
+            () => says('Done.', 2100)
+        ),
+        settings: { compactAtTokens: 50_000 },
+        tools: { bash: () => ran('read') },
+    });
+    const events = await ask(await rig.open(), 'Read a lot.', {
+        context: {
+            changes: 'RULE: be kind.',
+            current: { memory: null, rules: 'RULE: be kind.' },
+        },
+    });
+    expect(conversationOf(rig.gemini.requests.at(-1))).not.toContain('haus-summarized');
+    expect(events.at(-1)?.type).toBe('turn-finish');
 });
 
 test('a turn whose message the summary cut goes on once, knowing what it did and wrote', async () => {
@@ -206,9 +288,6 @@ test('what people wrote before an idle compaction comes back word for word once,
     const resumed = await rig.open(stopped, { policy: captainPolicy });
     await ask(resumed, 'When does shop 600 open?');
     await ask(resumed, 'Thanks.');
-    const texts = rig.gemini.requests
-        .at(-1)
-        ?.body.contents.flatMap(({ parts }) => parts.map(({ text }) => text ?? ''))
-        .filter((text) => text.includes('Shop 600 '));
-    expect(texts?.map((text) => text.includes(long))).toEqual([true]);
+    const texts = textsOf(rig.gemini.requests.at(-1)).filter((text) => text.includes('Shop 600 '));
+    expect(texts.map((text) => text.includes(long))).toEqual([true]);
 });
