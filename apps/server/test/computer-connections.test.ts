@@ -141,11 +141,13 @@ test('workspace relay accepts a response only from the requested Computer and Ag
     const pending = connections.requestWorkspace(computerId, {
         agentId: start.agentId,
         operation: { includeHidden: true, kind: 'list', path: '' },
+        startRepo: null,
     });
     const requestId = String(frames[0]?.requestId);
     expect(frames[0]).toEqual({
         agentId: start.agentId,
         operation: { includeHidden: true, kind: 'list', path: '' },
+        startRepo: null,
         requestId,
         type: 'agent-workspace-request',
     });

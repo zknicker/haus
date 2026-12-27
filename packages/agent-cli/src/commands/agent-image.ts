@@ -80,7 +80,7 @@ const WAIT_COMMAND: SubCommand = {
     examples: ['haus image wait img_1234567890abcdef'],
     flags: [
         {
-            description: `Workspace folder for the saved image; default ${DEFAULT_IMAGE_OUT_DIR}`,
+            description: `Folder for the saved image; default ${DEFAULT_IMAGE_OUT_DIR}`,
             name: '--out',
             valueName: '<dir>',
         },
@@ -92,7 +92,7 @@ const WAIT_COMMAND: SubCommand = {
     ],
     name: 'wait',
     notes: [
-        'Saves the finished image in your workspace and prints its model, size, quality, duration, and cost. Safe to run again.',
+        'Saves the finished image and prints its model, size, quality, duration, and cost. Safe to run again.',
         'On timeout the generation keeps running on the Server; run wait again.',
     ],
     positionals: ['<id>'],

@@ -69,6 +69,7 @@ export function createRunTools(input: {
                 argv: route.argv,
                 authority,
                 computer: command.computer,
+                cwd: command.cwd,
                 invocations,
                 proxy,
                 signal,

@@ -205,10 +205,7 @@ export class ComputerConnections implements DeliveryTransport {
 
     requestWorkspace(
         computerId: string,
-        input: {
-            agentId: string;
-            operation: AgentWorkspaceRequest['operation'];
-        }
+        input: Pick<AgentWorkspaceRequest, 'agentId' | 'operation' | 'startRepo'>
     ) {
         return this.agentReplies.requestWorkspace(computerId, input);
     }

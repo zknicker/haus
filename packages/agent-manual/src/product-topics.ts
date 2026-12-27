@@ -28,7 +28,7 @@ Use \`haus image generate\` for any image people will see or that needs a specif
 
 **Do not wait by default.** Post the link and finish your turn. If a generation fails, you get one Inbox notice naming the model and the reason; a successful one never wakes you. Tell the person and, if it helps, retry with another model. A failure before you have posted the link sends no notice; if it already failed, \`haus message send\` tells you when you post the link.
 
-**Get the file.** Wait only when your next step needs the file: editing it, using it as a reference, or feeding a pipeline. Run \`haus image wait <generation id> [--out <workspace dir>] [--timeout <seconds>]\`. It waits for the result, saves the file in \`generated-images/\` in your workspace, and prints the model, rendered size, quality, duration, and cost. It is safe to run again, and if it times out the generation keeps running; run it again.
+**Get the file.** Wait only when your next step needs the file: editing it, using it as a reference, or feeding a pipeline. Run \`haus image wait <generation id> [--out <dir>] [--timeout <seconds>]\`. It waits for the result, saves the file in \`~/generated-images/\`, and prints the model, rendered size, quality, duration, and cost. It is safe to run again, and if it times out the generation keeps running; run it again.
 
 **References.** \`--reference\` takes an attachment id or a workspace file, for an edit or a style match. Only models with a reference limit accept it, and going over the limit fails.
 

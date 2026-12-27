@@ -22,6 +22,8 @@ export async function recordWorktreeUse(
 
 function usedPath(operation: InvocationOperation) {
     switch (operation.kind) {
+        case 'bash':
+            return '.';
         case 'edit':
             return operation.edit.command === 'apply_patch'
                 ? (operation.edit.cwd ?? '.')

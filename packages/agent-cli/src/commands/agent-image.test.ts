@@ -47,7 +47,7 @@ test('wait polls until ready, then saves the file and prints the receipt', async
     expect(h.out.join('')).toBe(
         [
             'State: ready',
-            `Path: generated-images/20261013-123456-${ID}.png`,
+            `Path: ~/generated-images/20261013-123456-${ID}.png`,
             'Attachment ID: att_ready1',
             'Model: Nano Banana 2.1 (gemini-nano-banana-2.1)',
             'Size: 2048x1152 (2K)',
@@ -58,8 +58,8 @@ test('wait polls until ready, then saves the file and prints the receipt', async
             '',
         ].join('\n')
     );
-    expect(h.mkdirs).toEqual(['generated-images']);
-    expect(h.writes[0]?.path).toBe(`generated-images/20261013-123456-${ID}.png`);
+    expect(h.mkdirs).toEqual(['~/generated-images']);
+    expect(h.writes[0]?.path).toBe(`~/generated-images/20261013-123456-${ID}.png`);
     expect(h.writes[0]?.data.toString()).toBe('png');
     expect(h.sleeps).toEqual([1000]);
     expect(h.requests.at(-1)?.path).toBe('/api/agent/attachments/att_ready1');

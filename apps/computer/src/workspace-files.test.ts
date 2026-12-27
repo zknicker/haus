@@ -2,7 +2,11 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { listWorkspaceFiles, readWorkspaceFile } from './workspace-files.ts';
+import {
+    listWorkspaceFiles,
+    readWorkspaceFile,
+    runAgentWorkspaceRequest,
+} from './workspace-files.ts';
 
 const roots: string[] = [];
 
@@ -60,4 +64,40 @@ test('ports Runtime workspace browsing while confining Computer-local reads', as
     await expect(readWorkspaceFile(canonicalWorkspace, '../outside.md')).rejects.toThrow(
         'must stay inside the workspace'
     );
+});
+
+test("a Task's files are read from its starting worktree, and its saved images from its home", async () => {
+    const dataRoot = await mkdtemp(join(tmpdir(), 'haus-task-files-'));
+    roots.push(dataRoot);
+    const server = join(dataRoot, 'servers', 'srv_1');
+    const agent = join(server, 'agents', 'agt_1');
+    const worktree = join(server, 'worktrees', 'agt_1', 'acme', 'app');
+    await mkdir(join(agent, 'workspace'), { recursive: true });
+    await mkdir(join(agent, 'home', 'generated-images'), { recursive: true });
+    await mkdir(worktree, { recursive: true });
+    await Promise.all([
+        writeFile(join(agent, 'workspace', 'page.md'), 'workspace'),
+        writeFile(join(worktree, 'page.md'), 'worktree'),
+        writeFile(join(worktree, '.git'), 'gitdir: elsewhere'),
+        writeFile(join(agent, 'home', 'private.md'), 'private'),
+        writeFile(join(agent, 'home', 'generated-images', 'cat.svg'), '<svg/>'),
+    ]);
+    const read = (path: string, startRepo: string | null) =>
+        runAgentWorkspaceRequest({
+            dataRoot,
+            request: {
+                agentId: 'agt_1',
+                operation: { includeHidden: false, kind: 'read', path },
+                requestId: 'req_1',
+                startRepo,
+                type: 'agent-workspace-request',
+            },
+            serverId: 'srv_1',
+        });
+
+    expect(JSON.stringify(await read('page.md', 'acme/app'))).toContain('worktree');
+    expect(JSON.stringify(await read('page.md', null))).toContain('"workspace"');
+    expect(await read('~/generated-images/cat.svg', 'acme/app')).toHaveProperty('result');
+    expect(await read('~/private.md', 'acme/app')).toHaveProperty('error');
+    expect(await read('~/generated-images/../private.md', null)).toHaveProperty('error');
 });

@@ -117,6 +117,13 @@ test("a Task's calls start in the worktree of its starting repo once it exists",
     });
     const after = await call('inv-after', pwd);
     const other = await run('inv-other', pwd, 'agt_alpha', null);
+    const admin = (await worktreeGitDirs(path))?.admin ?? '';
+    const old = new Date(Date.now() - 86_400_000);
+    for (const file of ['haus-worktree.json', 'index']) {
+        await utimes(join(admin, file), old, old);
+    }
+    await call('inv-used', pwd);
+    const usedAt = await lastUseMs(path);
     const written = await call('inv-write', {
         edit: { command: 'create', file_text: 'hello', path: 'note.txt' },
         kind: 'edit',
@@ -126,6 +133,7 @@ test("a Task's calls start in the worktree of its starting repo once it exists",
     expect(textOf(receipt)).toContain('It is your working directory.');
     expect(textOf(receipt)).not.toContain('Run `cd');
     expect(textOf(after)).toBe(await realpath(path));
+    expect(usedAt ?? 0).toBeGreaterThan(Date.now() - 60_000);
     expect(textOf(other)).toEndWith('/agents/agt_alpha/workspace');
     expect(written?.outcome).toBe('completed');
     expect(await readFile(join(path, 'note.txt'), 'utf8')).toBe('hello');
