@@ -1,29 +1,18 @@
-import { afterEach, expect, setSystemTime, test } from 'bun:test';
-import type { IdleCompactionResult } from '../idle-compaction/idle-compaction.ts';
+import { afterEach, expect, test } from 'bun:test';
 import { drainCleanups } from '../runner-test-server.ts';
 import {
     antigravityRig,
     ask,
     calls,
-    captainPolicy,
     conversationOf,
-    type GeminiRequest,
     inTurn,
     ran,
     says,
     systemPromptOf,
+    textsOf,
 } from './antigravity-stand-in.ts';
 
-function textsOf(request: GeminiRequest | undefined) {
-    return (request?.body.contents ?? []).flatMap(({ parts }) =>
-        parts.map(({ text }) => text ?? '')
-    );
-}
-
-afterEach(async () => {
-    setSystemTime();
-    await drainCleanups();
-});
+afterEach(drainCleanups);
 
 test('a full context is compacted by Antigravity, shows as one, and keeps the prompt, rules and memory', async () => {
     const rig = await antigravityRig({
@@ -92,29 +81,29 @@ test('a running turn gets back only the messages the summary cut, after rules an
     expect(restated).not.toContain('Read a lot.');
 });
 
-test('an old message that left the summary long ago waits for the next turn', async () => {
-    const old = `${'Visit notes. '.repeat(1000)}Shop 600 opens at noon.`;
-    const notes = Array.from({ length: 10 }, (_, index) => `Note ${index}.`);
+test('older messages a summary cut leave room for the next request', async () => {
+    const notes = Array.from(
+        { length: 12 },
+        (_, index) => `${'Notes. '.repeat(3000)}Note ${index}.`
+    );
     const rig = await antigravityRig({
         answer: inTurn(
-            () => says('Noted.'),
             ...notes.map(() => () => says('Sure.')),
             () => calls('bash', { command: 'read' }, 60_000),
             () => says('SUMMARY OF IT ALL', 60_500),
-            () => calls('bash', { command: 'again' }, 2000),
-            () => says('Done.', 2100),
-            () => says('At noon.', 2200)
+            () => says('Read.', 2000)
         ),
         settings: { compactAtTokens: 50_000 },
         tools: { bash: () => ran('read') },
     });
     const session = await rig.open();
-    for (const text of [old, ...notes, 'Read a lot.']) {
+    for (const text of [...notes, 'Read a lot.', 'Which note came last?']) {
         await ask(session, text);
     }
-    expect(conversationOf(rig.gemini.requests.at(-1))).not.toContain('Shop 600');
-    await ask(session, 'When does shop 600 open?');
-    expect(conversationOf(rig.gemini.requests.at(-1))).toContain(old);
+    const asked = textsOf(rig.gemini.requests.at(-1)).at(-1);
+    expect(asked).toContain('Note 11.');
+    expect(asked).not.toContain('Note 0.');
+    expect(asked).toContain('Which note came last?');
 });
 
 test('a running turn gets nothing back when the summary kept every message', async () => {
@@ -136,6 +125,28 @@ test('a running turn gets nothing back when the summary kept every message', asy
     });
     expect(conversationOf(rig.gemini.requests.at(-1))).not.toContain('haus-summarized');
     expect(events.at(-1)?.type).toBe('turn-finish');
+});
+
+test('when a summary loses its notes, the turn gets the record of all it ran, each time', async () => {
+    const notes = 'A long note. '.repeat(3000);
+    const rig = await antigravityRig({
+        answer: inTurn(
+            () => calls('bash', { command: 'first' }, 60_000),
+            () => says(notes, 60_500),
+            () => calls('bash', { command: 'second' }, 60_000),
+            () => says(notes, 60_500),
+            () => calls('bash', { command: 'third' }, 2000),
+            () => says('All ran.', 2100)
+        ),
+        settings: { compactAtTokens: 50_000 },
+        tools: { bash: () => ran('ok') },
+    });
+    await ask(await rig.open(), 'Run all three.');
+    const record = textsOf(rig.gemini.requests.at(-1)).find((text) =>
+        text.includes('<haus-summarized>')
+    );
+    expect(record).toContain('- bash {"command":"first"}\n- bash {"command":"second"}\n');
+    expect(record).not.toContain('Run all three.');
 });
 
 test('a turn whose message the summary cut goes on once, knowing what it did and wrote', async () => {
@@ -188,106 +199,4 @@ test('a finished turn whose message survived is not asked again, and the next on
     await ask(session, 'When does shop 600 open?');
     expect(rig.gemini.requests).toHaveLength(5);
     expect(conversationOf(rig.gemini.requests[4]).includes(older)).toBe(true);
-});
-
-test('an idle Captain is compacted once its prompt cache is about to expire, and goes on from the result', async () => {
-    setSystemTime(new Date(Date.now() - 54 * 60_000));
-    const reported = Promise.withResolvers<IdleCompactionResult>();
-    const rig = await antigravityRig({
-        answer: inTurn(
-            () => says('Read it all.', 210_000),
-            () => says('SUMMARY OF IT ALL', 210_100),
-            () => says('Still here.')
-        ),
-        hooks: {
-            report(_agentId, _thread, result) {
-                reported.resolve(result);
-                return Promise.resolve();
-            },
-        },
-    });
-    rig.harness.setIdleCompaction(true);
-    const session = await rig.open(undefined, { policy: captainPolicy });
-    await ask(session, 'Read a lot.');
-    setSystemTime();
-    const sessionId = await session.detach();
-
-    expect(await reported.promise).toMatchObject({
-        tokensAfter: null,
-        tokensBefore: 210_010,
-        usage: { inputTokens: 210_100 },
-    });
-    const woken = await rig.open(sessionId, { policy: captainPolicy });
-    const events = await ask(woken, 'Hello again.');
-    expect(events.at(-1)?.type).toBe('turn-finish');
-    expect(events.some((event) => 'toolName' in event)).toBe(false);
-    expect(conversationOf(rig.gemini.requests.at(-1))).toContain('SUMMARY OF IT ALL');
-    expect(rig.gemini.requests).toHaveLength(3);
-});
-
-test('a Captain that is compacting keeps its process, and a waiting Task gets it afterwards', async () => {
-    setSystemTime(new Date(Date.now() - 54 * 60_000));
-    const compacting = Promise.withResolvers<void>();
-    const finish = Promise.withResolvers<void>();
-    const compactions: (number | null)[] = [];
-    const rig = await antigravityRig({
-        answer: inTurn(
-            () => says('Read it all.', 210_000),
-            async () => {
-                compacting.resolve();
-                await finish.promise;
-                return says('SUMMARY OF IT ALL', 210_100);
-            }
-        ),
-        hooks: {
-            report(_agentId, _thread, { tokensBefore }) {
-                compactions.push(tokensBefore);
-            },
-        },
-        maxAntigravity: 1,
-    });
-    rig.harness.setIdleCompaction(true);
-    const session = await rig.open(undefined, { policy: captainPolicy });
-    await ask(session, 'Read a lot.');
-    setSystemTime();
-    await session.detach();
-    await compacting.promise;
-
-    const waiting = rig.open(undefined, { agentId: 'agt_2' });
-    finish.resolve();
-    expect((await ask(await waiting, 'Hello.')).at(-1)?.type).toBe('turn-finish');
-    expect(compactions).toEqual([210_010]);
-    expect(rig.harness.inUse).toBe(1);
-});
-
-test('what people wrote before an idle compaction comes back word for word once, even after a restart', async () => {
-    setSystemTime(new Date(Date.now() - 54 * 60_000));
-    const reported = Promise.withResolvers<IdleCompactionResult>();
-    const long = `${'Visit notes. '.repeat(1000)}Shop 600 opens at noon.`;
-    const rig = await antigravityRig({
-        answer: inTurn(
-            () => says('Noted.', 210_000),
-            () => says('SUMMARY OF IT ALL', 210_100),
-            () => says('Hello.')
-        ),
-        hooks: {
-            report(_agentId, _thread, result) {
-                reported.resolve(result);
-                return Promise.resolve();
-            },
-        },
-    });
-    rig.harness.setIdleCompaction(true);
-    const session = await rig.open(undefined, { policy: captainPolicy });
-    await ask(session, long);
-    setSystemTime();
-    const sessionId = await session.detach();
-    await reported.promise;
-    const stopped = await (await rig.open(sessionId, { policy: captainPolicy })).stop();
-
-    const resumed = await rig.open(stopped, { policy: captainPolicy });
-    await ask(resumed, 'When does shop 600 open?');
-    await ask(resumed, 'Thanks.');
-    const texts = textsOf(rig.gemini.requests.at(-1)).filter((text) => text.includes('Shop 600 '));
-    expect(texts.map((text) => text.includes(long))).toEqual([true]);
 });

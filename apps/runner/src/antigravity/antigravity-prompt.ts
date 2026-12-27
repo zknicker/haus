@@ -23,11 +23,12 @@ export function hasStanding(text: string, context: StandingContext | undefined) 
 
 export function restatedText(input: {
     readonly context: StandingContext | undefined;
+    readonly done: readonly string[];
     readonly earlier: readonly string[];
     readonly ofTurn: readonly string[];
 }) {
     const blocks = standing(input.context).filter((block) => block !== null);
-    return blocks.length + input.earlier.length + input.ofTurn.length === 0
+    return blocks.length + input.done.length + input.earlier.length + input.ofTurn.length === 0
         ? null
         : joined(...blocks, formatSummarized(input));
 }

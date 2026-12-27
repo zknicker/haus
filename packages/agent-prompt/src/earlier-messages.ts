@@ -15,12 +15,14 @@ export function formatEarlierMessages(messages: readonly string[]) {
 
 /** For a turn that is still running when its harness summarizes: what the summary holds, and what it cut. */
 export function formatSummarized(cut: {
+    readonly done: readonly string[];
     readonly earlier: readonly string[];
     readonly ofTurn: readonly string[];
 }) {
     return [
         '<haus-summarized>',
         'This conversation was just summarized to make room, partway through your turn. What the summary says you read, found, wrote or did is done, and the work goes on from the point it reached.',
+        ...record(cut.done),
         ...section(
             'The summary shortened these messages from earlier turns, so here they are word for word, oldest first. Those turns have ended.',
             cut.earlier
@@ -50,6 +52,16 @@ export function formatCutRequest(messages: readonly string[], done: readonly str
 
 function section(lead: string, messages: readonly string[]) {
     return messages.length === 0 ? [] : ['', lead, ...messages.flatMap(messageBlock)];
+}
+
+function record(done: readonly string[]) {
+    return done.length === 0
+        ? []
+        : [
+              '',
+              'The summary ran out of room for its notes on your work, and the log files it names cannot be opened from here. This is the record Haus kept of what this turn has read, run and written so far, oldest first. All of it is done.',
+              ...done.map((line) => `- ${line}`),
+          ];
 }
 
 function messageBlock(message: string) {
