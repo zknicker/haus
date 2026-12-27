@@ -3,6 +3,7 @@ import { and, asc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { agentInvocationsTable, agentsTable } from '../postgres/schema.ts';
+import { appTarget } from '../server-browser/browser-target.ts';
 import type { InvocationVerdict } from './invocation-gate.ts';
 
 export type InvocationRecord = typeof agentInvocationsTable.$inferSelect;
@@ -43,7 +44,8 @@ export async function recordInvocation(
         .insert(agentInvocationsTable)
         .values({
             agentId: frame.agentId,
-            computerId: input.computerId,
+            computerId: input.computerId && appTarget(input.computerId) ? null : input.computerId,
+            appBrowserId: input.computerId && appTarget(input.computerId) ? input.computerId : null,
             id: createOpaqueId('inv'),
             operationKind: frame.operation.kind,
             requestedAt,
@@ -176,6 +178,9 @@ export async function recordAccepted(db: HausDatabase, invocationId: string, com
 
 export async function recordResult(db: HausDatabase, computerId: string, result: InvokeResult) {
     const now = new Date();
+    const destination = appTarget(computerId)
+        ? agentInvocationsTable.appBrowserId
+        : agentInvocationsTable.computerId;
     const unknown = result.outcome === 'unknown';
     const [finished] = await db
         .update(agentInvocationsTable)
@@ -188,7 +193,7 @@ export async function recordResult(db: HausDatabase, computerId: string, result:
         .where(
             and(
                 eq(agentInvocationsTable.id, result.invocationId),
-                eq(agentInvocationsTable.computerId, computerId),
+                eq(destination, computerId),
                 inArray(agentInvocationsTable.state, openStates)
             )
         )
@@ -206,7 +211,7 @@ export async function recordResult(db: HausDatabase, computerId: string, result:
         .where(
             and(
                 eq(agentInvocationsTable.id, result.invocationId),
-                eq(agentInvocationsTable.computerId, computerId),
+                eq(destination, computerId),
                 eq(agentInvocationsTable.state, 'unknown'),
                 isNull(agentInvocationsTable.lateOutcome)
             )

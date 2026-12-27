@@ -2,8 +2,9 @@ import type { InvocationOperation, InvocationRefusal, InvocationRequestFrame } f
 import { readAgentAccess } from '../computer-access/agent-access.ts';
 import { desktopGateRefusal } from '../computer-use/computer-use-gate.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import type { AppBrowsers } from '../server-browser/app-browsers.ts';
+import { toolTarget } from '../server-browser/browser-target.ts';
 import { readRunPlacement } from './invocation-placement.ts';
-import { resolveInvocationTarget } from './invocation-target.ts';
 
 export type InvocationVerdict =
     | { kind: 'offline' }
@@ -14,6 +15,7 @@ export async function decideInvocation(
     db: HausDatabase,
     input: {
         frame: InvocationRequestFrame;
+        browsers: AppBrowsers;
         home: string | null;
         isOnline: (computerId: string) => boolean;
         placementGeneration: number;
@@ -27,11 +29,14 @@ export async function decideInvocation(
             return { candidates: [], computerId: input.home, verdict: refused('moved') };
         }
     }
-    const target = await resolveInvocationTarget(db, {
-        home: input.home,
-        requested: frame.computer,
-        serverId,
-    });
+    const target = await toolTarget(db, input);
+    if (target.kind === 'app') {
+        const verdict: InvocationVerdict = { kind: 'send' };
+        return { candidates: [], computerId: target.computerId, verdict };
+    }
+    if (target.kind === 'blocked') {
+        return { candidates: [], computerId: target.computerId, verdict: refused('no-access') };
+    }
     if (target.kind === 'not-found') {
         return { candidates: target.candidates, computerId: null, verdict: refused('not-found') };
     }

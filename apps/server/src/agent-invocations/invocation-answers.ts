@@ -16,6 +16,7 @@ import {
 import { readComputerFacts } from '../computer-access/computer-facts.ts';
 import { desktopStoppedText, renderDesktopRefusal } from '../computer-use/computer-use-gate.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { browserRoute } from '../server-browser/browser-target.ts';
 import { desktopBusyText } from './invocation-desktop.ts';
 import {
     keyOf,
@@ -137,6 +138,16 @@ async function refusalText(
     if (!computerId) {
         return goneComputerText(refusal);
     }
+    if (refusal === 'no-access' && record.operationKind === 'browser') {
+        const route = await browserRoute(db, record);
+        if (route && route.computerId !== computerId) {
+            return (
+                'Site restrictions limit Chrome to the assigned Computer. Use `computer` ' +
+                route.computerId +
+                ' for Chrome. If it’s offline, stop.'
+            );
+        }
+    }
     if (refusal === 'no-access' || refusal === 'desktop-busy') {
         const computer = await readComputerFacts(db, { computerId, serverId: record.serverId });
         if (!computer) {
@@ -164,6 +175,9 @@ async function namedOffHome(
 ) {
     const { answer, record } = input;
     const { computerId } = record;
+    if (record.appBrowserId) {
+        return withLeadLine(answer, 'Haus browser');
+    }
     if (!computerId || answer.output.kind !== 'text' || !namedKinds.has(record.operationKind)) {
         return answer;
     }

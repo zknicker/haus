@@ -1,0 +1,159 @@
+import { expect, test } from 'bun:test';
+import {
+    attachComputer,
+    connectComputer,
+    invocationRequest,
+    startInvocationHarness,
+} from './agent-invocations.fixture.ts';
+import { openCaptainChat } from './captain-chat.fixture.ts';
+import { createHausClient } from './haus-client.ts';
+import { connectRunner, frameOfType, testRunnerToken } from './runner.fixture.ts';
+
+test('a person can share a Haus browser for their message without attaching a Computer', async () => {
+    const setup = await startInvocationHarness({ slug: 'browser-only' });
+    const { agentId, serverId, owner, harness } = setup;
+    const subject = { agentId, serverId };
+    const runner = connectRunner(harness, testRunnerToken);
+    await runner.next(frameOfType('runner-hello-accepted'));
+    const ready = Promise.withResolvers<string>();
+    const request = Promise.withResolvers<{ args: string[]; invocationId: string }>();
+    const share = owner.trpc.browser.hostBrowser.subscribe(subject, {
+        onData(data) {
+            if (data.kind === 'ready') {
+                ready.resolve(data.browserId);
+            }
+            if (data.kind === 'invoke') {
+                request.resolve(data);
+            }
+        },
+        onError: ready.reject,
+    });
+    try {
+        const browserId = await ready.promise;
+        const chatId = (await openCaptainChat(owner, subject)).id;
+        await owner.trpc.chat.send.mutate({
+            chatId,
+            content: 'Open a page',
+            nonce: 'browser_page',
+            serverId,
+        });
+        const runId = 'run_own_browser';
+        await harness.sql`insert into agent_run_triggers (server_id, agent_id, run_id, chat_id, source, work_id)
+ select server_id, ${agentId}, ${runId}, chat_id, 'human', id from chat_messages where chat_id=${chatId} and nonce='browser_page'`;
+        const args = ['open', 'https://example.com'];
+        const send = (id: string, computer?: string) =>
+            runner.send({
+                ...invocationRequest(agentId, runId, id),
+                computer,
+                operation: { kind: 'browser', args },
+            });
+        const result = (toolCallId: string) =>
+            runner.next(frameOfType('invocation-result', { toolCallId }));
+        runner.send({
+            ...invocationRequest(agentId, 'run_without_message', 'unrelated'),
+            computer: 'Haus browser',
+            operation: { kind: 'browser', args },
+        });
+        expect(await result('unrelated')).toMatchObject({ outcome: 'offline' });
+        send('local');
+        const { invocationId, args: seen } = await request.promise;
+        expect(seen).toEqual(args);
+        const answer = {
+            browserId,
+            invocationId,
+            outcome: 'completed' as const,
+            text: 'Test site',
+        };
+        const otherSession = createHausClient(
+            harness,
+            await harness.humans.mintSessionToken('user_browser-only', { newSession: true })
+        );
+        try {
+            expect(await otherSession.trpc.browser.answerBrowser.mutate(answer)).toBe(false);
+        } finally {
+            otherSession.close();
+        }
+        expect(await owner.trpc.browser.answerBrowser.mutate(answer)).toBe(true);
+        expect(await result('local')).toMatchObject({
+            outcome: 'completed',
+            output: { text: 'Haus browser\nTest site' },
+        });
+        expect(await owner.trpc.browser.answerBrowser.mutate(answer)).toBe(false);
+        runner.send(invocationRequest(agentId, runId, 'shell'));
+        expect(await result('shell')).toMatchObject({ outcome: 'offline' });
+
+        const next = Promise.withResolvers<void>();
+        const again = owner.trpc.browser.hostBrowser.subscribe(subject, {
+            onData: (data) => {
+                if (data.kind === 'ready') {
+                    next.resolve();
+                }
+            },
+        });
+        await next.promise;
+        send('closed');
+        expect(await result('closed')).toMatchObject({ outcome: 'offline' });
+        send('retry');
+        expect(await result('retry')).toMatchObject({ outcome: 'offline' });
+        again.unsubscribe();
+        send('explicit', setup.computerId);
+        expect(await result('explicit')).toMatchObject({ outcome: 'offline' });
+    } finally {
+        share.unsubscribe();
+        runner.close();
+        await setup.close();
+    }
+});
+
+test('a protected domain stays on its device and never falls back to another Chrome', async () => {
+    const setup = await startInvocationHarness({ slug: 'browser-route-pin' });
+    const { agentId, serverId, owner, harness } = setup;
+    const runner = connectRunner(harness, testRunnerToken);
+    await runner.next(frameOfType('runner-hello-accepted'));
+    const home = await connectComputer(harness, setup.computerCredential);
+    const other = 'cmp_different0000000';
+    const credential = await attachComputer(setup, { id: other, name: 'Office' });
+    await harness.sql`update computers set agent_access_scope='shared' where id=${other}`;
+    const subject = { serverId, agentId };
+    try {
+        await owner.trpc.browser.saveRoute.mutate({
+            ...subject,
+            rule: { computerId: other, domains: ['Etsy.com'] },
+        });
+        expect(await owner.trpc.browser.readRoute.query(subject)).toMatchObject({
+            computerId: other,
+            domains: ['etsy.com'],
+        });
+        const send = async (toolCallId: string, computer?: string) => {
+            runner.send({
+                ...invocationRequest(agentId, 'run_pin', toolCallId),
+                computer,
+                operation: { kind: 'browser', args: ['open', 'https://shop.etsy.com./listing'] },
+            });
+            return runner.next(frameOfType('invocation-result', { toolCallId }));
+        };
+        expect(await send('protected')).toMatchObject({ outcome: 'offline' });
+        expect(await send('wrong', setup.computerId)).toMatchObject({
+            outcome: 'failed',
+            output: { text: expect.stringContaining('Site restrictions') },
+        });
+        expect(await send('override', 'Haus browser')).toMatchObject({ outcome: 'offline' });
+        const assigned = await connectComputer(harness, credential);
+        try {
+            runner.send({
+                ...invocationRequest(agentId, 'run_pin', 'online'),
+                computer: 'Haus browser',
+                operation: { kind: 'browser', args: ['open', 'https://shop.etsy.com/'] },
+            });
+            const sent = await assigned.next(frameOfType('invoke', { runId: 'run_pin' }));
+            expect(sent).toMatchObject({ operation: { kind: 'browser' } });
+        } finally {
+            assigned.close();
+        }
+        expect(home.frames.some((frame) => frame.type === 'invoke')).toBe(false);
+    } finally {
+        home.close();
+        runner.close();
+        await setup.close();
+    }
+});

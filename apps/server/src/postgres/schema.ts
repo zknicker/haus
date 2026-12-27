@@ -61,3 +61,4 @@ export * from './schema/triggers.ts';
 export * from './schema/users.ts';
 
 export * from './schema/repos.ts';
+export * from './schema/browser-routes.ts';

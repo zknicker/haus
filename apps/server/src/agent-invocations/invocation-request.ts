@@ -1,6 +1,7 @@
 import {
     dispatchIdOf,
     type InvocationRequestFrame,
+    type InvokeResult,
     type InvocationResultFrame,
     invocationGraceMs,
     invocationQueueBoundMs,
@@ -8,6 +9,7 @@ import {
 import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { RunnerLink } from '../runner/runner-link.ts';
+import { appTarget } from '../server-browser/browser-target.ts';
 import type { DesktopLeases } from './desktop-lease.ts';
 import type { createFenceEpochs } from './fence-epochs.ts';
 import { offlineAnswer, settledAnswer } from './invocation-answers.ts';
@@ -33,12 +35,14 @@ export function createInvocationRequests(deps: {
     answer(frame: InvocationResultFrame): void;
     appOrigin: string;
     byDispatch: Map<string, string>;
-    computers: Pick<ComputerConnections, 'isOnline' | 'send'>;
+    computers: Pick<ComputerConnections, 'isOnline' | 'send' | 'appBrowsers'>;
     db: HausDatabase;
     desktopLeases: DesktopLeases;
     fenceEpochs: ReturnType<typeof createFenceEpochs>;
     forget(invocationId: string): void;
     open: Map<string, OpenInvocation>;
+    start: ReturnType<typeof createInvocationWindows>['start'];
+    settle: (id: string, result: InvokeResult, invocation: OpenInvocation) => Promise<void>;
     openWindow: ReturnType<typeof createInvocationWindows>['open'];
     runner: Pick<RunnerLink, 'send' | 'understands'>;
     settling: ReadonlyMap<string, Promise<boolean>>;
@@ -57,6 +61,20 @@ export function createInvocationRequests(deps: {
         runner,
         settling,
     } = deps;
+
+    function startBrowser(invocation: OpenInvocation) {
+        const { command, computerId } = invocation;
+        const sent = computers.appBrowsers.invoke(computerId, command, (result) => {
+            void deps
+                .settle(computerId, result, invocation)
+                .catch((error: unknown) => console.error('[haus] browser result failed', error));
+        });
+        if (sent) {
+            deps.start(command.invocationId, invocation);
+            announceStarted(runner, invocation);
+        }
+        return sent;
+    }
 
     async function answerAgain(record: InvocationRecord) {
         const current = open.get(record.id);
@@ -79,6 +97,7 @@ export function createInvocationRequests(deps: {
         const decision = await leaseDesktop(db, desktopLeases, {
             decision: await decideInvocation(db, {
                 frame,
+                browsers: computers.appBrowsers,
                 home: agent.computerId,
                 isOnline: (computerId) => computers.isOnline(computerId),
                 placementGeneration: agent.placementGeneration,
@@ -124,7 +143,9 @@ export function createInvocationRequests(deps: {
             record,
             serverId: agent.serverId,
         };
-        const gated = await gateSend(db, scope);
+        const gated = appTarget(computerId)
+            ? { kind: 'send' as const, operation: frame.operation }
+            : await gateSend(db, scope);
         if (gated.kind === 'refused') {
             if (gated.answer) {
                 answer(gated.answer);
@@ -157,7 +178,10 @@ export function createInvocationRequests(deps: {
         };
         open.set(record.id, invocation);
         byDispatch.set(dispatchIdOf(frame), record.id);
-        if (!computers.send(computerId, command)) {
+        const sent = appTarget(computerId)
+            ? startBrowser(invocation)
+            : computers.send(computerId, command);
+        if (!sent) {
             forget(record.id);
             const failed = await recordSendFailure(db, record.id);
             answer(failed ? await offlineAnswer(db, failed) : noticeAnswer(frame, 'offline'));
