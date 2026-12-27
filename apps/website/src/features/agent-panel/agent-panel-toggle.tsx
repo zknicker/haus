@@ -1,5 +1,5 @@
 import { Button, Kbd, Tooltip } from '@heroui/react';
-import { SidebarRightIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { LayoutRightIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { LiveToggle } from './live/live-toggle.tsx';
@@ -38,7 +38,7 @@ function PanelToggle({
                     size="sm"
                     variant="ghost"
                 >
-                    <Icon aria-hidden="true" icon={SidebarRightIcon} size={16} />
+                    <Icon aria-hidden="true" icon={LayoutRightIcon} size={20} />
                 </Button>
                 <TooltipGroupContent>
                     {label}

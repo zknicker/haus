@@ -1,6 +1,6 @@
 import type { Chat } from '@haus/api';
 import { Button, Chip, Tooltip } from '@heroui/react';
-import { SidebarRightIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { LayoutRightIcon } from '@hugeicons-pro/core-stroke-rounded';
 import type * as React from 'react';
 import { ChannelIconBox } from '../../../components/chats/channel-icon-box.tsx';
 import { EntityAvatar } from '../../../components/ui/entity-avatar.tsx';
@@ -10,7 +10,7 @@ import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { CaptainPanelToggle } from '../../agent-panel/agent-panel-toggle.tsx';
 import { CaptainNewTaskButton } from '../../capy-shell/captain-new-task-button.tsx';
 import { openCaptainProfile } from '../../members/agent-profile/captain-profile-store.ts';
-import { SectionHeader, shellBandIconSize } from '../../shell/section-header.tsx';
+import { SectionHeader } from '../../shell/section-header.tsx';
 import { ChannelActions } from './channel-actions.tsx';
 import { DmActions } from './dm-actions.tsx';
 
@@ -67,9 +67,6 @@ export function ChatTopbar({
                                 src={peerAgent.avatarUrl}
                             />
                             <span className="truncate font-semibold">{peerAgent.displayName}</span>
-                            <span className="text-muted truncate font-normal">
-                                @{peerAgent.handle}
-                            </span>
                         </Button>
                     </h1>
                 ) : (
@@ -103,7 +100,7 @@ export function ChatTopbar({
                         size="sm"
                         variant="ghost"
                     >
-                        <Icon aria-hidden="true" icon={SidebarRightIcon} size={shellBandIconSize} />
+                        <Icon aria-hidden="true" icon={LayoutRightIcon} size={20} />
                     </Button>
                     <Tooltip.Content>
                         {artifactVisible ? 'Hide workspace' : 'Show workspace'}
