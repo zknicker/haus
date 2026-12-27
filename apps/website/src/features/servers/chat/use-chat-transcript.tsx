@@ -35,6 +35,7 @@ export function useChatTranscript({
     agentMessages = 'bubble',
     agentNames,
     chatId,
+    canReact = true,
     messageActions = 'full',
     messages,
     onOpenArtifact,
@@ -65,7 +66,8 @@ export function useChatTranscript({
         },
         [mutateReaction, serverId, viewerUserId]
     );
-    const onToggleReaction = viewerUserId && messageActions === 'full' ? toggleReaction : undefined;
+    const onToggleReaction =
+        viewerUserId && canReact && messageActions === 'full' ? toggleReaction : undefined;
     const projectedRows = useTranscriptSkeletonRows({
         attachedWork: useAttachedWorkIds(messageList),
         entries: messageList,

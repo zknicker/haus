@@ -169,6 +169,7 @@ export function ChatView({
                 scrollerRef={scrollerRef}
                 renderTimelineContent={(scrollContentRef) => (
                     <ChatTranscript
+                        canReact={canPostIn(chat, server.viewerUserId)}
                         chatId={chat.id}
                         messages={transcriptMessages}
                         onOpenArtifact={openArtifact}
