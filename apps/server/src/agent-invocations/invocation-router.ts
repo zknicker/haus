@@ -12,6 +12,7 @@ import type { ComputerConnections } from '../computers/connections.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { recordRepoClone } from '../repos/record-repo-clone.ts';
 import type { RunnerLink } from '../runner/runner-link.ts';
+import { appTarget } from '../server-browser/browser-target.ts';
 import { createDesktopLeases } from './desktop-lease.ts';
 import { createFenceEpochs } from './fence-epochs.ts';
 import { machineResultAnswer, settledAnswer } from './invocation-answers.ts';
@@ -48,7 +49,7 @@ interface SessionArchiveTarget {
 interface RouterInput {
     appOrigin: string;
     clock: InvocationClock;
-    computers: Pick<ComputerConnections, 'hasAttachment' | 'isOnline' | 'send'>;
+    computers: Pick<ComputerConnections, 'hasAttachment' | 'isOnline' | 'send' | 'appBrowsers'>;
     db: HausDatabase;
     runner: Pick<RunnerLink, 'send' | 'understands'>;
 }
@@ -106,7 +107,11 @@ function routeInvocations(input: RouterInput) {
         const invocation = open.get(invocationId);
         forget(invocationId);
         if (invocation) {
-            dropUnstarted(computers, invocation.computerId, invocationId);
+            if (appTarget(invocation.computerId)) {
+                computers.appBrowsers.cancel(invocation.computerId, invocationId);
+            } else {
+                dropUnstarted(computers, invocation.computerId, invocationId);
+            }
         }
         const record = await recordUnknown(db, invocationId);
         if (record && invocation) {
@@ -128,6 +133,8 @@ function routeInvocations(input: RouterInput) {
         fenceEpochs,
         forget,
         open,
+        settle,
+        start: windows.start,
         openWindow: windows.open,
         runner: input.runner,
         settling,

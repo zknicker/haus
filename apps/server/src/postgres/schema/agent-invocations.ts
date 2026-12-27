@@ -24,6 +24,7 @@ export type AgentInvocationState = 'accepted' | 'finished' | 'sent' | 'unknown';
 export const agentInvocationsTable = pgTable(
     'agent_invocations',
     {
+        appBrowserId: text('app_browser_id'),
         acceptedAt: timestamp('accepted_at', { withTimezone: true }),
         agentId: text('agent_id').notNull(),
         computerId: text('computer_id'),
@@ -85,8 +86,12 @@ export const agentInvocationsTable = pgTable(
             sql`${table.refusal} is null or (${table.refusal} in ('not-found', 'no-access', 'moved', 'desktop-busy', 'task-machine-only', 'off', 'not-listed', 'not-mac', 'offline', 'not-ready', 'locked', 'no-session', 'switched-out') and ${table.state} = 'finished')`
         ),
         check(
+            'agent_invocations_browser_shape',
+            sql`${table.appBrowserId} is null or (${table.operationKind} = 'browser' and ${table.computerId} is null)`
+        ),
+        check(
             'agent_invocations_sent_shape',
-            sql`${table.computerId} is not null or ${table.outcome} = 'offline' or coalesce(${table.refusal}, '') = 'not-found'`
+            sql`${table.computerId} is not null or ${table.appBrowserId} is not null or ${table.outcome} = 'offline' or coalesce(${table.refusal}, '') = 'not-found'`
         ),
     ]
 );

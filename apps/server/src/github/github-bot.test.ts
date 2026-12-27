@@ -12,7 +12,7 @@ describe('createGithubBot', () => {
         const harness = await createHarness();
         await harness.call(toolCall('MerchBaseCo'));
         expect(harness.sent).toEqual(['Bearer ghs_1']);
-        expect(harness.owners).toEqual(['MerchBaseCo']);
+        expect(harness.targets).toEqual([{ owner: 'MerchBaseCo', repo: 'core' }]);
     });
 
     test('keeps the user token for discovery and ownerless reads', async () => {
@@ -40,6 +40,52 @@ describe('createGithubBot', () => {
             },
         });
         expect(harness.sent).toEqual([]);
+    });
+
+    test('changes a listed repo with a token for that repo alone', async () => {
+        const harness = await createHarness();
+        await harness.call(ownedCall('push_files', 'core'));
+        expect(harness.scopes).toEqual([{ repositories: ['core'] }]);
+        expect(harness.sent).toEqual(['Bearer ghs_1']);
+    });
+
+    test.each(['push_files', 'issue_write', 'actions_run_trigger', 'a_tool_added_later'])(
+        'refuses %s on a repo that is not listed',
+        async (name) => {
+            const harness = await createHarness();
+            const body = await (await harness.call(ownedCall(name, 'elsewhere'))).json();
+            expect(body).toMatchObject({
+                id: 7,
+                result: {
+                    content: [
+                        {
+                            text: "merchbaseco/elsewhere is not one of this Server's repos, so Agents can read it on GitHub but not change it. An Owner or Admin adds it under Haus → GitHub.",
+                        },
+                    ],
+                    isError: true,
+                },
+            });
+            expect(harness.sent).toEqual([]);
+            expect(harness.mints()).toBe(0);
+        }
+    );
+
+    test.each(['get_file_contents', 'pull_request_read', 'actions_list', 'search_issues'])(
+        'lets %s read a repo that is not listed',
+        async (name) => {
+            const harness = await createHarness();
+            await harness.call(ownedCall(name, 'elsewhere'));
+            expect(harness.sent).toEqual(['Bearer ghs_1']);
+        }
+    );
+
+    test('refuses a change that names no repo, except to GitHub Projects', async () => {
+        const harness = await createHarness();
+        const ruleset = await (await harness.call(ownedCall('create_repository_ruleset'))).json();
+        expect(ruleset).toMatchObject({ id: 7, result: { isError: true } });
+        expect(harness.sent).toEqual([]);
+        await harness.call(ownedCall('projects_write'));
+        expect(harness.sent).toEqual(['Bearer ghs_1']);
     });
 
     test('refuses an ownerless write and an unreadable tool call', async () => {
@@ -95,6 +141,14 @@ function toolCall(owner = 'merchbaseco') {
     });
 }
 
+function ownedCall(name: string, repo?: string) {
+    return JSON.stringify({
+        id: 7,
+        method: 'tools/call',
+        params: { arguments: { owner: 'merchbaseco', repo }, name },
+    });
+}
+
 function ownerlessCall(name: string) {
     return JSON.stringify({ id: 7, method: 'tools/call', params: { arguments: {}, name } });
 }
@@ -115,7 +169,8 @@ async function createHarness() {
             }),
         mints: () => minted,
         mintStatus: 201,
-        owners: [] as string[],
+        scopes: [] as unknown[],
+        targets: [] as { owner: string; repo: string | undefined }[],
         rejected: new Set<string>(),
         sent: [] as (string | null)[],
     };
@@ -129,11 +184,12 @@ async function createHarness() {
             webhookSecret: 'w'.repeat(32),
         },
         {
-            fetch: (async () => {
+            fetch: (async (_url: string, init?: RequestInit) => {
                 if (harness.mintStatus !== 201) {
                     return new Response('{}', { status: harness.mintStatus });
                 }
                 minted += 1;
+                harness.scopes.push(init?.body ? JSON.parse(String(init.body)) : null);
                 return Response.json(
                     {
                         expires_at: new Date(clock + hour).toISOString(),
@@ -146,9 +202,13 @@ async function createHarness() {
     );
     const bot = createGithubBot(
         app,
-        (_connectionId, owner) => {
-            harness.owners.push(owner);
-            return Promise.resolve(owner.toLowerCase() === 'merchbaseco' ? 42 : null);
+        (_connectionId, target) => {
+            harness.targets.push(target);
+            return Promise.resolve(
+                target.owner.toLowerCase() === 'merchbaseco'
+                    ? { installationId: 42, listed: target.repo === 'core' }
+                    : null
+            );
         },
         () => clock
     );

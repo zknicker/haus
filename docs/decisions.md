@@ -205,6 +205,9 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **A tool call with an unknown outcome is never rerun.** Shell commands are not idempotent.
 - **Install, update and rollback never touch `~/.haus`,** which holds identity, queues and workspaces.
 - **Haus never launches, restarts or closes Chrome.** Someone else owns the browser.
+- **Site restrictions pin all of an Agent’s Chrome commands to one Computer.** Haus can block
+  redirects and subresources in its own tab. It cannot intercept them in someone else's Chrome.
+  Keep the assigned id when a Computer goes away so a missing device never lifts the restriction.
 - **Workspaces are plain directories with no disk cap.** Low disk is a warning, never a gate.
 - **Agent checkouts are git worktrees that share the person's `.git`.** The tampering risk was
   accepted; do not go back to clones. Changing the Repos folder never moves clones, because worktrees
@@ -230,6 +233,10 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **Repos belong to the Server, not a Project,** because work crosses Projects.
 - **Clones and pushes use the Haus GitHub App, never the machine's login.** That login would let any
   member reach any private repo the person can.
+- **Agents change only listed repos on GitHub, through git or GitHub's own tools.** The App is often
+  installed on a whole account, so a tool that changes a repo gets a token for that one repo. Reads
+  are not limited, because Agents look things up in public repos. A GitHub tool whose name does not
+  mark it as a read counts as a change.
 
 ## Connections and Triggers
 

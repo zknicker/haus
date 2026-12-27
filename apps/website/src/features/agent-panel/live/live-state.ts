@@ -14,6 +14,23 @@ interface Panel {
     key: string;
     opened: boolean;
 }
+const shared = new Set<string>();
+export function setBrowserOpen(key: string, opened: boolean) {
+    if (opened) {
+        shared.add(key);
+        setLiveOpen(key, false);
+    } else {
+        shared.delete(key);
+    }
+    emit();
+}
+export function useBrowserOpen(key: string) {
+    return React.useSyncExternalStore(
+        subscribe,
+        () => shared.has(key),
+        () => false
+    );
+}
 const panels = new Map<string, Panel>();
 const listeners = new Set<() => void>();
 function subscribe(notify: () => void) {
@@ -36,6 +53,7 @@ export function setLiveTarget(key: string, target: LiveTarget | null, canPreview
             previous.target.serverId === target.serverId;
         const preview =
             canPreview &&
+            !shared.has(key) &&
             target.surface === 'browser' &&
             target.phase === 'request' &&
             (!keep || previous.target.phase !== 'request');
@@ -49,6 +67,9 @@ export function setLiveOpen(key: string, opened: boolean) {
     const previous = panels.get(key);
     if (!previous || previous.opened === opened) {
         return;
+    }
+    if (opened) {
+        shared.delete(key);
     }
     panels.set(key, { ...previous, opened });
     emit();

@@ -22,6 +22,8 @@ module.exports = {
     },
     files: [
         'electron/app-menu.cjs',
+        'electron/agent-browser.cjs',
+        'electron/agent-page.cjs',
         'electron/browser-workspace.cjs',
         'electron/browser-capture.cjs',
         'electron/browser-favicon.cjs',

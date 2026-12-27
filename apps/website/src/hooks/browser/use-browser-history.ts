@@ -16,6 +16,7 @@ export function useBrowserHistory(tabs: BrowserTab[]) {
         const visited = tabs.filter((tab) => {
             const signature = `${tab.url}\n${tab.title}\n${tab.faviconUrl ?? ''}`;
             if (
+                tab.id.startsWith('brw_') ||
                 tab.loading ||
                 tab.error ||
                 !/^https?:/.test(tab.url) ||

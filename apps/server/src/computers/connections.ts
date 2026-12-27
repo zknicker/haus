@@ -18,6 +18,8 @@ import type {
 } from '@haus/api';
 import type { EffectRuntime } from '@haus/effect';
 import type { DeliveryTransport } from '../agent-delivery/delivery.ts';
+import { AppBrowsers } from '../server-browser/app-browsers.ts';
+import { appTarget } from '../server-browser/browser-target.ts';
 import { AgentReplyOffice } from './agent-reply-office.ts';
 import { AgentReports } from './agent-reports.ts';
 import { BrowserReplyOffice } from './browser-reply-office.ts';
@@ -48,6 +50,7 @@ const endingFrameTypes: ReadonlySet<AgentCommand['type']> = new Set([
 ]);
 
 export class ComputerConnections implements DeliveryTransport {
+    readonly appBrowsers = new AppBrowsers();
     readonly devServers = new AgentReports<DevServer>();
     readonly devServerStops: ComputerReplies<DevServer, DevServerStopAnswer>;
     readonly hostSkillFiles: HostSkillFileReplies;
@@ -171,6 +174,10 @@ export class ComputerConnections implements DeliveryTransport {
     }
 
     send(computerId: string, frame: AgentCommand) {
+        if (frame.type === 'invoke-cancel' && appTarget(computerId)) {
+            this.appBrowsers.cancel(computerId, frame.invocationId);
+            return true;
+        }
         const computer = this.live(computerId);
         if (
             !(computer?.ordinary && (endingFrameTypes.has(frame.type) || this.isOnline(computerId)))

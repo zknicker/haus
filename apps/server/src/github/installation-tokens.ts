@@ -15,7 +15,7 @@ export interface InstallationToken {
 }
 
 export interface InstallationTokenScope {
-    permissions: Record<string, 'read' | 'write'>;
+    permissions?: Record<string, 'read' | 'write'>;
     repositories: readonly string[];
 }
 
@@ -70,7 +70,7 @@ export async function mintInstallationToken(
             ...(scope
                 ? {
                       body: {
-                          permissions: scope.permissions,
+                          ...(scope.permissions ? { permissions: scope.permissions } : {}),
                           repositories: [...scope.repositories],
                       },
                   }

@@ -104,7 +104,7 @@ export function BrowserViewsProvider({
     const [sweeper] = React.useState(createViewSweeper);
     React.useEffect(() => {
         const named = new Set([...keptViewIds(state), ...held.keys()]);
-        const ids = views.map((view) => view.id);
+        const ids = views.filter((view) => !view.id.startsWith('brw_')).map((view) => view.id);
         const sweep = () => {
             for (const id of sweeper.sweep(ids, named, Date.now())) {
                 command({ kind: 'close', id });
