@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
-import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { findTaskByChatId, taskTargetForChat } from '../src/tasks/task-chat.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let channelId: string;
@@ -18,7 +18,7 @@ beforeAll(async () => {
     harness = await startHausServerHarness();
     connection = await connectHausDatabase(harness.databaseUrl);
     owner = await createHausClient(harness, await harness.humans.mintSessionToken('task_chat'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Task Chats',
         slug: 'task-chats',
     });
@@ -51,6 +51,7 @@ test('one origin Message carries several Tasks, each with its own Chat', async (
     expect(await findTaskByChatId(connection.db, { chatId: first.chatId, serverId })).toEqual({
         archivedAt: null,
         chatId: first.chatId,
+        projectId: first.projectId,
         serverId,
         shortId: first.shortId,
         taskId: first.id,
@@ -69,18 +70,8 @@ test('a Task Chat sends to task: and its short id; other Chats have no Task targ
     expect(await taskTargetForChat(connection.db, { chatId: channelId, serverId })).toBeNull();
 });
 
-test('a task Chat hangs off a Channel, and its Task names that Channel as its Project', async () => {
+test('a Task Chat belongs to one Task', async () => {
     const run = async (query: PromiseLike<unknown>) => await query;
-    await expect(
-        run(harness.sql`
-            insert into chats (id, server_id, kind)
-            values (${createOpaqueId('cht')}, ${serverId}, 'task')
-        `)
-    ).rejects.toThrow(/chats_shape/u);
-    const other = await owner.trpc.project.create.mutate({ name: 'elsewhere', serverId });
-    await expect(
-        run(harness.sql`update tasks set project_id = ${other.chat.id} where id = ${first.id}`)
-    ).rejects.toThrow(/tasks_chat_project_fk/u);
     await expect(
         run(harness.sql`update tasks set chat_id = ${first.chatId} where id = ${second.id}`)
     ).rejects.toThrow(/tasks_chat_key/u);

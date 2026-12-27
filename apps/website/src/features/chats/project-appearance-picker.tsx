@@ -1,0 +1,47 @@
+import { Button, Popover } from '@heroui/react';
+import * as React from 'react';
+import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
+import { identityMarkRadius } from '../../components/ui/entity-avatar.tsx';
+import { type ProjectAppearance, ProjectAppearanceFields } from './project-appearance-fields.tsx';
+
+export function ProjectAppearancePicker({
+    appearance,
+    isDisabled = false,
+    onChange,
+    size = 'topbar',
+}: {
+    appearance: ProjectAppearance;
+    isDisabled?: boolean;
+    onChange: (appearance: ProjectAppearance) => void;
+    size?: 'header' | 'topbar';
+}) {
+    const [open, setOpen] = React.useState(false);
+
+    return (
+        <Popover isOpen={open} onOpenChange={setOpen}>
+            <Button
+                aria-label="Icon and color"
+                isDisabled={isDisabled}
+                className={size === 'header' ? 'project-appearance-trigger--header' : undefined}
+                isIconOnly
+                style={size === 'header' ? headerTriggerStyle : undefined}
+                variant="ghost"
+            >
+                <ProjectIconBox color={appearance.color} icon={appearance.icon} size={size} />
+            </Button>
+            <Popover.Content className="w-88" placement="bottom start">
+                <Popover.Dialog className="flex max-h-[inherit] flex-col gap-2">
+                    <Popover.Heading className="shrink-0">Icon &amp; color</Popover.Heading>
+                    <ProjectAppearanceFields appearance={appearance} onChange={onChange} />
+                </Popover.Dialog>
+            </Popover.Content>
+        </Popover>
+    );
+}
+
+const headerTriggerStyle = {
+    borderRadius: identityMarkRadius(48),
+    height: 48,
+    minWidth: 48,
+    width: 48,
+} as const;

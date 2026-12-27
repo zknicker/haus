@@ -54,7 +54,7 @@ export function ChatTopbar({
                 <ChatTopbarIdentity
                     mark={
                         chat.kind === 'channel' ? (
-                            <ChannelIconBox color={chat.color} icon={chat.icon} size="topbar" />
+                            <ChannelIconBox size="topbar" />
                         ) : (
                             <EntityAvatar
                                 name={peerAgent?.displayName ?? chatName}

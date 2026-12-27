@@ -95,12 +95,15 @@ test('a Task detail carries its Mentioned in and Reminders', () => {
     ).toHaveLength(1);
 });
 
-test("a message's place names a Channel and never a DM's peer", () => {
+test("a message's place names a Channel or a Task's Project and never a DM's peer", () => {
     const channel = { chatId: 'cht_security', chatKind: 'channel', chatName: 'security' };
+    const task = { ...channel, chatKind: 'task', chatName: 'Product' };
     const dm = { ...channel, chatKind: 'dm', chatName: null };
     expect(taskMessagePlaceSchema.safeParse(channel).success).toBe(true);
+    expect(taskMessagePlaceSchema.safeParse(task).success).toBe(true);
     expect(taskMessagePlaceSchema.safeParse(dm).success).toBe(true);
     expect(taskMessagePlaceSchema.safeParse({ ...channel, chatName: null }).success).toBe(false);
+    expect(taskMessagePlaceSchema.safeParse({ ...task, chatName: null }).success).toBe(false);
     expect(taskMessagePlaceSchema.safeParse({ ...dm, chatName: 'Ada' }).success).toBe(false);
 });
 

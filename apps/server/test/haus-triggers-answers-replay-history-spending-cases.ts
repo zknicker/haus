@@ -8,6 +8,7 @@ import {
     suiteState,
 } from './haus-triggers.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
+import { startTestTask } from './task-place.fixture.ts';
 
 export function registerAnswersReplayHistorySpendingCases() {
     test('answers a replay from history without spending rate-limit budget', async () => {
@@ -60,28 +61,29 @@ export function registerAnswersReplayHistorySpendingCases() {
         });
     });
 
-    test('disables a trigger whose anchor Chat can no longer be written', async () => {
-        const stranding = {
-            agentIds: [suiteState.agentId],
+    test('disables a trigger whose Task belongs to an archived Project', async () => {
+        const project = await createTestProject(suiteState.owner, {
             name: 'stranded',
             serverId: suiteState.serverId,
-        };
-        const strandedChannel = await createTestProject(suiteState.owner, stranding);
-        const stranded = await sendAnchor(
-            strandedChannel.id,
-            'Watch this',
-            'trigger_stranded_anchor'
-        );
+        });
+        const task = await startTestTask(suiteState.harness, suiteState.owner, {
+            channelId: suiteState.channelId,
+            projectId: project.id,
+            serverId: suiteState.serverId,
+            title: 'Watch the build',
+        });
+        const stranded = await sendAnchor(task.chatId, 'Watch this', 'trigger_stranded_anchor');
+        await suiteState.harness.sql`
+            update agents set home_project_id = ${project.id} where id = ${suiteState.agentId}
+        `;
         const created = await createTrigger('Stranded trigger', { messageId: stranded });
         const triggerId = created.body.trigger?.id ?? '';
-        const [archiver] = (await suiteState.harness.sql`
-        select id from users where auth_subject = 'user_trigger_owner'
-    `) as { id: string }[];
         await suiteState.harness.sql`
-        update chats
-        set archived_at = now(), archived_by_user_id = ${archiver.id}
-        where id = ${strandedChannel.id}
-    `;
+            update projects set archived_at = now(), archived_by_user_id = (
+                select user_id from server_memberships where server_id = ${suiteState.serverId}
+            )
+            where id = ${project.id}
+        `;
 
         const refused = await fire(triggerId, { secret: created.body.secret });
 

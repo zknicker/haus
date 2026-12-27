@@ -6,9 +6,9 @@ import { useNavigate } from 'react-router-dom';
 import { AddButton } from '../../../components/ui/add-button.tsx';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
 import { matchesProjectSearch } from '../../../lib/project-homes.ts';
+import { ProjectCreateDialog } from '../../chats/project-create-dialog.tsx';
 import { useServerContext } from '../../servers/server-context.ts';
 import { settingsProjectRoute } from '../../servers/server-routes.ts';
-import { NewProjectDialog } from '../../shell/new-project-dialog.tsx';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { SettingsPageColumn } from '../layout/settings-page-column.tsx';
 import { SettingsPageHeader } from '../layout/settings-page-header.tsx';
@@ -23,11 +23,10 @@ export function ProjectsPage() {
     const [creating, setCreating] = React.useState(false);
     const matching = (projects.data ?? []).filter(
         (project) =>
-            !project.isHaus &&
-            (matchesProjectSearch(project.name, query) || matchesProjectSearch(project.key, query))
+            matchesProjectSearch(project.name, query) || matchesProjectSearch(project.key, query)
     );
-    const active = matching.filter((project) => !project.archived);
-    const archived = matching.filter((project) => project.archived);
+    const active = matching.filter((project) => !project.archivedAt);
+    const archived = matching.filter((project) => project.archivedAt);
 
     return (
         <SettingsPageColumn>
@@ -77,11 +76,10 @@ export function ProjectsPage() {
             <ArchivedProjectsSection
                 canRestore={server.role === 'owner' || server.role === 'admin'}
                 projects={archived}
-                serverId={server.id}
             />
-            <NewProjectDialog
+            <ProjectCreateDialog
                 onClose={() => setCreating(false)}
-                onCreated={(chatId) => navigate(settingsProjectRoute(server.slug, chatId))}
+                onCreated={(projectId) => navigate(settingsProjectRoute(server.slug, projectId))}
                 open={creating}
                 serverId={server.id}
             />
@@ -91,7 +89,7 @@ export function ProjectsPage() {
 
 function ProjectRows({ projects, slug }: { projects: readonly Project[]; slug: string }) {
     return projects.map((project, index) => (
-        <React.Fragment key={project.chatId}>
+        <React.Fragment key={project.id}>
             {index > 0 ? <Separator /> : null}
             <ProjectRow project={project} slug={slug} />
         </React.Fragment>

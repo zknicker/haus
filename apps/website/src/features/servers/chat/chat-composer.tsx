@@ -1,3 +1,4 @@
+import type { Chat } from '@haus/api';
 import { PromptInput } from '@heroui-pro/react';
 import { Attachment01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
@@ -19,6 +20,7 @@ import { discardFailedChatDraft, restoreFailedChatDraft } from './chat-draft-sto
 import { ChatInlineReplyReference, type ChatInlineReplyTarget } from './chat-inline-reply.tsx';
 import { ComposerAttachments } from './composer-attachments.tsx';
 import { ComposerDropOverlay } from './composer-drop-overlay.tsx';
+import { ComposerError } from './composer-error.tsx';
 import { useComposerFileDrop } from './composer-file-drop.ts';
 import { pastedFiles } from './composer-paste.ts';
 import {
@@ -27,6 +29,7 @@ import {
     readComposerSendAction,
 } from './composer-send-action.ts';
 import { type ChatComposerTarget, submitChatComposer } from './submit-chat-composer.ts';
+import { useAddAndSend } from './use-add-and-send.ts';
 import { useChatComposerCommands } from './use-chat-composer-commands.ts';
 import { useChatDraft } from './use-chat-draft.ts';
 import { useCompactComposerLayout } from './use-compact-composer-layout.ts';
@@ -37,6 +40,7 @@ export interface ChatComposerHandle {
 
 export function ServerChatComposer({
     autoFocus = true,
+    channel,
     chatId,
     chatName,
     draftKey,
@@ -54,6 +58,7 @@ export function ServerChatComposer({
     target,
 }: {
     autoFocus?: boolean;
+    channel?: Chat;
     chatId?: string;
     chatName: string;
     draftKey: string;
@@ -94,6 +99,7 @@ export function ServerChatComposer({
     );
     const mentionComposer = useServerMentionComposer({
         agents: agentList,
+        channel,
         chatTarget: target,
         content: draft,
         mentions,
@@ -123,7 +129,12 @@ export function ServerChatComposer({
         updateContent,
     });
 
-    const errorMessage = attachmentError ?? upload.error?.message ?? send.error?.message;
+    const { addAndSend, error: addError } = useAddAndSend({
+        channel,
+        draft: { content: draft, mentions },
+        refused: send.error?.data?.chatLane?.code === 'MENTION_OUTSIDE_CHANNEL',
+        submit: handleSubmit,
+    });
     const hasPayload = hasChatComposerPayload({
         attachmentCount: attachments.length,
         content: draft,
@@ -254,7 +265,15 @@ export function ServerChatComposer({
                 </PromptInput.Shell>
                 <MentionComposerPicker composer={mentionComposer} />
             </PromptInput>
-            {errorMessage ? <p className="text-danger mt-2 text-sm">{errorMessage}</p> : null}
+            <ComposerError
+                addAndSend={addAndSend}
+                messages={[
+                    attachmentError,
+                    upload.error?.message,
+                    addError?.message,
+                    send.error?.message,
+                ]}
+            />
         </div>
     );
 

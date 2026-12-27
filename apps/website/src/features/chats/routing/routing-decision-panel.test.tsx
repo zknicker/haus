@@ -98,7 +98,7 @@ test('an uncertain mention-scope judgment names the confidence threshold', () =>
 
 test('confident non-narrowing answers say what Jev judged, not uncertainty', () => {
     for (const [overrides, copy] of [
-        [{ choice: 'multiple' }, 'Jev judged this was for everyone in the project.'],
+        [{ choice: 'multiple' }, 'Jev judged this was for everyone in the channel.'],
         [{ choice: 'human' }, 'Jev judged this was for a human.'],
         [{ ...mentionScope, choice: 'others' }, 'Jev judged this was for other Captains too'],
     ] as const) {
@@ -118,6 +118,6 @@ test('a stored pre-kept uncertain audit with a confident shared choice reads as 
         threshold: 0.9,
     };
     expect(routingOutcomeLabel(legacy)).toBe('Jev: for everyone');
-    expect(routingExplanation(legacy)).toContain('for everyone in the project');
+    expect(routingExplanation(legacy)).toContain('for everyone in the channel');
     expect(routingOutcomeLabel({ ...legacy, confidence: 0.85 })).toBe('uncertain');
 });

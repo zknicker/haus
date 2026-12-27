@@ -100,7 +100,7 @@ struct RichReferenceMarkGeometryTests {
         #expect(RichReferenceMark.glyph(.skill).sizeScale < 1)
         #expect(RichReferenceMark.glyph(.document).sizeScale == 1)
         #expect(RichReferenceMark.avatar(nil).sizeScale == 1)
-        #expect(RichReferenceMark.channel(.default).sizeScale == 1)
+        #expect(RichReferenceMark.channel.sizeScale == 1)
         // The shrink pays for the sparkles' own viewbox, so a Skill wearing a
         // brand mark instead is drawn at the same size as every other mark.
         #expect(RichReferenceMark.glyph(.github).sizeScale == 1)

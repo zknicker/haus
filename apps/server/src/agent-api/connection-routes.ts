@@ -16,7 +16,7 @@ import {
 } from './connections.ts';
 
 const adminNextAction =
-    'Ask a Server Owner or Admin to turn on Manage connections for you, or to add the connection in Project settings → Connections themselves.';
+    'Ask a Server Owner or Admin to turn on Manage connections for you, or to add the connection in Settings → Projects → your Project → Connections themselves.';
 
 export function registerAgentConnectionRoutes(app: FastifyInstance, db: HausDatabase) {
     app.get('/api/agent/connections', async (request, reply) => {

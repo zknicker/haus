@@ -1,17 +1,16 @@
 import type { TaskActor } from '@haus/api';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { listHearers, listHearingCandidates } from '../agent-delivery/hearing.ts';
 import { openAgentChatRead } from '../agent-reads/agent-chat-reads.ts';
-import { visibleChats } from '../chats/chat-visibility.ts';
 import { mentionedAgentIds } from '../chats/reply-subscriptions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentTaskFollowsTable,
     chatMessagesTable,
-    chatsTable,
     serverMembershipsTable,
     taskFollowsTable,
 } from '../postgres/schema.ts';
+import { findTaskByChatId } from './task-chat.ts';
 
 type Writer = Pick<HausDatabase, 'execute' | 'insert' | 'select'>;
 
@@ -69,15 +68,8 @@ export async function seedTaskFollowers(
         ...(origin?.mentionedUserIds ?? []),
         ...(starter?.kind === 'user' ? [starter.userId] : []),
     ]);
-    for (const userId of users) {
-        const visible = await canSeeChannel(tx, {
-            channelId: input.projectId,
-            serverId: input.serverId,
-            userId,
-        });
-        if (visible) {
-            await setUserTaskFollow(tx, { ...scope, followed: true, userId });
-        }
+    for (const userId of await activeMembers(tx, input.serverId, [...users])) {
+        await setUserTaskFollow(tx, { ...scope, followed: true, userId });
     }
     const captains = await listHearingCandidates(tx, input.serverId);
     const members = await listHearers(tx, {
@@ -104,23 +96,11 @@ export async function followTaskMentions(
     tx: Writer,
     input: { chatId: string; mentionedUserIds: readonly string[]; serverId: string }
 ) {
-    const [chat] = await tx
-        .select({ parentChatId: chatsTable.parentChatId })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
-        .limit(1);
-    if (!chat?.parentChatId) {
+    if (!(await findTaskByChatId(tx, input))) {
         return;
     }
-    for (const userId of input.mentionedUserIds) {
-        const visible = await canSeeChannel(tx, {
-            channelId: chat.parentChatId,
-            serverId: input.serverId,
-            userId,
-        });
-        if (visible) {
-            await setUserTaskFollow(tx, { ...input, followed: true, userId });
-        }
+    for (const userId of await activeMembers(tx, input.serverId, input.mentionedUserIds)) {
+        await setUserTaskFollow(tx, { ...input, followed: true, userId });
     }
 }
 
@@ -175,28 +155,20 @@ async function readOrigin(
     return origin;
 }
 
-async function canSeeChannel(
+async function activeMembers(
     db: Pick<HausDatabase, 'select'>,
-    input: { channelId: string; serverId: string; userId: string }
+    serverId: string,
+    userIds: readonly string[]
 ) {
-    const [row] = await db
-        .select({ id: chatsTable.id })
-        .from(chatsTable)
-        .innerJoin(
-            serverMembershipsTable,
-            and(
-                eq(serverMembershipsTable.serverId, chatsTable.serverId),
-                eq(serverMembershipsTable.userId, input.userId),
-                isNull(serverMembershipsTable.revokedAt)
-            )
-        )
+    const members = await db
+        .select({ userId: serverMembershipsTable.userId })
+        .from(serverMembershipsTable)
         .where(
             and(
-                eq(chatsTable.serverId, input.serverId),
-                eq(chatsTable.id, input.channelId),
-                visibleChats(input.userId)
+                eq(serverMembershipsTable.serverId, serverId),
+                inArray(serverMembershipsTable.userId, [...userIds]),
+                isNull(serverMembershipsTable.revokedAt)
             )
-        )
-        .limit(1);
-    return row !== undefined;
+        );
+    return members.map(({ userId }) => userId);
 }

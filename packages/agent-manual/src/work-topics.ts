@@ -20,7 +20,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Starting from a Task.** Give each independent piece a short title and put its part of the request on stdin, like \`echo "Can a retry create a second order?" | haus task start --title "Check retries"\`. Each worker has its own Git instructions. It appears under your latest message. To anchor it earlier, pass \`--target task:<your id> --from <messageId>\`. An empty chat needs a message first. Your child gets your Project, Machine and declared repo and ref, with its own checkout. Pass \`--model\` to change models. Keep Issue ownership here. Four unarchived children fit per parent, two levels deep. Read the result, verify and integrate it, then archive finished children. Stop and archive reach descendants.
 
-**Whose Project.** You start Tasks only in your Project; a start in another Project's channel or on one of its Issues is refused with \`TASK_PROJECT_NOT_HOME\`. Work for another Project goes on its board as an Issue assigned to one of its Captains (\`haus issue create --project TECH --assignee @forge\`), and its Captain starts the Task.
+**Whose Project.** You start Tasks only in your Project; a start on another Project's Issue is refused with \`TASK_PROJECT_NOT_HOME\`. Work for another Project goes on its board as an Issue assigned to one of its Captains (\`haus issue create --project TECH --assignee @forge\`), and its Captain starts the Task.
 
 **What you hear.** When a turn you asked for ends, you get a crew notice naming the Task and how it ended: \`finished\` or \`failed\`. A turn a person asked for, the first one included, belongs to them: they hear if it fails, and you get no notice. \`merged\` and \`archived\` say its pull request merged or someone else archived it. Notices from your crew batch into one turn. The notice may preview the latest message. It stays unread until you read the chat, and \`haus message read --target task:k3mq7xta --unread\` reads what is new there. People who talk to a Task in its chat see its answers there; someone who asked you for the work hears from you, where they asked.
 
@@ -38,7 +38,7 @@ A claim is a different thing: the lock on one message, so two Agents do not work
 
 **Referencing.** Link a Task in a message as \`[the title](task://k3mq7xta)\`. Haus links it to the Task and lists your message under its \`Mentioned in\`; a link wakes nobody. A bare code like \`GEN-12\` names an Issue, never a Task.
 
-Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_SCOPE\` explains which child limit or permission prevented a start. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew and nobody mentioned you in it; reach its Captain with an @mention in your Project chat, or file an Issue on another Project's board. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; file an Issue on its board instead.`,
+Errors: \`TASK_NOT_FOUND\` names a short id the Server does not have. \`TASK_START_SCOPE\` explains which child limit or permission prevented a start. \`TASK_SEND_NOT_CAPTAIN\` means the Task is not in your crew and nobody mentioned you in it; talk to its Captain in a channel, or file an Issue in its Project. \`TASK_PROJECT_NOT_HOME\` means the Project is not yours; file an Issue on its board instead.`,
         id: 'tasks',
         kind: 'overview',
         related: ['claims', 'reminder', 'repos'],

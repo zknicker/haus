@@ -26,12 +26,8 @@ export const roomColumns: MessageColumns<RoomFact> = {
             select
                 '#' || room.name as name,
                 (
-                    (select count(*) from channel_participants person
-                     where person.server_id = room.server_id and person.chat_id = room.id)
-                    + (select count(*) from agents agent
-                       where agent.server_id = room.server_id
-                         and agent.home_project_id = room.id
-                         and agent.retired_at is null)
+                    select count(*) from channel_members member
+                    where member.server_id = room.server_id and member.chat_id = room.id
                 )::int as count
             from (select distinct room_id from mine) rooms
             join chats room on room.server_id = ${scope.serverId} and room.id = rooms.room_id

@@ -1,14 +1,15 @@
 import { beforeAll } from 'bun:test';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createTestProject } from './project.fixture.ts';
 import { startTestTask, type TestTask } from './task-place.fixture.ts';
 
 export function agentHearingFixture() {
     const fixture = agentCreationFixture();
     const agents: Record<string, string> = {};
-    const projects: Record<string, { id: string; key: string }> = {};
-    let hausId = '';
+    const channels: Record<string, string> = {};
+    const projects: Record<string, string> = {};
 
     beforeAll(async () => {
         for (const handle of ['ari', 'cyl', 'bex', 'dov', 'gus']) {
@@ -19,26 +20,45 @@ export function agentHearingFixture() {
             ['api', 'API', ['bex', 'dov']],
             ['empty', 'EMPTY', []],
         ] as const) {
-            const chat = await createTestProject(fixture.owner, {
-                agentIds: homed.map((handle) => agents[handle] ?? ''),
+            const { serverId } = fixture;
+            const agentIds = homed.map((handle) => agents[handle] ?? '');
+            const project = await createTestProject(fixture.owner, {
+                homeAgentIds: agentIds,
                 key,
                 name,
-                serverId: fixture.serverId,
+                serverId,
             });
-            projects[name] = { id: chat.id, key };
+            const chat = await createTestChannel(fixture.owner, { agentIds, name, serverId });
+            projects[name] = project.id;
+            channels[name] = chat.id;
         }
-        const [haus] = (await fixture.harness.sql`
-            select id from chats where server_id = ${fixture.serverId} and is_all
-        `) as { id: string }[];
-        hausId = haus?.id ?? '';
+        const everyone = await createTestChannel(fixture.owner, {
+            agentIds: [
+                ...Object.values(agents),
+                fixture.orbitAgentId,
+                fixture.peerAgentId,
+                fixture.coveAgentId,
+            ],
+            name: 'everyone',
+            serverId: fixture.serverId,
+        });
+        channels.everyone = everyone.id;
     });
 
     function project(name: string) {
-        const found = projects[name];
-        if (!found) {
+        const id = projects[name];
+        if (!id) {
             throw new Error(`No test Project ${name}.`);
         }
-        return found.id;
+        return id;
+    }
+
+    function channel(name: string) {
+        const id = channels[name];
+        if (!id) {
+            throw new Error(`No test channel ${name}.`);
+        }
+        return id;
     }
 
     async function send(chatId: string, content: string, replyToMessageId?: string) {
@@ -54,7 +74,8 @@ export function agentHearingFixture() {
 
     async function startTask(name: string, title: string) {
         return await startTestTask(fixture.harness, fixture.owner, {
-            channelId: project(name),
+            channelId: channel(name),
+            projectId: project(name),
             serverId: fixture.serverId,
             title,
         });
@@ -81,10 +102,8 @@ export function agentHearingFixture() {
 
     return {
         agents,
+        channel,
         fixture,
-        get hausId() {
-            return hausId;
-        },
         heard,
         project,
         send,

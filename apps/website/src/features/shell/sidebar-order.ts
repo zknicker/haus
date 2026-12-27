@@ -1,19 +1,28 @@
-export type SidebarOrderKind = 'captains' | 'projects';
+export type SidebarOrderKind = 'captains' | 'channels';
 
 const storageKeys = {
     captains: (serverId: string) => `haus.sidebar.captains.${serverId}`,
-    projects: (serverId: string) => `haus.sidebar.channels.${serverId}`,
+    channels: (serverId: string) => `haus.sidebar.channels.${serverId}`,
 } as const satisfies Record<SidebarOrderKind, (serverId: string) => string>;
 
 export function sidebarOrderKey(kind: SidebarOrderKind, serverId: string) {
     return storageKeys[kind](serverId);
 }
 
-export function orderSidebarIds(ids: readonly string[], storedIds: readonly string[]) {
+export function orderSidebarIds(
+    ids: readonly string[],
+    storedIds: readonly string[],
+    newcomers: 'first' | 'last' = 'last'
+) {
     const unplaced = new Set(ids);
     const ordered = storedIds.filter((id) => unplaced.delete(id));
-    return [...ordered, ...unplaced];
+    return newcomers === 'first' ? [...unplaced, ...ordered] : [...ordered, ...unplaced];
 }
+
+export const newcomersIn = {
+    captains: 'last',
+    channels: 'first',
+} as const satisfies Record<SidebarOrderKind, 'first' | 'last'>;
 
 export function placeGroupOrder(orderedIds: readonly string[], groupIds: readonly string[]) {
     const members = new Set(groupIds);

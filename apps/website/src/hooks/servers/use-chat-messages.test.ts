@@ -93,6 +93,7 @@ function message(id: string, sequence: number, userId = 'usr_inline') {
         attachments: [],
         author: { kind: 'human', userId },
         body: { kind: 'text' },
+        channelPosts: [],
         chatId: 'cht_inline',
         imageGenerations: [],
         driveCitations: [],

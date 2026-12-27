@@ -119,11 +119,13 @@ test('create says the new Agent introduces itself, without sending a message', a
         'Runtime codex · model gpt-5.6-sol · reasoning medium · Computer cmp_studio — inherited from you.'
     );
     expect(printed).toContain(
-        '@orbit introduces itself in #all on its first turn; do not post an introduction for it. Answer the human in #product.'
+        '@orbit introduces itself in its Captain chat on its first turn. Answer the human in #product.'
     );
-    expect(printed).not.toMatch(/Next: introduce|haus message send --target "#all"/u);
+    expect(printed).not.toContain('#all');
     expect(printed).not.toContain('Message ID:');
-    expect(printed).toContain("Project: PRD. It hears that Project's channel and Tasks.");
+    expect(printed).toContain(
+        "Project: PRD. It's in no channel yet; haus channel add puts it in one."
+    );
 });
 
 test('the brief and the home Project key ride the create, and the receipt says so', async () => {
@@ -193,7 +195,9 @@ test('creation from a Captain chat points the creator back to it', async () => {
         })
     );
 
-    expect(output.join('')).toContain('@orbit introduces itself in #all on its first turn');
+    expect(output.join('')).toContain(
+        '@orbit introduces itself in its Captain chat on its first turn'
+    );
     expect(output.join('')).toContain('Answer the human in captain:@orbit.');
     expect(output.join('')).not.toContain('discussion continues');
 });
@@ -257,5 +261,5 @@ test('the introduction line uses the confirmed handle rather than predicting it 
             write: (text) => output.push(text),
         })
     );
-    expect(output.join('')).toContain('@orbit-2 introduces itself in #all');
+    expect(output.join('')).toContain('@orbit-2 introduces itself in its Captain chat');
 });

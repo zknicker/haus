@@ -103,7 +103,7 @@ export function ChatSearch({
                         />
                     ) : (
                         <SearchEmptyState
-                            description="Messages in Projects, Tasks, and DMs."
+                            description="Messages in channels, Tasks, and DMs."
                             title="Search this Server"
                         />
                     )}

@@ -43,7 +43,6 @@ export async function seedOverdueReminder(haus: HausConnection) {
         .values({ displayName: 'Scheduler Server', id: serverId, slug: 'scheduler-server' });
     await haus.db.insert(chatsTable).values({
         id: chatId,
-        isAll: true,
         kind: 'channel',
         lastMessageSequence: 1,
         name: 'all',

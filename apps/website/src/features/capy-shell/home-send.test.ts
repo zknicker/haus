@@ -6,7 +6,7 @@ const ask = {
     captainId: null,
     computerId: 'cmp_mini',
     model: 'claude-opus-5-5',
-    projectChatId: 'cht_eng',
+    projectId: 'cht_eng',
     reasoningEffort: null,
     repo: null,
     requestId: 'req_1',

@@ -4,9 +4,9 @@ import SwiftUI
 public struct AskAnythingChoice: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
-    public let appearance: ChannelAppearance
+    public let appearance: ProjectAppearance
 
-    public init(id: String, name: String, appearance: ChannelAppearance = .default) {
+    public init(id: String, name: String, appearance: ProjectAppearance = .default) {
         self.id = id
         self.name = name
         self.appearance = appearance

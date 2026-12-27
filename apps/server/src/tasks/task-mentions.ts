@@ -13,7 +13,8 @@ import {
 } from '../postgres/schema.ts';
 import { actorVisibleChats } from './actor-visible-chats.ts';
 import type { TaskActor } from './task-actor.ts';
-import { messagePlaceColumns, messagePlaceOf, originChannelJoin } from './task-message-place.ts';
+import { chatProjectJoin, chatTaskJoin } from './task-chat-project.ts';
+import { messagePlaceColumns, messagePlaceOf } from './task-message-place.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
@@ -65,7 +66,8 @@ export async function listTaskMentions(
                 eq(chatsTable.id, chatMessagesTable.chatId)
             )
         )
-        .leftJoin(...originChannelJoin)
+        .leftJoin(...chatTaskJoin)
+        .leftJoin(...chatProjectJoin)
         .leftJoin(
             agentsTable,
             and(

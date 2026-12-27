@@ -5,7 +5,6 @@ import {
     installDesktopBrowserStub,
     openDesktopWindow,
 } from './desktop-browser-stub.ts';
-import { createProjectWithAgents } from './project.ts';
 import { createClient, createTestServer, openChannel } from './server.ts';
 import { expect } from './test.ts';
 
@@ -22,7 +21,7 @@ export async function createRealtimeScene(page: Page, slug: string) {
         slug,
         token: session.accessToken,
     });
-    const product = await createProjectWithAgents(client, {
+    const { chat: product } = await client.chat.createChannel.mutate({
         agentIds: [orbit.agentId],
         name: 'product',
         serverId: server.id,
@@ -81,7 +80,6 @@ export async function createRealtimeScene(page: Page, slug: string) {
         anchorId: anchor.message.id,
         changes,
         client,
-        homedAgentIds: [orbit.agentId],
         server,
         session,
         work,

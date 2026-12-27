@@ -96,30 +96,20 @@ test('renders activated references with native button semantics', () => {
     expect(markup).toContain('#product');
 });
 
-test('renders chat references with the shared colored Channel identity mark', () => {
+test('renders chat references with the hash mark every channel shares', () => {
     const markup = renderToStaticMarkup(
-        <ReferenceChip
-            id="chat://cht_product"
-            kind="chat"
-            label="product"
-            metadata={{ chatColor: 'violet', chatIcon: 'RocketIcon' }}
-        />
-    );
-    const chipOpenTag = markup.slice(
-        markup.lastIndexOf('<span', markup.indexOf('data-slot="chip"')),
-        markup.indexOf('>', markup.indexOf('data-slot="chip"'))
+        <ReferenceChip id="chat://cht_product" kind="chat" label="product" />
     );
 
     expect(markup).toContain('height:18px');
     expect(markup).toContain('width:18px');
-    expect(markup).toContain('--channel-color-light:#7c3aed');
+    expect(markup).not.toContain('--channel-color');
     expect(markup).toContain('channel-icon-box');
     expect(markup).toContain('reference-chip--channel');
     expect(markup).toContain('reference-chip__mark');
     expect(markup).toContain('chip--tertiary');
     expect(markup).toContain('chip--default');
     expect(markup).not.toContain('chip--success');
-    expect(chipOpenTag).toContain('--channel-color-light:#7c3aed');
     expect(markup).not.toContain('font-semibold');
     expect(markup).not.toContain('--chip-bg');
     expect(markup).not.toContain('--reference-chip-color');
@@ -129,12 +119,6 @@ test('previews Channels with activity beside the title and overlapping member av
     const markup = renderToStaticMarkup(
         <ChannelHoverCardContent
             activityLabel="Active 1d ago"
-            appearance={getMentionAppearance({
-                id: 'chat://cht_product',
-                kind: 'chat',
-                label: 'product',
-                metadata: { chatColor: 'gray', chatIcon: 'HashtagIcon' },
-            })}
             displayLabel="product"
             participants={[
                 { avatarUrl: '/zach.png', id: 'user_zach', name: 'Zach Knickerbocker' },
@@ -156,7 +140,7 @@ test('previews Channels with activity beside the title and overlapping member av
     expect(markup).toContain('#product');
     expect(markup).toContain('· Active 1d ago');
     expect(markup).toContain('haus-hover-card__faces');
-    expect(markup).toContain('Project members');
+    expect(markup).toContain('Channel members');
     expect(markup).toContain('-space-x-2');
     expect(markup.match(/class="avatar /gu)).toHaveLength(3);
     expect(markup).not.toContain('chip');
@@ -168,23 +152,13 @@ test('previews Channels with activity beside the title and overlapping member av
 
 test('keeps Channel preview data dormant while its hover card is closed', () => {
     const markup = renderToStaticMarkup(
-        <ChannelHoverCard
-            appearance={getMentionAppearance({
-                id: 'chat://cht_product',
-                kind: 'chat',
-                label: 'product',
-                metadata: { chatColor: 'gray', chatIcon: 'HashtagIcon' },
-            })}
-            chatId="cht_product"
-            displayLabel="product"
-            serverId="srv_test"
-        >
+        <ChannelHoverCard chatId="cht_product" displayLabel="product" serverId="srv_test">
             <span>#product</span>
         </ChannelHoverCard>
     );
 
     expect(markup).toContain('#product');
-    expect(markup).not.toContain('Project members');
+    expect(markup).not.toContain('Channel members');
 });
 
 test('previews a Skill with a compact identity row and smaller mark', () => {

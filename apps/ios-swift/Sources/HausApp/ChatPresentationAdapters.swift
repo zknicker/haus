@@ -58,14 +58,9 @@ extension HausStore {
     private func durableChatDestination(_ chat: ChatSummary) -> ChatDestination? {
         switch chat.kind {
         case .channel:
-            return .durableChat(ChatPresentation(
-                id: chat.id,
-                title: chat.name ?? (chat.isAll ? "all" : "Project"),
-                kind: .channel,
-                unreadCount: chat.unreadCount,
-                appearance: ChannelAppearance(icon: chat.icon, color: chat.color),
-                description: chat.description
-            ))
+            return chat.name.map { name in
+                .durableChat(ChatPresentation(id: chat.id, title: name, kind: .channel, unreadCount: chat.unreadCount))
+            }
         case .captain:
             guard let agentID = chat.captainID else { return nil }
             let agent = agentsByID[agentID]

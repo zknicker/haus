@@ -23,6 +23,15 @@ export const executionBookkeepingCases: readonly ExecutionBookkeepingCase[] = [
     },
     {
         bookkeeping: true,
+        input: {
+            command:
+                'haus channel create retries --with @sentry <<\'HAUSMSG\'\nWhy twice?\nHAUSMSG\nhaus channel leave "#old"',
+        },
+        name: 'a channel started with its first message, then one left',
+        toolName: 'Bash',
+    },
+    {
+        bookkeeping: true,
         input: { command: ['/bin/zsh', '-lc', 'haus claim --number 1'] },
         name: "a claim in a runtime's argv wrapper",
         toolName: 'exec',

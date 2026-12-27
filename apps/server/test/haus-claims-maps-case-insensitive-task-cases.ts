@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import { addClaimPeer, addClaimAgent, suiteState } from './haus-claims.fixture.ts';
 import { createHausClient } from './haus-client.ts';
+import { createTestServer } from './server.fixture.ts';
 
 export function registerMapsCaseInsensitiveTaskCases() {
     test('maps a case-insensitive task-label rename collision to a conflict', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Label Rename',
             slug: 'task-label-rename',
         });
@@ -24,7 +25,7 @@ export function registerMapsCaseInsensitiveTaskCases() {
     });
 
     test('denies claim reads and writes after Server membership is revoked', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Revocation',
             slug: 'claim-revocation',
         });
@@ -56,7 +57,7 @@ export function registerMapsCaseInsensitiveTaskCases() {
     });
 
     test('does not resolve a claim message through a different Server tenant', async () => {
-        const firstServer = await suiteState.owner.trpc.server.create.mutate({
+        const firstServer = await createTestServer(suiteState.owner, {
             displayName: 'Claim Tenant One',
             slug: 'claim-tenant-one',
         });
@@ -92,7 +93,7 @@ export function registerMapsCaseInsensitiveTaskCases() {
     });
 
     test('recovers claim state after a Server restart', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Recovery',
             slug: 'claim-recovery',
         });
@@ -129,7 +130,7 @@ export function registerMapsCaseInsensitiveTaskCases() {
     });
 
     test('assigns a claim to an Agent, wakes it with typed work, and writes no message', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Agent Assignment',
             slug: 'claim-agent-assignment',
         });
@@ -137,7 +138,7 @@ export function registerMapsCaseInsensitiveTaskCases() {
         await suiteState.harness.sql`
         update server_memberships set handle = 'claim-owner' where server_id = ${server.id}
     `;
-        const agent = await addClaimAgent(server.id);
+        const agent = await addClaimAgent(server.id, chatId);
         const created = await suiteState.owner.trpc.claim.create.mutate({
             chatId,
             content: 'Hand this to an Agent',
@@ -194,31 +195,32 @@ export function registerMapsCaseInsensitiveTaskCases() {
         ]);
     });
 
-    test('assigns a Project claim to any active Agent, since Projects are open', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+    test('refuses to assign a claim to a Captain outside its channel', async () => {
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Agent Outsider',
             slug: 'claim-agent-outsider',
         });
-        const chatId = server.channels[0].id;
         const outsider = await addClaimAgent(server.id);
         const created = await suiteState.owner.trpc.claim.create.mutate({
-            chatId,
-            content: 'Any Agent can own this',
+            chatId: server.channels[0].id,
+            content: 'Only a member can own this',
             nonce: 'claim-agent-outsider-message',
             serverId: server.id,
         });
 
-        await suiteState.owner.trpc.claim.assign.mutate({
-            assignee: { agentId: outsider.agentId },
-            expectedVersion: created.claim.version,
-            messageId: created.claim.messageId,
-            serverId: server.id,
-        });
-        expect(
-            await suiteState.harness.sql`
-            select assignee_agent_id from message_claims
-            where server_id = ${server.id} and message_id = ${created.claim.messageId}
-        `
-        ).toEqual([{ assignee_agent_id: outsider.agentId }]);
+        await expect(
+            suiteState.owner.trpc.claim.assign.mutate({
+                assignee: { agentId: outsider.agentId },
+                expectedVersion: created.claim.version,
+                messageId: created.claim.messageId,
+                serverId: server.id,
+            })
+        ).rejects.toMatchObject({ data: { code: 'BAD_REQUEST' } });
+        await expect(
+            suiteState.owner.trpc.claim.assignees.query({
+                messageId: created.claim.messageId,
+                serverId: server.id,
+            })
+        ).resolves.toEqual([]);
     });
 }

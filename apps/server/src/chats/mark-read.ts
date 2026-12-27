@@ -31,8 +31,8 @@ export async function markChatRead(
 
         const [chat] = await tx
             .select({
+                kind: chatsTable.kind,
                 lastMessageSequence: chatsTable.lastMessageSequence,
-                parentChatId: chatsTable.parentChatId,
             })
             .from(chatsTable)
             .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
@@ -44,7 +44,7 @@ export async function markChatRead(
 
         const main = await advanceReadMarker(tx, {
             chatId: input.chatId,
-            parentChatId: chat.parentChatId,
+            isTask: chat.kind === 'task',
             readerUserId: member.id,
             sequence: Math.min(input.sequence, chat.lastMessageSequence),
             serverId: input.serverId,
@@ -66,7 +66,7 @@ async function advanceReadMarker(
     tx: ReadTransaction,
     input: {
         chatId: string;
-        parentChatId: string | null;
+        isTask: boolean;
         readerUserId: string;
         sequence: number;
         serverId: string;
@@ -122,7 +122,7 @@ async function advanceReadMarker(
         };
     }
 
-    const task = input.parentChatId
+    const task = input.isTask
         ? await findTaskByChatId(tx, { chatId: input.chatId, serverId: input.serverId })
         : null;
     return {

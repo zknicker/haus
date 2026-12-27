@@ -6,7 +6,7 @@ export interface HomeAsk {
     captainId: null | string;
     computerId: null | string;
     model: string;
-    projectChatId: string;
+    projectId: string;
     reasoningEffort: null | TaskReasoningEffort;
     repo: { name: string; ref: null | string } | null;
     requestId: string;
@@ -20,7 +20,7 @@ export function planHomeTask(ask: HomeAsk, attachmentIds: string[]) {
         ...(ask.captainId ? { captainId: ask.captainId } : {}),
         ...(ask.computerId ? { computerId: ask.computerId } : {}),
         model: ask.model,
-        projectId: ask.projectChatId,
+        projectId: ask.projectId,
         prompt: ask.text.trim(),
         ...(ask.reasoningEffort ? { reasoningEffort: ask.reasoningEffort } : {}),
         ...(ask.repo ? { repo: ask.repo.name } : {}),

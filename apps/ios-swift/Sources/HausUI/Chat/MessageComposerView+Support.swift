@@ -2,7 +2,7 @@ import SwiftUI
 
 extension MessageComposerView {
     /// A composer whose placeholder follows its place: "Reply" in Captain DMs and Task chats,
-    /// "Message #name" in Projects.
+    /// "Message #name" in channels.
     public init(
         text: Binding<String>,
         interaction: ComposerInteraction,

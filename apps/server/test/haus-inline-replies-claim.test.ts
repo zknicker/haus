@@ -1,7 +1,7 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
-import { createTestProject } from './project.fixture.ts';
 
 const fixture = agentCreationFixture();
 const { follows, recipients, sendAgentMessage, sendAgentRequest } =
@@ -10,13 +10,12 @@ let keelAgentId: string;
 
 beforeAll(async () => {
     keelAgentId = await fixture.createAgent('Keel', 'keel');
-    for (const agentId of [fixture.orbitAgentId, fixture.peerAgentId, keelAgentId]) {
-        await fixture.owner.trpc.agent.setHome.mutate({
-            agentId,
-            projectId: fixture.channelId,
-            serverId: fixture.serverId,
-        });
-    }
+    await fixture.owner.trpc.chat.addChannelMembers.mutate({
+        agentIds: [fixture.peerAgentId, keelAgentId],
+        chatId: fixture.channelId,
+        serverId: fixture.serverId,
+        userIds: [],
+    });
 });
 
 test('inline reply claims stay isolated and nonce retries keep ancestry', async () => {
@@ -165,7 +164,7 @@ test('inline reply claims stay isolated and nonce retries keep ancestry', async 
     }
     const unfollowAllReply = await fixture.owner.trpc.chat.send.mutate({
         chatId: fixture.channelId,
-        content: 'An all-unfollowed chain reaches only its home Agent.',
+        content: 'An all-unfollowed chain reaches every member Captain.',
         nonce: 'inline_unfollow_all_reply',
         replyToMessageId: unfollowAllRoot.message.id,
         serverId: fixture.serverId,
@@ -177,7 +176,7 @@ test('inline reply claims stay isolated and nonce retries keep ancestry', async 
             .map((agentId) => ({ agentId, followed: false }))
     );
 
-    const otherChannel = await createTestProject(fixture.owner, {
+    const otherChannel = await createTestChannel(fixture.owner, {
         name: 'inline-other',
         serverId: fixture.serverId,
     });

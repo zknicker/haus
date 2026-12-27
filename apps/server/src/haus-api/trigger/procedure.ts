@@ -1,4 +1,5 @@
 import { TRPCError } from '@trpc/server';
+import { ChatLaneRefusalError } from '../../chats/chat-lane-errors.ts';
 import type { TriggerAuthoringServices } from '../../triggers/operator-triggers.ts';
 import {
     TriggerAccessDeniedError,
@@ -15,7 +16,7 @@ export const triggerProcedure = memberProcedure.use(async ({ next }) => {
         return result;
     }
     const { cause } = result.error;
-    if (cause instanceof TriggerAccessDeniedError) {
+    if (cause instanceof TriggerAccessDeniedError || cause instanceof ChatLaneRefusalError) {
         throw new TRPCError({ cause, code: 'FORBIDDEN', message: cause.message });
     }
     if (cause instanceof TriggerNotFoundError) {

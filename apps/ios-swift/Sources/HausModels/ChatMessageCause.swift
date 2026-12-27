@@ -119,6 +119,7 @@ extension ChatMessage {
         author = try container.decode(ChatAuthor.self, forKey: .author)
         body = try container.decodeIfPresent(ChatMessageBody.self, forKey: .body)
         cause = try? container.decodeIfPresent(ChatMessageCause.self, forKey: .cause)
+        channelPosts = try container.decode([MessageChannelPost].self, forKey: .channelPosts)
         chatID = try container.decode(String.self, forKey: .chatID)
         content = try container.decode(String.self, forKey: .content)
         createdAt = try container.decode(Date.self, forKey: .createdAt)

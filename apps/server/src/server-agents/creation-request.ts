@@ -6,7 +6,7 @@ import { AgentTargetError, resolveAgentTarget } from '../agent-api/resolve-targe
 import { requireChatWritable } from '../chats/chat-access.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentsTable, chatsTable } from '../postgres/schema.ts';
+import { agentsTable } from '../postgres/schema.ts';
 import { findLiveProjectByKey, isLiveProject, readAgentHomeKey } from '../projects/agent-home.ts';
 import { readCreatedAgent } from './agent-created-shape.ts';
 import { requireAgentCreationGuidance } from './creation-guidance.ts';
@@ -35,15 +35,7 @@ export async function resolveCreationContext(
 ) {
     const chatId = await resolveAgentTarget(db, runner, target);
     await requireChatWritable(db, { chatId, serverId: runner.serverId });
-    const [chat] = await db
-        .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, runner.serverId), eq(chatsTable.id, chatId)))
-        .limit(1);
-    if (!chat) {
-        throw new Error('The creation context Chat no longer exists.');
-    }
-    return { chatId, chat };
+    return { chatId };
 }
 
 export async function readAgentCreationReplay(

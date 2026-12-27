@@ -20,6 +20,8 @@ describe('ephemeral subagents', () => {
             ['message', 'read', '--target', '#all'],
             ['issue', 'show', 'JOYH-4'],
             ['computer', 'list'],
+            ['channel', 'list'],
+            ['channel', 'members', '#retries'],
             ['manual', 'get', 'computers'],
             ['task', 'show', 'k3mq7xta'],
             ['inbox'],
@@ -35,6 +37,8 @@ describe('ephemeral subagents', () => {
             ['task', 'archive', 'k3mq7xta'],
             ['drive', 'write', 'notes/a.md', '--from', '/tmp/a.md'],
             ['decision', 'ask'],
+            ['channel', 'create', 'retries'],
+            ['channel', 'leave', '#retries'],
             ['issue', 'create'],
         ]) {
             expect(isSubagentHausCommandAllowed(argv)).toBe(false);

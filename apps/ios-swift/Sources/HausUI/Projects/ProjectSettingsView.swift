@@ -55,7 +55,7 @@ public struct ProjectSettingsView: View {
             }
         }
         .background(HausPlatformColor.canvas)
-        .navigationTitle(project.map { "#\($0.name)" } ?? "Project")
+        .navigationTitle(project?.name ?? "Project")
         .hausInlineNavigationTitle()
     }
 

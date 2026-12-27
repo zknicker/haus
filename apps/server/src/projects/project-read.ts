@@ -1,11 +1,11 @@
 import type { Project } from '@haus/api';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
-import { listChats } from '../chats/list-chats.ts';
 import { computerNameSql } from '../computers/computer-name.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { chatsTable, computersTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
+import { computersTable, projectsTable, taskKeysTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
 import type { HausUser } from '../users/haus-user.ts';
+import { ProjectNotFoundError } from './project-errors.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
 
@@ -18,49 +18,37 @@ export async function listProjects(
     return await readProjects(db, serverId);
 }
 
-export async function readProjectResult(
-    db: HausDatabase,
-    member: Pick<HausUser, 'id'> | null,
-    input: { chatId: string; serverId: string }
-) {
-    const [project] = await readProjects(db, input.serverId, input.chatId);
-    const chat = (await listChats(db, member, input.serverId)).find(
-        (candidate) => candidate.id === input.chatId
-    );
-    if (!(chat && project)) {
-        throw new Error(`Failed to reload Project ${input.chatId}.`);
+export async function requireProject(db: Reader, input: { projectId: string; serverId: string }) {
+    const [project] = await readProjects(db, input.serverId, input.projectId);
+    if (!project) {
+        throw new ProjectNotFoundError();
     }
-    return { chat, project };
+    return project;
 }
 
-async function readProjects(db: Reader, serverId: string, chatId?: string) {
+async function readProjects(db: Reader, serverId: string, projectId?: string) {
     const rows = await db
         .select({
-            archived: sql<boolean>`${chatsTable.archivedAt} is not null`,
-            chatId: projectsTable.chatId,
+            archivedAt: projectsTable.archivedAt,
+            color: sql<Project['color']>`${projectsTable.color}`,
             defaultComputerId: projectsTable.defaultTaskComputerId,
             defaultComputerName: computerNameSql,
+            description: projectsTable.description,
             homeAgentIds: sql<string[]>`coalesce((
                 select array_agg(agent.id order by agent.created_at, agent.id) from agents agent
                 where agent.server_id = ${projectsTable.serverId}
-                    and agent.home_project_id = ${projectsTable.chatId}
+                    and agent.home_project_id = ${projectsTable.id}
                     and agent.retired_at is null
             ), '{}')`,
-            isHaus: chatsTable.isAll,
+            icon: projectsTable.icon,
+            id: projectsTable.id,
             key: taskKeysTable.key,
             keyEditable: sql<boolean>`${taskKeysTable.nextNumber} = 1`,
-            name: chatsTable.name,
+            name: projectsTable.name,
             serverId: projectsTable.serverId,
             taskKeyId: projectsTable.taskKeyId,
         })
         .from(projectsTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .innerJoin(
             taskKeysTable,
             and(
@@ -78,22 +66,20 @@ async function readProjects(db: Reader, serverId: string, chatId?: string) {
         .where(
             and(
                 eq(projectsTable.serverId, serverId),
-                isNull(chatsTable.deletedAt),
-                chatId === undefined ? undefined : eq(projectsTable.chatId, chatId)
+                isNull(projectsTable.deletedAt),
+                projectId === undefined ? undefined : eq(projectsTable.id, projectId)
             )
         )
-        .orderBy(asc(chatsTable.name));
-    return rows.map(({ defaultComputerId, defaultComputerName, name, ...row }) => {
-        if (name === null) {
-            throw new Error(`Project ${row.chatId} has a channel with no name.`);
-        }
-        return {
-            ...row,
-            defaultMachine:
-                defaultComputerId === null
-                    ? null
-                    : { computerId: defaultComputerId, computerName: defaultComputerName },
-            name,
-        } satisfies Project;
-    });
+        .orderBy(asc(projectsTable.name));
+    return rows.map(
+        ({ defaultComputerId, defaultComputerName, ...row }) =>
+            ({
+                ...row,
+                archivedAt: row.archivedAt?.toISOString() ?? null,
+                defaultMachine:
+                    defaultComputerId === null
+                        ? null
+                        : { computerId: defaultComputerId, computerName: defaultComputerName },
+            }) satisfies Project
+    );
 }

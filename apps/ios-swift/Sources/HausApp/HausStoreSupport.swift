@@ -182,7 +182,7 @@ struct ChatProjectionCaches {
     }
 
     /// The Chat list reaches the sidebar, and transcripts only through the
-    /// name and appearance a channel chip draws.
+    /// name a channel chip draws.
     mutating func retireChatList(_ chats: [ChatSummary]) {
         chatsByID = nil
         chatDestinations = nil

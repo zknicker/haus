@@ -1,4 +1,5 @@
 import { and, eq } from 'drizzle-orm';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { reminderCommandsTable, remindersTable } from '../postgres/schema.ts';
@@ -168,6 +169,13 @@ async function applyReschedule(
                 : change.values;
         if (reminder.status === 'fired' && values.fireAt === undefined) {
             throw new Error('A fired reminder needs a new future fire time.');
+        }
+        if (reminder.status === 'fired') {
+            await requireAgentPostsInLane(tx, {
+                agentId,
+                chatId: reminder.anchorChatId,
+                serverId: input.serverId,
+            });
         }
         const effectiveRepeat = values.repeat === undefined ? reminder.repeat : values.repeat;
         if (effectiveRepeat) {

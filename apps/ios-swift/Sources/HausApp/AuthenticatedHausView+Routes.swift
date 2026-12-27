@@ -6,8 +6,8 @@ import SwiftUI
 /// Every open in the app goes through the router; these turn the things views
 /// hand back (a Home row, a Chat, a search result, a claim) into routes.
 extension AuthenticatedHausView {
-    /// A Chat's route by its kind: Channels open in Projects, DMs and Captain
-    /// chats in Home, and a Task's own Chat as its Task.
+    /// A Chat's route by its kind: channels, DMs and Captain chats as
+    /// themselves, and a Task's own Chat as its Task.
     func route(forChatID chatID: String, messageID: String? = nil) -> HausRoute {
         if store.chatsByID[chatID] == nil, let taskID = store.taskID(forChatID: chatID) {
             return .task(taskID: taskID, messageID: messageID)

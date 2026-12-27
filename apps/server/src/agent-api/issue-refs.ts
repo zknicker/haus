@@ -165,7 +165,7 @@ export async function agentHomeProject(db: Reader, runner: ResolvedRunner) {
 
 export async function resolveProjectKey(db: Reader, serverId: string, key: string) {
     const [project] = await db
-        .select({ projectId: projectsTable.chatId })
+        .select({ projectId: projectsTable.id })
         .from(projectsTable)
         .innerJoin(
             taskKeysTable,

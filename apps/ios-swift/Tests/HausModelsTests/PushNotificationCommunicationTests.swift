@@ -22,6 +22,15 @@ final class PushNotificationCommunicationTests: XCTestCase {
         XCTAssertEqual(communication.conversation.groupName, "#product")
     }
 
+    func testATasksChatIsNamedByItsProjectWithNoHash() throws {
+        var info = userInfo(conversation: ["kind": "channel", "name": "haus"])
+        info["taskId"] = "task_12"
+        let communication = try XCTUnwrap(PushNotificationCommunication(userInfo: info))
+        XCTAssertEqual(communication.conversation, .task(projectName: "haus"))
+        XCTAssertEqual(communication.conversation.groupName, "haus")
+        XCTAssertTrue(communication.conversation.isGroup)
+    }
+
     func testACaptainChatIsAGroupNamedByItsCaptain() throws {
         var info = userInfo(conversation: ["kind": "captain", "name": "Forge"])
         info["reason"] = "subscribed"

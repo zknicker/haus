@@ -47,12 +47,7 @@ export function ReferenceHoverCard({
     const chatId = kind === 'chat' ? parseChatReferenceTarget(id) : null;
     if (chatId && serverId) {
         return (
-            <ChannelHoverCard
-                appearance={appearance}
-                chatId={chatId}
-                displayLabel={displayLabel}
-                serverId={serverId}
-            >
+            <ChannelHoverCard chatId={chatId} displayLabel={displayLabel} serverId={serverId}>
                 {children}
             </ChannelHoverCard>
         );
@@ -128,7 +123,7 @@ export function ReferenceHoverCardContent({
 
 const referenceKindLabel = {
     agent: 'Captain',
-    chat: 'Project',
+    chat: 'Channel',
     skill: 'Skill',
 } satisfies Record<'agent' | 'chat' | 'skill', string>;
 

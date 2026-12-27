@@ -8,6 +8,7 @@ import {
     attachmentMetadata,
     requireMessageAttachments,
 } from '../attachments/message-attachments.ts';
+import { reopenChannel } from '../channels/archive-channel.ts';
 import { recordDriveCitations } from '../drive/citations.ts';
 import { readLinkedImageGenerations } from '../image-generation/linked-image-generations.ts';
 import { applyMessageRouting } from '../message-routing/apply-message-routing.ts';
@@ -23,7 +24,11 @@ import { restoreTaskForMessage } from '../tasks/task-restore-on-message.ts';
 import type { TaskSessionReset } from '../tasks/task-session.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { readCaptainChatId, requireActiveCaptain } from './captain-chat.ts';
-import { ChatNotFoundError, requireChatWriteAccess } from './chat-access.ts';
+import {
+    ChatNotFoundError,
+    requireChatWriteAccess,
+    requireDecisionAnswerAccess,
+} from './chat-access.ts';
 import { requireMentionsInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from './message-created-event.ts';
@@ -77,7 +82,8 @@ export async function sendChatMessage(
             'agentId' in input ? await requireCaptainChat(tx, input) : input.chatId;
         const writeChatId = targetChatId;
 
-        const writeChat = await requireChatWriteAccess(tx, member, {
+        const requireAccess = typedBody ? requireDecisionAnswerAccess : requireChatWriteAccess;
+        const writeChat = await requireAccess(tx, member, {
             chatId: writeChatId,
             serverId: input.serverId,
         });
@@ -141,6 +147,10 @@ export async function sendChatMessage(
             content,
             serverId: input.serverId,
         });
+        const reopened = await reopenChannel(tx, {
+            chatId: writeChatId,
+            serverId: input.serverId,
+        });
         const messageId = createOpaqueId('msg');
         const [message] = await tx
             .insert(chatMessagesTable)
@@ -174,12 +184,7 @@ export async function sendChatMessage(
         });
         await applyPostFollows(
             tx,
-            {
-                chatId: writeChatId,
-                kind: writeChat.kind,
-                parentChatId: writeChat.parentChatId,
-                serverId: input.serverId,
-            },
+            { chatId: writeChatId, kind: writeChat.kind, serverId: input.serverId },
             {
                 author: { kind: 'user', userId: member.id },
                 content,
@@ -224,6 +229,7 @@ export async function sendChatMessage(
         return {
             events: [
                 ...restored.events,
+                ...reopened,
                 created,
                 ...(await prepareMessageLinkEvents(tx, { ...linked, serverId: input.serverId })),
             ],

@@ -6,7 +6,7 @@ import {
 } from '@haus/api';
 import { and, eq, gte } from 'drizzle-orm';
 import { readCaptainChatSubscribers } from '../chats/captain-chat.ts';
-import { visibleChats } from '../chats/chat-visibility.ts';
+import { joinedChats, visibleChats } from '../chats/chat-visibility.ts';
 import { countUnreadInboxRows } from '../chats/unread-chat-count.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatReadsTable, chatsTable } from '../postgres/schema.ts';
@@ -39,7 +39,7 @@ export async function readPushRecipients(db: HausDatabase, event: MessageCreated
         });
         if (
             reason &&
-            (await canSeeChat(db, userId, event)) &&
+            (await notifiesAbout(db, userId, event)) &&
             !(await hasReadMessage(db, userId, event))
         ) {
             recipients.push({ badge: await countUnreadInboxRows(db, userId), reason, userId });
@@ -71,7 +71,7 @@ async function hasReadMessage(
     return read !== undefined;
 }
 
-async function canSeeChat(
+async function notifiesAbout(
     db: Pick<HausDatabase, 'select'>,
     userId: string,
     event: Pick<MessageCreatedEvent, 'chatId' | 'serverId'>
@@ -83,7 +83,8 @@ async function canSeeChat(
             and(
                 eq(chatsTable.serverId, event.serverId),
                 eq(chatsTable.id, event.chatId),
-                visibleChats(userId)
+                visibleChats(userId),
+                joinedChats(userId)
             )
         )
         .limit(1);

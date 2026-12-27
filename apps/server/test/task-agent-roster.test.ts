@@ -17,7 +17,7 @@ beforeAll(async () => {
     taskAgent = await seedTaskAgent(fixture.harness, {
         captainId: fixture.orbitAgentId,
         computerId: fixture.computerId,
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
     });
     runner = await fixture.mintRunner('run_task_agent_roster');
@@ -54,14 +54,11 @@ test('haus server info --agents and haus profile show never name the Task agent'
     expect(profile.status).toBe(404);
 });
 
-test('a Task agent is never a hearing candidate, so #all never reaches it', async () => {
-    const [all] = (await fixture.harness.sql`
-        select id from chats where server_id = ${fixture.serverId} and is_all
-    `) as { id: string }[];
+test('a Task agent is never a hearing candidate, so a channel never reaches it', async () => {
     const sent = await fixture.owner.trpc.chat.send.mutate({
-        chatId: all?.id ?? '',
+        chatId: fixture.channelId,
         content: 'Standup in five.',
-        nonce: 'task-agent-roster-all',
+        nonce: 'task-agent-roster-channel',
         serverId: fixture.serverId,
     });
     const reached = (await fixture.harness.sql`

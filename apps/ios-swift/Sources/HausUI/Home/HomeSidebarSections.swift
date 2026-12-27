@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// Home's sections at every width, section for section the desktop sidebar
-/// (`apps/website/src/features/capy-shell/capy-sidebar.tsx`): Projects with
-/// `#all` first and no label, Captains, then Tasks and People when they hold
-/// anything. Each label folds what it heads; each row carries the sidebar's
+/// (`apps/website/src/features/capy-shell/capy-sidebar.tsx`): Captains, then
+/// Tasks, Channels and People when they hold anything. Each label folds what
+/// it heads; each row carries the sidebar's
 /// unread dot and selection fill, and its long press peeks the chat it opens.
 struct HomeSidebarSections: View {
     let captainMenu: CaptainMenuContext
@@ -14,27 +14,14 @@ struct HomeSidebarSections: View {
     let actions: HomeSectionActions
 
     var body: some View {
-        if let sidebar {
-            ForEach(sidebar.projects) { project in
-                rowButton(.chat(project.chatID), markRead: project.isUnread ? project.chatID : nil) {
-                    ProjectRow(row: project, now: now)
-                }
-            }
-        }
         CaptainSections(
             menu: captainMenu,
             selectedID: selectedCaptainID,
             isCollapsed: folded(.captains)
         )
         if let sidebar {
-            if !sidebar.tasks.isEmpty {
-                HomeSectionLabel("Tasks", isCollapsed: folded(.tasks)).homeSectionLabelRow()
-                if !collapsed.contains(.tasks) {
-                    ForEach(sidebar.tasks) { task in
-                        rowButton(task.target, markRead: task.markReadChatID) { HomeRow(row: task, now: now) }
-                    }
-                }
-            }
+            rowSection("Tasks", .tasks, sidebar.tasks)
+            rowSection("Channels", .channels, sidebar.channels)
             if !sidebar.people.isEmpty {
                 HomeSectionLabel("People", isCollapsed: folded(.people)).homeSectionLabelRow()
                 if !collapsed.contains(.people) {
@@ -43,6 +30,18 @@ struct HomeSidebarSections: View {
                             PersonRow(row: person)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func rowSection(_ title: String, _ section: HomeSection, _ rows: [HomeRowPresentation]) -> some View {
+        if !rows.isEmpty {
+            HomeSectionLabel(title, isCollapsed: folded(section)).homeSectionLabelRow()
+            if !collapsed.contains(section) {
+                ForEach(rows) { row in
+                    rowButton(row.target, markRead: row.markReadChatID) { HomeRow(row: row, now: now) }
                 }
             }
         }
@@ -90,6 +89,7 @@ struct HomeSidebarSections: View {
 enum HomeSection: Hashable {
     case captains
     case tasks
+    case channels
     case people
 }
 

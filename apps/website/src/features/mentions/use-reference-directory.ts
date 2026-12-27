@@ -1,18 +1,13 @@
 import * as React from 'react';
 import { useAgentAppearances } from '../../hooks/members/use-agents.ts';
-import { useChatAppearances } from '../../hooks/servers/use-chats.ts';
 import { useHumanDirectory } from '../../hooks/servers/use-human-directory.ts';
 
 export function useReferenceDirectory(serverId: string) {
     const agents = useAgentAppearances(serverId);
-    const chatsById = useChatAppearances(serverId);
     const humans = useHumanDirectory(serverId);
     const agentsById = React.useMemo(
         () => new Map(agents.map((agent) => [agent.id, agent])),
         [agents]
     );
-    return React.useMemo(
-        () => ({ agentsById, chatsById, humans }),
-        [agentsById, chatsById, humans]
-    );
+    return React.useMemo(() => ({ agentsById, humans }), [agentsById, humans]);
 }

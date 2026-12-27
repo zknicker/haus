@@ -1,35 +1,61 @@
-import { and, eq, inArray } from 'drizzle-orm';
-import { hearersOf, listHearingCandidates, readHearingPlace } from '../agent-delivery/hearing.ts';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { listHearers, listHearingCandidates } from '../agent-delivery/hearing.ts';
+import { listChannelCaptains } from '../channels/channel-members.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { chatsTable, projectsTable, taskKeysTable, tasksTable } from '../postgres/schema.ts';
+import {
+    channelMembersTable,
+    chatsTable,
+    projectsTable,
+    serverMembershipsTable,
+    taskKeysTable,
+    tasksTable,
+    usersTable,
+} from '../postgres/schema.ts';
+import { chatTaskJoin, chatTasksTable } from '../tasks/task-chat-project.ts';
 import {
     type LaneProject,
+    MentionOutsideChannelError,
     MentionOutsideProjectError,
+    PostOutsideChannelError,
     PostOutsideProjectError,
 } from './chat-lane-errors.ts';
+import { mentionedUserIds } from './mentioned-user-ids.ts';
 import { mentionedAgentIds } from './reply-subscriptions.ts';
 
 type Reader = Pick<HausDatabase, 'select'>;
+type Lane = NonNullable<Awaited<ReturnType<typeof readChatLane>>>;
+type ChannelLane = Extract<Lane, { kind: 'channel' }>;
+type TaskLane = Extract<Lane, { kind: 'task' }>;
 
 export async function readChatLane(db: Reader, input: { chatId: string; serverId: string }) {
     const [chat] = await db
-        .select({ kind: chatsTable.kind, parentChatId: chatsTable.parentChatId })
+        .select({
+            kind: chatsTable.kind,
+            name: chatsTable.name,
+            taskProjectId: chatTasksTable.projectId,
+        })
         .from(chatsTable)
+        .leftJoin(...chatTaskJoin)
         .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.id, input.chatId)))
         .limit(1);
-    const projectId =
-        chat?.kind === 'channel' ? input.chatId : chat?.kind === 'task' ? chat.parentChatId : null;
-    if (!(chat && projectId)) {
-        return null;
+    if (chat?.kind === 'channel' && chat.name) {
+        return {
+            everyone: await listHearingCandidates(db, input.serverId),
+            kind: 'channel' as const,
+            members: await listChannelCaptains(db, input),
+            name: chat.name,
+        };
     }
-    const everyone = await listHearingCandidates(db, input.serverId);
-    const place = await readHearingPlace(db, { projectId, serverId: input.serverId });
-    return {
-        everyone,
-        isTask: chat.kind === 'task',
-        members: hearersOf(everyone, place),
-        projectId,
-    };
+    if (chat?.kind === 'task' && chat.taskProjectId) {
+        const projectId = chat.taskProjectId;
+        return {
+            everyone: await listHearingCandidates(db, input.serverId),
+            kind: 'task' as const,
+            members: await listHearers(db, { projectId, serverId: input.serverId }),
+            projectId,
+        };
+    }
+    return null;
 }
 
 export async function requireMentionsInLane(
@@ -45,21 +71,13 @@ export async function requireMentionsInLane(
     const outside = lane.everyone.filter(
         (agent) => mentioned.has(agent.id) && !memberIds.has(agent.id)
     );
-    if (outside.length === 0) {
+    if (lane.kind === 'channel') {
+        await refuseOutsideChannel(db, input, { captains: outside, lane });
         return;
     }
-    const projects = await readLaneProjects(db, input.serverId, [
-        lane.projectId,
-        ...outside.flatMap((agent) => (agent.homeProjectId ? [agent.homeProjectId] : [])),
-    ]);
-    throw new MentionOutsideProjectError({
-        captains: outside.map((agent) => ({
-            handle: agent.handle,
-            home: agent.homeProjectId ? (projects.get(agent.homeProjectId) ?? null) : null,
-        })),
-        room: requireProject(projects, lane.projectId),
-        roomIsTask: lane.isTask,
-    });
+    if (outside.length > 0) {
+        await refuseOutsideProject(db, input.serverId, { captains: outside, lane });
+    }
 }
 
 export async function requireAgentMessageInLane(
@@ -83,15 +101,14 @@ export async function requireAgentPostsInLane(
     input: { agentId: string; chatId: string; serverId: string }
 ) {
     const lane = await readChatLane(db, input);
-    if (
-        !lane ||
-        lane.members.some((agent) => agent.id === input.agentId) ||
-        (lane.isTask && (await isOwnCrewTask(db, input)))
-    ) {
+    if (!lane || lane.members.some((agent) => agent.id === input.agentId)) {
         return;
     }
     const sender = lane.everyone.find((agent) => agent.id === input.agentId);
-    if (!sender) {
+    if (lane.kind === 'channel') {
+        throw new PostOutsideChannelError({ channel: lane.name, handle: sender?.handle ?? null });
+    }
+    if (!sender || (await isOwnCrewTask(db, input))) {
         return;
     }
     const projects = await readLaneProjects(db, input.serverId, [
@@ -102,6 +119,72 @@ export async function requireAgentPostsInLane(
         captains: lane.members.map((agent) => agent.handle),
         home: sender.homeProjectId ? (projects.get(sender.homeProjectId) ?? null) : null,
         room: requireProject(projects, lane.projectId),
+    });
+}
+
+async function refuseOutsideChannel(
+    db: Reader,
+    input: { chatId: string; content: string; serverId: string },
+    outside: { captains: ChannelLane['everyone']; lane: ChannelLane }
+) {
+    const people = await listPeopleOutsideChannel(db, input);
+    if (outside.captains.length + people.length === 0) {
+        return;
+    }
+    throw new MentionOutsideChannelError({
+        channel: outside.lane.name,
+        handles: [...outside.captains, ...people].flatMap(({ handle }) => handle ?? []),
+        withoutHandle: people.flatMap(({ displayName, handle }) =>
+            handle ? [] : (displayName ?? 'Someone')
+        ),
+    });
+}
+
+async function listPeopleOutsideChannel(
+    db: Reader,
+    input: { chatId: string; content: string; serverId: string }
+) {
+    const mentioned = mentionedUserIds(input.content);
+    if (mentioned.length === 0) {
+        return [];
+    }
+    return await db
+        .select({ displayName: usersTable.displayName, handle: serverMembershipsTable.handle })
+        .from(serverMembershipsTable)
+        .innerJoin(usersTable, eq(usersTable.id, serverMembershipsTable.userId))
+        .leftJoin(
+            channelMembersTable,
+            and(
+                eq(channelMembersTable.serverId, serverMembershipsTable.serverId),
+                eq(channelMembersTable.userId, serverMembershipsTable.userId),
+                eq(channelMembersTable.chatId, input.chatId)
+            )
+        )
+        .where(
+            and(
+                eq(serverMembershipsTable.serverId, input.serverId),
+                inArray(serverMembershipsTable.userId, mentioned),
+                isNull(serverMembershipsTable.revokedAt),
+                isNull(channelMembersTable.chatId)
+            )
+        );
+}
+
+async function refuseOutsideProject(
+    db: Reader,
+    serverId: string,
+    outside: { captains: TaskLane['everyone']; lane: TaskLane }
+) {
+    const projects = await readLaneProjects(db, serverId, [
+        outside.lane.projectId,
+        ...outside.captains.flatMap((agent) => (agent.homeProjectId ? [agent.homeProjectId] : [])),
+    ]);
+    throw new MentionOutsideProjectError({
+        captains: outside.captains.map((agent) => ({
+            handle: agent.handle,
+            home: agent.homeProjectId ? (projects.get(agent.homeProjectId) ?? null) : null,
+        })),
+        room: requireProject(projects, outside.lane.projectId),
     });
 }
 
@@ -125,26 +208,17 @@ async function isOwnCrewTask(
 
 async function readLaneProjects(db: Reader, serverId: string, projectIds: string[]) {
     const rows = await db
-        .select({ id: chatsTable.id, key: taskKeysTable.key, name: chatsTable.name })
-        .from(chatsTable)
-        .leftJoin(
-            projectsTable,
-            and(
-                eq(projectsTable.serverId, chatsTable.serverId),
-                eq(projectsTable.chatId, chatsTable.id)
-            )
-        )
-        .leftJoin(
+        .select({ id: projectsTable.id, key: taskKeysTable.key, name: projectsTable.name })
+        .from(projectsTable)
+        .innerJoin(
             taskKeysTable,
             and(
                 eq(taskKeysTable.serverId, projectsTable.serverId),
                 eq(taskKeysTable.id, projectsTable.taskKeyId)
             )
         )
-        .where(and(eq(chatsTable.serverId, serverId), inArray(chatsTable.id, projectIds)));
-    return new Map<string, LaneProject>(
-        rows.map((row) => [row.id, { key: row.key, name: row.name ?? row.id }])
-    );
+        .where(and(eq(projectsTable.serverId, serverId), inArray(projectsTable.id, projectIds)));
+    return new Map<string, LaneProject>(rows.map(({ id, key, name }) => [id, { key, name }]));
 }
 
 function requireProject(projects: Map<string, LaneProject>, projectId: string) {

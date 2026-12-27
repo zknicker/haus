@@ -8,6 +8,6 @@ export function projectShown(
     change: (project: Project) => Project
 ) {
     return shown(hausTrpc.project.list, { serverId }, (projects) =>
-        changeItem(projects, (project) => project.chatId === projectId, change)
+        changeItem(projects, (project) => project.id === projectId, change)
     );
 }

@@ -2,24 +2,27 @@ import { TRPCError } from '@trpc/server';
 import { and, asc, eq, inArray, isNull, notInArray } from 'drizzle-orm';
 import { z } from 'zod';
 import type { HausDatabase } from '../../postgres/connection.ts';
-import {
-    agentsTable,
-    chatsTable,
-    projectsTable,
-    remindersTable,
-    triggersTable,
-} from '../../postgres/schema.ts';
+import { agentsTable, chatsTable, projectsTable } from '../../postgres/schema.ts';
+import { removeProjects } from '../../projects/project-deletion.ts';
 import { publishRealtime } from '../../realtime/topic.ts';
-import { remindersAnchoredIn } from '../../reminders/anchored-reminders.ts';
+import { removeAnchoredWork } from '../../reminders/remove-anchored-work.ts';
 import { requireServerMembership } from '../../servers/server-access.ts';
-import { deleteTasksOfRemovedChats } from '../../tasks/task-chat-removal.ts';
+import { lockServerRow } from '../../servers/server-lock.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
 const localhostHostPattern = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/u;
-const cleanupEvalChatsInputSchema = z.object({
-    chatIds: z.array(z.string().min(1)).min(1).max(20),
-    serverId: z.string().min(1),
-});
+const cleanupIdsSchema = z.array(z.string().min(1)).max(20);
+const cleanupEvalChatsInputSchema = z
+    .object({
+        chatIds: cleanupIdsSchema,
+        projectIds: cleanupIdsSchema,
+        serverId: z.string().min(1),
+    })
+    .refine(({ chatIds, projectIds }) => chatIds.length + projectIds.length > 0, {
+        message: 'Name a channel or a Project to clean up.',
+    });
+
+type Tx = Parameters<Parameters<HausDatabase['transaction']>[0]>[0];
 
 interface CleanupEvalChatsDependencies {
     nodeEnvironment?: string;
@@ -36,79 +39,19 @@ export function createCleanupEvalChatsProcedure(
         assertEvalCleanupAllowed(ctx.requestHost, getProcedureDependencies());
         await requireServerMembership(ctx.hausDb, ctx.member, input.serverId);
 
-        const requestedChatIds = [...new Set(input.chatIds)];
-        const { deleted, deletedTasks } = await ctx.hausDb.transaction(async (tx) => {
-            const taskChats = await tx
-                .select({ id: chatsTable.id })
-                .from(chatsTable)
-                .where(
-                    and(
-                        eq(chatsTable.serverId, input.serverId),
-                        inArray(chatsTable.parentChatId, requestedChatIds)
-                    )
-                );
-            const taskChatIds = taskChats.map((chat) => chat.id);
-            const chatIds = [...new Set([...requestedChatIds, ...taskChatIds])];
-            await tx
-                .delete(remindersTable)
-                .where(remindersAnchoredIn(tx, { chatIds, serverId: input.serverId }));
-            await tx
-                .delete(triggersTable)
-                .where(
-                    and(
-                        eq(triggersTable.serverId, input.serverId),
-                        inArray(triggersTable.anchorChatId, chatIds)
-                    )
-                );
-            const homed = and(
-                eq(agentsTable.serverId, input.serverId),
-                inArray(agentsTable.homeProjectId, requestedChatIds)
-            );
-            const [resident] = await tx
-                .select({ id: agentsTable.id })
-                .from(agentsTable)
-                .where(homed)
-                .limit(1);
-            if (resident) {
-                await tx
-                    .update(agentsTable)
-                    .set({
-                        homeProjectId: await requireOtherProjectId(tx, input.serverId, chatIds),
-                    })
-                    .where(homed);
-            }
-            const deletedTasks = await deleteTasksOfRemovedChats(tx, {
-                chatIds,
-                serverId: input.serverId,
-            });
-            if (taskChatIds.length > 0) {
-                await tx
-                    .delete(chatsTable)
-                    .where(
-                        and(
-                            eq(chatsTable.serverId, input.serverId),
-                            inArray(chatsTable.id, taskChatIds)
-                        )
-                    );
-            }
-            const removed = await tx
-                .delete(chatsTable)
-                .where(
-                    and(
-                        eq(chatsTable.serverId, input.serverId),
-                        inArray(chatsTable.id, requestedChatIds)
-                    )
-                )
-                .returning({ id: chatsTable.id });
+        const { channels, events, projects } = await ctx.hausDb.transaction(async (tx) => {
+            await lockServerRow(tx, input.serverId);
+            const removedChannels = await removeChannels(tx, input);
+            const removedProjects = await removeEvalProjects(tx, input);
             return {
-                deleted: [...removed, ...taskChatIds.map((id) => ({ id }))],
-                deletedTasks,
+                channels: removedChannels.ids,
+                events: [...removedChannels.events, ...removedProjects.events],
+                projects: removedProjects.ids,
             };
         });
-        publishRealtime(deletedTasks.events);
-        const deletedChatIds = deleted.map((chat) => chat.id).sort();
+        publishRealtime(events);
 
-        return { count: deletedChatIds.length, deletedChatIds };
+        return { deletedChatIds: channels.sort(), deletedProjectIds: projects.sort() };
     });
 }
 
@@ -133,36 +76,78 @@ export function assertEvalCleanupAllowed(
     }
 }
 
+async function removeChannels(tx: Tx, input: { chatIds: string[]; serverId: string }) {
+    const channels = await tx
+        .select({ id: chatsTable.id })
+        .from(chatsTable)
+        .where(
+            and(
+                eq(chatsTable.serverId, input.serverId),
+                eq(chatsTable.kind, 'channel'),
+                inArray(chatsTable.id, input.chatIds)
+            )
+        );
+    const ids = channels.map(({ id }) => id);
+    const events = await removeAnchoredWork(tx, { chatIds: ids, serverId: input.serverId });
+    await tx
+        .delete(chatsTable)
+        .where(and(eq(chatsTable.serverId, input.serverId), inArray(chatsTable.id, ids)));
+    return { events, ids };
+}
+
+async function removeEvalProjects(tx: Tx, input: { projectIds: string[]; serverId: string }) {
+    const projects = await tx
+        .select({ id: projectsTable.id })
+        .from(projectsTable)
+        .where(
+            and(
+                eq(projectsTable.serverId, input.serverId),
+                inArray(projectsTable.id, input.projectIds)
+            )
+        );
+    const ids = projects.map(({ id }) => id);
+    const homed = and(
+        eq(agentsTable.serverId, input.serverId),
+        inArray(agentsTable.homeProjectId, ids)
+    );
+    const [resident] = await tx
+        .select({ id: agentsTable.id })
+        .from(agentsTable)
+        .where(homed)
+        .limit(1);
+    if (resident) {
+        await tx
+            .update(agentsTable)
+            .set({ homeProjectId: await requireOtherProjectId(tx, input.serverId, ids) })
+            .where(homed);
+    }
+    const events = await removeProjects(tx, { projectIds: ids, serverId: input.serverId });
+    return { events, ids };
+}
+
 async function requireOtherProjectId(
     db: Pick<HausDatabase, 'select'>,
     serverId: string,
-    removedChatIds: readonly string[]
+    removedProjectIds: string[]
 ) {
     const [project] = await db
-        .select({ id: projectsTable.chatId })
+        .select({ id: projectsTable.id })
         .from(projectsTable)
-        .innerJoin(
-            chatsTable,
-            and(
-                eq(chatsTable.serverId, projectsTable.serverId),
-                eq(chatsTable.id, projectsTable.chatId)
-            )
-        )
         .where(
             and(
                 eq(projectsTable.serverId, serverId),
-                notInArray(projectsTable.chatId, [...removedChatIds]),
-                isNull(chatsTable.archivedAt),
-                isNull(chatsTable.deletedAt)
+                notInArray(projectsTable.id, removedProjectIds),
+                isNull(projectsTable.archivedAt),
+                isNull(projectsTable.deletedAt)
             )
         )
-        .orderBy(asc(projectsTable.createdAt), asc(projectsTable.chatId))
+        .orderBy(asc(projectsTable.createdAt), asc(projectsTable.id))
         .limit(1);
     if (!project) {
         throw new TRPCError({
             code: 'CONFLICT',
             message:
-                'An Agent lives in a cleaned channel and the Server has no other open Project.',
+                'An Agent lives in a cleaned Project and the Server has no other open Project.',
         });
     }
     return project.id;

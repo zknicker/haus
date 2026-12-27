@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { settleRealtime } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -18,7 +20,7 @@ beforeAll(async () => {
     peer = await signIn('user_reactions_peer');
     outsider = await signIn('user_reactions_outsider');
 
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reaction Server',
         slug: 'reaction-server',
     });
@@ -43,7 +45,7 @@ beforeAll(async () => {
             ('mem_reactions_outsider', ${serverId}, ${outsiderUserId}, 'member')
     `;
     await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${serverId}, ${chatId}, ${peerUserId})
     `;
 });
@@ -173,7 +175,7 @@ test('human reactions persist, group by emoji, hydrate for a fresh client, and s
     subscription.stop();
 });
 
-test('reaction writes on an inline reply keep Chat access and archived lifecycle guards', async () => {
+test('members react in a channel, archived or not, and others join first', async () => {
     const anchor = await owner.trpc.chat.send.mutate({
         chatId,
         content: 'Reply reaction anchor',
@@ -229,31 +231,26 @@ test('reaction writes on an inline reply keep Chat access and archived lifecycle
             messageId: reply.message.id,
             serverId,
         })
-    ).rejects.toThrow(/participant/i);
+    ).rejects.toMatchObject({ data: { chatLane: { code: 'POST_OUTSIDE_CHANNEL' } } });
 
-    const archivedChannelId = 'cht_reaction_archive';
-    await harness.sql`
-        insert into chats (id, server_id, kind, name)
-        values (${archivedChannelId}, ${serverId}, 'channel', 'reaction-archive')
-    `;
-    await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${archivedChannelId}, ${ownerUserId})
-    `;
+    const archived = await createTestChannel(owner, { name: 'reaction-archive', serverId });
     const archivedMessage = await owner.trpc.chat.send.mutate({
-        chatId: archivedChannelId,
+        chatId: archived.id,
         content: 'Archived reaction target',
         nonce: 'reaction-archived-target',
         serverId,
     });
-    await owner.trpc.chat.archiveChannel.mutate({ chatId: archivedChannelId, serverId });
+    await owner.trpc.chat.archiveChannel.mutate({ chatId: archived.id, serverId });
     await expect(
         owner.trpc.chat.react.mutate({
             emoji: '👀',
             messageId: archivedMessage.message.id,
             serverId,
         })
-    ).rejects.toThrow(/archived/i);
+    ).resolves.toMatchObject({ changed: true });
+    await expect(
+        owner.trpc.chat.get.query({ chatId: archived.id, serverId })
+    ).resolves.toMatchObject({ archivedAt: expect.any(String) });
 });
 
 async function signIn(subject: string) {

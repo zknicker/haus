@@ -1,5 +1,5 @@
 import type { AgentIssueAssignment, AgentIssueEvent, AgentIssueEventChange } from '@haus/api';
-import { shortInboxId } from './inbox-header-format.ts';
+import { formatIssueAskedIn } from './asked-in-format.ts';
 
 export const nextTurnNoticeGuidance =
     'Their details arrive in your next turn. Keep working; the notice is not itself a request, so do not acknowledge it.';
@@ -23,11 +23,10 @@ function waitGuidance(code: string) {
     ].join(' ');
 }
 
-function pickupGuidance(code: string, channelName: string) {
-    const channel = '#' + flattened(channelName);
+function pickupGuidance(code: string) {
     return [
-        `${code} is an idle pickup in ${channel}. Check current ownership, linked work and approvals first.`,
-        `People can follow routine progress on ${code} and its linked Task. Post in ${channel} only when others need to act or change plans. Before closing ${code}, make sure any remaining work has an owner on an open Issue. A direct request from a person takes priority at the next safe stopping point.`,
+        `${code} is an idle pickup. Check current ownership, linked work and approvals first.`,
+        `People can follow routine progress on ${code} and its linked Task. Post in your Captain chat only when a person needs to act or change plans. Before closing ${code}, make sure any remaining work has an owner on an open Issue. A direct request from a person takes priority at the next safe stopping point.`,
     ].join(' ');
 }
 
@@ -52,7 +51,7 @@ export function composeIssueAssignmentInput(
         ...(waiting && recipient
             ? [waitGuidance(assignments.length === 1 ? waiting.code : '<code>')]
             : []),
-        ...(pickup?.pickup ? [pickupGuidance(pickup.code, pickup.pickup.channelName)] : []),
+        ...(pickup ? [pickupGuidance(pickup.code)] : []),
     ].join('\n');
 }
 
@@ -72,20 +71,12 @@ export function formatIssueItemsNotice(total: number) {
 
 function formatEvent(event: AgentIssueEvent) {
     const head = `[Haus issue ${changeLabel(event.code, event.change)}${byField(event)}] ${flattened(event.title)}`;
-    const asked = event.askedIn ? [formatAskedIn(event.askedIn)] : [];
+    const asked = event.askedIn ? [formatIssueAskedIn(event.askedIn)] : [];
     if (event.change.kind !== 'commented') {
         return [head, ...asked];
     }
     const more = event.change.truncated ? ' …' : '';
     return [head, `> ${flattened(event.change.body)}${more}`, ...asked];
-}
-
-function formatAskedIn({ messageId, target }: NonNullable<AgentIssueEvent['askedIn']>) {
-    const message = shortInboxId(messageId);
-    const answer = target.startsWith('task:')
-        ? `haus task send ${target.slice('task:'.length)}`
-        : `haus message send --target "${target}" --reply-to ${message}`;
-    return `  asked in ${target} msg=${message}: \`${answer}\``;
 }
 
 function changeLabel(code: string, change: AgentIssueEventChange) {

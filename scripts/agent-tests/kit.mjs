@@ -1,5 +1,5 @@
 import { cleanupEvalChats } from './cleanup-chats.mjs';
-import { createEvalProject } from './eval-project.mjs';
+import { createEvalChannel, createEvalProject } from './eval-project.mjs';
 import { provisionAgents, retireAgents } from './provisioner.mjs';
 import { waitForQuiet } from './quiet.mjs';
 import { createRunLedger } from './state.mjs';
@@ -17,6 +17,7 @@ export function createAgentTestKit(
     const observedMessages = new Map();
     const observedTurns = [];
     const ownedChats = new Map();
+    const ownedProjects = new Set();
     const provisioned = [];
 
     function record(messages) {
@@ -45,10 +46,20 @@ export function createAgentTestKit(
     }
 
     async function createChannel({ agentIds, name } = {}) {
-        const channelName = name ?? `eval-${context.stamp.slice(-6)}-${marker('').toLowerCase()}`;
-        const chat = await createEvalProject(harness, { agentIds, name: channelName });
+        const chat = await createEvalChannel(harness, { agentIds, name: name ?? placeName() });
         await trackChat(chat.id, { name: chat.name });
         return chat;
+    }
+
+    async function createProject({ agentIds, name } = {}) {
+        const project = await createEvalProject(harness, { agentIds, name: name ?? placeName() });
+        ownedProjects.add(project.id);
+        await ledger.rememberProject(project.id);
+        return project;
+    }
+
+    function placeName() {
+        return `eval-${context.stamp.slice(-6)}-${marker('').toLowerCase()}`;
     }
 
     async function settleTurn(agentId, options = {}) {
@@ -82,13 +93,13 @@ export function createAgentTestKit(
     }
 
     async function cleanup() {
-        const chatIds = [...ownedChats.keys()];
-        if (chatIds.length === 0) {
-            return [];
-        }
-        const deleted = await cleanupEvalChats({ serverId, trpc }, chatIds);
-        await ledger.forgetChats(deleted.length > 0 ? deleted : chatIds);
+        const deleted = await cleanupEvalChats(
+            { serverId, trpc },
+            { chatIds: ownedChats.keys(), projectIds: ownedProjects }
+        );
+        await ledger.forgetPlaces(deleted);
         ownedChats.clear();
+        ownedProjects.clear();
         return deleted;
     }
 
@@ -96,6 +107,7 @@ export function createAgentTestKit(
         authoredBy: harness.authoredBy,
         cleanup,
         createChannel,
+        createProject,
         harness,
         marker,
         provision,

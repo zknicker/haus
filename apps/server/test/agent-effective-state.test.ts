@@ -5,7 +5,6 @@ import { enqueueAgentGreeting } from '../src/agent-delivery/greeting.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { agentsTable } from '../src/postgres/schema.ts';
 import { queryAgents } from '../src/server-agents/query-agents.ts';
-import { testAgentHome } from './agent-home.ts';
 import { offlineDelivery, type Seed, seedAgent } from './agent-inbox-harness.ts';
 import { startMigratedDatabase, type TestDatabase } from './postgres-cluster.ts';
 
@@ -27,7 +26,7 @@ test('a new Agent is applied once its first run dispatches, with no Computer rep
     expect(await readAgent(seed)).toMatchObject({ effectiveReportedAt: null, status: 'pending' });
     await enqueueAgentGreeting(connection.db, {
         agentId: seed.agentId,
-        allChannelId: await testAgentHome(connection.db, seed.serverId),
+        captainChatId: seed.captainChatId,
         serverId: seed.serverId,
     });
     const { wake } = offlineDelivery(connection.db, seed);
@@ -45,10 +44,9 @@ test('a new Agent is applied once its first run dispatches, with no Computer rep
 
 test('a reconfigure during a run stays pending until the next run dispatches on it', async () => {
     const seed = await seedAgent(connection.db);
-    const allChannelId = await testAgentHome(connection.db, seed.serverId);
     await enqueueAgentGreeting(connection.db, {
         agentId: seed.agentId,
-        allChannelId,
+        captainChatId: seed.captainChatId,
         serverId: seed.serverId,
     });
     const { delivery, runner, wake } = offlineDelivery(connection.db, seed);

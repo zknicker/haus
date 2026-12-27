@@ -41,6 +41,7 @@ export async function createTestServer(
     const client = createClient(session.accessToken);
     const created = await client.server.create.mutate(input);
     await seedHumanIdentity(client, created.id, session.session.user.displayName ?? '');
+    await client.chat.createChannel.mutate({ name: 'all', serverId: created.id });
     const server = await client.server.bySlug.query({ slug: input.slug });
     await page.goto(`/s/${input.slug}`);
 

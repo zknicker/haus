@@ -188,3 +188,14 @@ test('an answer to a Decision reads as one, before any reactions', () => {
         'ada: Monday [decision answer] [reactions: 👍 @blippy]'
     );
 });
+
+test('an answer to a question asked for someone names the message still waiting, however it is read', () => {
+    const answer = message({
+        asked_in: { message_id: 'msg_9f8e7d6c5b4a', target: 'captain:@orbit' },
+        content: 'Yes, twice.',
+    });
+    const waiting =
+        'Yes, twice.\n  asked in captain:@orbit msg=9f8e7d6c, which is still waiting for the finished answer: `haus message send --target "captain:@orbit" --reply-to 9f8e7d6c --done`';
+    expect(formatHistoryLine(answer)).toEndWith(waiting);
+    expect(formatDeliveryEnvelope('#retries', answer)).toEndWith(waiting);
+});

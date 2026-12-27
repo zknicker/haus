@@ -13,6 +13,10 @@ import {
     type TriggerClock,
     TriggerNotFoundError,
 } from './trigger-model.ts';
+import {
+    findChannelWithoutTriggerOwner,
+    TriggerOwnerOutsideChannelError,
+} from './trigger-owner-channel.ts';
 import { deriveProblemOnArm, type TriggerProblemEntered } from './trigger-problem-arm.ts';
 import { readTrigger } from './trigger-queries.ts';
 
@@ -99,6 +103,16 @@ export async function setTriggerStatusRow(
         clock,
         async (tx, current, now) => {
             if (input.status === 'armed') {
+                const channel = await findChannelWithoutTriggerOwner(tx, {
+                    ...current,
+                    serverId: input.serverId,
+                });
+                if (channel) {
+                    throw new TriggerOwnerOutsideChannelError({
+                        channel,
+                        handle: current.ownerHandle,
+                    });
+                }
                 entered = await deriveProblemOnArm(tx, current, { now, serverId: input.serverId });
             }
         }

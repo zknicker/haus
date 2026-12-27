@@ -2,7 +2,6 @@ import type { AttachmentUploadResult } from '@haus/api';
 import { asError, settle } from '@haus/effect';
 import { and, eq } from 'drizzle-orm';
 import { Effect } from 'effect';
-import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { attachmentsTable } from '../postgres/schema.ts';
 import type { ServerRuntime } from '../server-runtime.ts';
@@ -14,6 +13,7 @@ import {
 } from './attachment-upload-model.ts';
 import { digestAttachmentStream } from './attachment-upload-stream.ts';
 import { uploadStagedAttachment } from './staged-attachment-upload.ts';
+import { requireUploadAccess } from './upload-access.ts';
 
 export type { AttachmentUploadFailureInjection } from './attachment-upload-model.ts';
 export { AttachmentUploadError } from './attachment-upload-model.ts';
@@ -48,14 +48,11 @@ async function uploadAttachmentOperation(
     if (!attachment) {
         throw new AttachmentUploadError('No attachment was found in that Server.', 'not_found');
     }
-    if (!attachment.chatId) {
+    if (!attachment.uploaderUserId) {
         throw new AttachmentUploadError('That attachment is not a human upload.', 'forbidden');
     }
 
-    await requireChatWriteAccess(db, input.member, {
-        chatId: attachment.chatId,
-        serverId: input.serverId,
-    });
+    await requireUploadAccess(db, input.member, attachment);
     if (!input.member || attachment.uploaderUserId !== input.member.id) {
         throw new AttachmentUploadError(
             'Only the attachment uploader can upload its bytes.',

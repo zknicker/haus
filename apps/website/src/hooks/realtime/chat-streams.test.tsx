@@ -76,6 +76,30 @@ describe('Chat stream hooks', () => {
         ]);
     });
 
+    test('a channel post made for a person re-reads the message that asked for it', async () => {
+        const asked = { chatId: 'cht_captain', messageId: 'msg_asked' };
+        const { onEvent } = await drive(
+            'chat.onMessageCreated',
+            (id) => useMessageCreatedStream(id),
+            {
+                asked,
+                authorUserId: null,
+                chatId: 'cht_a',
+                conversationKind: 'channel',
+                mentionedUserIds: [],
+                messageId: 'msg_1',
+                replyToAuthorUserId: null,
+                sequence: 4,
+                serverId,
+                taskId: null,
+            }
+        );
+        expect<unknown>(onEvent[1]).toEqual({
+            op: 'noteMessageAnnotated',
+            target: { ...asked, serverId },
+        });
+    });
+
     test('chat.onMessageReactionUpdated invalidates the entity, search, and claims', async () => {
         const event = { chatId: 'cht_a', messageId: 'msg_1', serverId };
         const { onEvent, onRecovery } = await drive(

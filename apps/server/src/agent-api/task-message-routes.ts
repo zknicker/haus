@@ -30,6 +30,7 @@ export function registerAgentTaskMessageRoutes(
             const target = await findTaskByRef(db, { ref: input.task, serverId });
             const sent = await sendToTask(db, agentDelivery, {
                 body: input.body,
+                completesReply: input.done,
                 delivery: input.delivery,
                 runId: runner.runId,
                 senderAgentId: runner.agentId,

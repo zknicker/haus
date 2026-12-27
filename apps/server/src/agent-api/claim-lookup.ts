@@ -21,28 +21,33 @@ export async function requireClaimAssigneeInLane(
     input: { agentId: string; chatId: string; handle: string }
 ) {
     const lane = await readChatLane(db, { ...input, serverId: runner.serverId });
-    const isCaptain = lane?.everyone.some((agent) => agent.id === input.agentId);
-    const isMember = lane?.members.some((agent) => agent.id === input.agentId);
-    if (isCaptain && !isMember) {
+    if (!lane || lane.members.some((agent) => agent.id === input.agentId)) {
+        return;
+    }
+    const isCaptain = lane.everyone.some((agent) => agent.id === input.agentId);
+    if (lane.kind === 'channel') {
+        const next = isCaptain
+            ? `Add it first: haus channel add "#${lane.name}" @${input.handle}.`
+            : 'A claim in a channel goes to a Captain who is in it.';
+        throw new AgentClaimError(
+            `@${input.handle} isn't in #${lane.name}, so a claim here can't go to it. ${next}`
+        );
+    }
+    if (isCaptain) {
         throw new AgentClaimError(
             `@${input.handle} works in another Project, so a claim here can't go to it. File an Issue on its Project's board instead.`
         );
     }
 }
 
-export async function resolveAgentClaimWriteTarget(
-    db: HausDatabase,
+export async function requireAgentClaimWrite(
+    tx: HausDatabase,
     runner: ResolvedRunner,
-    target: string
+    chatId: string
 ) {
-    const chatId = await resolveAgentTarget(db, runner, target);
-    await requireChatWritable(db, { chatId, serverId: runner.serverId });
-    await requireAgentPostsInLane(db, {
-        agentId: runner.agentId,
-        chatId,
-        serverId: runner.serverId,
-    });
-    return chatId;
+    const { agentId, serverId } = runner;
+    await requireChatWritable(tx, { chatId, serverId });
+    await requireAgentPostsInLane(tx, { agentId, chatId, serverId });
 }
 
 export async function findAgentClaims(

@@ -1,15 +1,16 @@
 import { expect, test } from 'bun:test';
 import { addClaimPeer, addClaimAgent, suiteState } from './haus-claims.fixture.ts';
+import { createTestServer } from './server.fixture.ts';
 
 export function registerHumanNeverClaimAssigneeCases() {
     test('a human is never a claim assignee', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Human Assignee',
             slug: 'claim-human-assignee',
         });
         const chatId = server.channels[0].id;
         const peer = await addClaimPeer(server.id, chatId);
-        const agent = await addClaimAgent(server.id);
+        const agent = await addClaimAgent(server.id, chatId);
         const created = await suiteState.owner.trpc.claim.create.mutate({
             chatId,
             content: 'Only Agents hold claims',
@@ -54,14 +55,14 @@ export function registerHumanNeverClaimAssigneeCases() {
         peer.client.close();
     });
 
-    test('any Chat member assigns an Agent, and an owner unassigns without moving status', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+    test('any Server member assigns an Agent in the channel, and an owner unassigns without moving status', async () => {
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Assignment',
             slug: 'claim-assignment',
         });
         const chatId = server.channels[0].id;
         const peer = await addClaimPeer(server.id, chatId);
-        const agent = await addClaimAgent(server.id);
+        const agent = await addClaimAgent(server.id, chatId);
         const created = await suiteState.owner.trpc.claim.create.mutate({
             chatId,
             content: 'Reserve this claim',
@@ -104,13 +105,13 @@ export function registerHumanNeverClaimAssigneeCases() {
     });
 
     test('serializes competing Agent assignments at one expected claim version', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Reservation Race',
             slug: 'claim-reservation-race',
         });
         const chatId = server.channels[0].id;
-        const first = await addClaimAgent(server.id);
-        const second = await addClaimAgent(server.id);
+        const first = await addClaimAgent(server.id, chatId);
+        const second = await addClaimAgent(server.id, chatId);
         const created = await suiteState.owner.trpc.claim.create.mutate({
             chatId,
             content: 'Reserve for exactly one Agent',
@@ -138,7 +139,7 @@ export function registerHumanNeverClaimAssigneeCases() {
     });
 
     test('updates status with expected versions', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Metadata',
             slug: 'claim-metadata',
         });
@@ -170,7 +171,7 @@ export function registerHumanNeverClaimAssigneeCases() {
     });
 
     test('keeps task-label management Server-scoped and admin-controlled', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Labels',
             slug: 'task-labels',
         });
@@ -205,7 +206,7 @@ export function registerHumanNeverClaimAssigneeCases() {
     });
 
     test('concurrent task-label creation converges on one Server label', async () => {
-        const server = await suiteState.owner.trpc.server.create.mutate({
+        const server = await createTestServer(suiteState.owner, {
             displayName: 'Claim Label Race',
             slug: 'task-label-race',
         });

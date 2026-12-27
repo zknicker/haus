@@ -7,13 +7,14 @@ import SwiftUI
 /// reaction back; anyone else's row is information only.
 struct MessageReactorsList: View {
     let rows: [ReactionSticker]
+    let canRemove: Bool
     let onRemove: (String) -> Void
 
     var body: some View {
         List {
             Section {
                 ForEach(rows) { row in
-                    if row.reactor.isViewer {
+                    if canRemove, row.reactor.isViewer {
                         Button { onRemove(row.emoji) } label: { line(row) }
                             .foregroundStyle(.primary)
                             .accessibilityHint("Removes your reaction")

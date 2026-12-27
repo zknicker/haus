@@ -79,14 +79,13 @@ export async function readNewChannels(db: AdventReader, scope: AdventScope) {
                 count(*)::int as count,
                 (array_agg('#' || chat.name order by chat.created_at desc))[1] as latest
             from chats chat
-            join channel_participants creator
+            join channel_members creator
                 on creator.server_id = chat.server_id
                 and creator.chat_id = chat.id
                 and creator.user_id = ${scope.userId}
                 and creator.created_at = chat.created_at
             where chat.server_id = ${scope.serverId}
               and chat.kind = 'channel'
-              and not chat.is_all
               and chat.deleted_at is null
               and ${inYear(scope, sql`chat.created_at`)}
         `

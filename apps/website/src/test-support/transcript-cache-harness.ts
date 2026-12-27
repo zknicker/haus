@@ -132,6 +132,7 @@ export function message(chatId: string, sequence: number, overrides: Partial<Cha
         attachments: [],
         author: { kind: 'human', userId: 'usr_cache' },
         body: { kind: 'text' },
+        channelPosts: [],
         chatId,
         imageGenerations: [],
         driveCitations: [],

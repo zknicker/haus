@@ -1,14 +1,19 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { makeTestRuntime } from '@haus/effect';
+import { openAttachmentRoot } from '../src/attachments/attachment-root.ts';
+import { purgeDeletedChannels } from '../src/channels/delete-channel.ts';
+import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
 const agentId = 'agt_delete_dependents';
+const runtime = makeTestRuntime();
 
 beforeAll(async () => {
     harness = await startHausServerHarness();
@@ -25,14 +30,11 @@ beforeAll(async () => {
 afterAll(async () => {
     owner?.close();
     await harness?.close();
+    await runtime.dispose();
 });
 
 test('deletes Triggers anchored in the channel aggregate with the channel', async () => {
-    const channel = await createTestProject(owner, {
-        agentIds: [],
-        name: 'automations',
-        serverId,
-    });
+    const channel = await createTestChannel(owner, { name: 'automations', serverId });
     await insertTrigger('trg_dependents_armed', channel.id, null);
     await insertTrigger('trg_dependents_tombstone', channel.id, new Date());
     await harness.sql`INSERT INTO trigger_fires
@@ -56,105 +58,17 @@ test('deletes Triggers anchored in the channel aggregate with the channel', asyn
     expect(remaining).toEqual([{ chats: 0, fires: 0, triggers: 0 }]);
 });
 
-test('archiving then deleting a Project deletes its Tasks and their Chats; cloud work stays', async () => {
-    const channel = await createTestProject(owner, {
-        agentIds: [],
-        name: 'tasks-go',
-        serverId,
-    });
-    const open = await startTestTask(harness, owner, {
-        channelId: channel.id,
-        serverId,
-        title: 'Open when the Channel goes',
-    });
-    const done = await startTestTask(harness, owner, {
-        channelId: channel.id,
-        serverId,
-        title: 'Done before the Channel goes',
-    });
-    const progress = await owner.trpc.chat.send.mutate({
-        chatId: open.chatId,
-        content: 'Progress inside the Task',
-        nonce: 'tasks-go-progress',
-        serverId,
-    });
-    expect(
-        await harness.sql`
-            select count(*)::int as count from task_follows where task_chat_id = ${open.chatId}
-        `
-    ).toEqual([{ count: 1 }]);
-    await harness.sql`
-        insert into agent_task_follows (server_id, agent_id, task_chat_id, task_chat_kind)
-        values (${serverId}, ${agentId}, ${open.chatId}, 'task')
-    `;
-    await harness.sql`INSERT INTO reminders
-        (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, title,
-         fire_at, timezone, status, created_at, updated_at)
-        VALUES ('rem_tasks_go', ${serverId}, ${agentId}, ${open.chatId}, ${progress.message.id},
-            'Check the Task', now() + interval '1 hour', 'UTC', 'scheduled', now(), now())`;
-    await harness.sql`
-        insert into task_pull_requests (server_id, task_id, repository, number)
-        values (${serverId}, ${open.id}, 'acme/api', 7)
-    `;
-    await owner.trpc.task.archive.mutate({
-        expectedVersion: (await owner.trpc.task.get.query({ serverId, taskId: done.id })).version,
-        serverId,
-        taskId: done.id,
-    });
-
-    await owner.trpc.chat.archiveChannel.mutate({ chatId: channel.id, serverId });
-    await expect(
-        owner.trpc.chat.deleteChannel.mutate({
-            chatId: channel.id,
-            confirmation: 'tasks-go',
-            serverId,
-        })
-    ).resolves.toEqual({ chatId: channel.id, serverId });
-
-    expect(
-        await harness.sql`
-            select count(*)::int as count from chats
-            where id in (${channel.id}, ${open.chatId}, ${done.chatId})
-        `
-    ).toEqual([{ count: 0 }]);
-    expect(
-        await harness.sql`select count(*)::int as count from tasks where id in (${open.id}, ${done.id})`
-    ).toEqual([{ count: 0 }]);
-    await expect(owner.trpc.task.get.query({ serverId, taskId: open.id })).rejects.toThrow(
-        'No task exists with that id on this Server.'
-    );
-    expect(
-        await harness.sql`
-            select
-                (select count(*)::int from chat_messages where chat_id = ${open.chatId}) as messages,
-                (select count(*)::int from task_follows where task_chat_id = ${open.chatId}) as follows,
-                (select count(*)::int from agent_task_follows where task_chat_id = ${open.chatId})
-                    as agent_follows,
-                (select count(*)::int from reminders where id = 'rem_tasks_go') as reminders,
-                (select count(*)::int from task_pull_requests where task_id = ${open.id}) as pulls
-        `
-    ).toEqual([{ agent_follows: 0, follows: 0, messages: 0, pulls: 0, reminders: 0 }]);
-});
-
-test('purging a Project deletes a reminder anchored there from a Task in another Project', async () => {
-    const origin = await createTestProject(owner, {
-        agentIds: [],
-        name: 'origin-goes',
-        serverId,
-    });
-    const home = await createTestProject(owner, {
-        agentIds: [agentId],
-        name: 'task-stays',
-        serverId,
-    });
+test('deletes a reminder anchored to a message there, and leaves the Task started from it', async () => {
+    const channel = await createTestChannel(owner, { name: 'origin-goes', serverId });
     const request = await owner.trpc.chat.send.mutate({
-        chatId: origin.id,
+        chatId: channel.id,
         content: 'Please chase the vendor',
         nonce: 'origin-goes-request',
         serverId,
     });
     const task = await startTestTask(harness, owner, {
-        channelId: home.id,
+        channelId: channel.id,
+        originMessageId: request.message.id,
         serverId,
         title: 'Chase the vendor',
     });
@@ -166,44 +80,96 @@ test('purging a Project deletes a reminder anchored there from a Task in another
 
     await expect(
         owner.trpc.chat.deleteChannel.mutate({
-            chatId: origin.id,
-            confirmation: 'origin-goes',
-            serverId,
-        })
-    ).resolves.toEqual({ chatId: origin.id, serverId });
-
-    expect(
-        await harness.sql`
-            select
-                (select count(*)::int from chats where id = ${origin.id}) as origin,
-                (select count(*)::int from chats where id = ${task.chatId}) as task,
-                (select count(*)::int from reminders where id = 'rem_origin_goes') as reminders
-        `
-    ).toEqual([{ origin: 0, reminders: 0, task: 1 }]);
-});
-
-test('deleting a Project leaves a retired Agent homed there with no home', async () => {
-    const channel = await createTestProject(owner, {
-        agentIds: [],
-        name: 'retirees',
-        serverId,
-    });
-    await harness.sql`INSERT INTO agents
-        (id, server_id, handle, display_name, home_timezone, home_project_id, retired_at)
-        VALUES ('agt_delete_retired', ${serverId}, 'retired-one', 'Retired', 'UTC', ${channel.id},
-            now())`;
-
-    await expect(
-        owner.trpc.chat.deleteChannel.mutate({
             chatId: channel.id,
-            confirmation: 'retirees',
+            confirmation: 'origin-goes',
             serverId,
         })
     ).resolves.toEqual({ chatId: channel.id, serverId });
 
     expect(
-        await harness.sql`select home_project_id from agents where id = 'agt_delete_retired'`
-    ).toEqual([{ home_project_id: null }]);
+        await harness.sql`
+            select
+                (select count(*)::int from chats where id = ${channel.id}) as channel,
+                (select count(*)::int from chats where id = ${task.chatId}) as task,
+                (select count(*)::int from reminders where id = 'rem_origin_goes') as reminders
+        `
+    ).toEqual([{ channel: 0, reminders: 0, task: 1 }]);
+});
+
+test('a purge that fails leaves no reminder or Trigger armed in the deleted channel', async () => {
+    const { sql } = harness;
+    const channel = await createTestChannel(owner, { name: 'purge-fails', serverId });
+    const { message } = await owner.trpc.chat.send.mutate({
+        chatId: channel.id,
+        content: 'Watch the build',
+        nonce: 'purge-fails-request',
+        serverId,
+    });
+    await insertTrigger('trg_purge_fails', channel.id, null);
+    await sql`INSERT INTO reminders
+        (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, title,
+         fire_at, timezone, status, created_at, updated_at)
+        VALUES ('rem_purge_fails', ${serverId}, ${agentId}, ${channel.id}, ${message.id},
+            'Check the build', now() + interval '1 hour', 'UTC', 'scheduled', now(), now())`;
+    await sql`CREATE FUNCTION refuse_channel_purge() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'purge refused'; END $$`;
+    await sql`CREATE TRIGGER refuse_channel_purge BEFORE DELETE ON chats
+        FOR EACH ROW EXECUTE FUNCTION refuse_channel_purge()`;
+
+    await owner.trpc.chat.deleteChannel.mutate({
+        chatId: channel.id,
+        confirmation: 'purge-fails',
+        serverId,
+    });
+
+    expect(
+        await sql`
+            select deleted_at is not null as deleted,
+                (select count(*)::int from triggers where id = 'trg_purge_fails') as triggers,
+                (select count(*)::int from reminders where id = 'rem_purge_fails') as reminders
+            from chats where id = ${channel.id}
+        `
+    ).toEqual([{ deleted: true, reminders: 0, triggers: 0 }]);
+    await sql`DROP TRIGGER refuse_channel_purge ON chats`;
+});
+
+test('the next sweep purges a deleted channel that still holds a reminder and a Trigger', async () => {
+    const { sql } = harness;
+    const channel = await createTestChannel(owner, { name: 'swept-later', serverId });
+    const { message } = await owner.trpc.chat.send.mutate({
+        chatId: channel.id,
+        content: 'Watch the build',
+        nonce: 'swept-later-request',
+        serverId,
+    });
+    await insertTrigger('trg_swept_later', channel.id, null);
+    await sql`INSERT INTO reminders
+        (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, title,
+         fire_at, timezone, status, created_at, updated_at)
+        VALUES ('rem_swept_later', ${serverId}, ${agentId}, ${channel.id}, ${message.id},
+            'Check the build', now() + interval '1 hour', 'UTC', 'scheduled', now(), now())`;
+    await sql`
+        update chats set deleted_at = now(), deleted_by_user_id = (
+            select user_id from server_memberships where server_id = ${serverId} and role = 'owner'
+        )
+        where id = ${channel.id}
+    `;
+
+    const connection = await connectHausDatabase(harness.databaseUrl);
+    try {
+        const root = await openAttachmentRoot(harness.attachmentRoot, runtime);
+        await purgeDeletedChannels(connection.db, root);
+    } finally {
+        await connection.close();
+    }
+
+    expect(
+        await sql`
+            select (select count(*)::int from chats where id = ${channel.id}) as chats,
+                (select count(*)::int from triggers where id = 'trg_swept_later') as triggers,
+                (select count(*)::int from reminders where id = 'rem_swept_later') as reminders
+        `
+    ).toEqual([{ chats: 0, reminders: 0, triggers: 0 }]);
 });
 
 async function insertTrigger(id: string, anchorChatId: string, removedAt: Date | null) {

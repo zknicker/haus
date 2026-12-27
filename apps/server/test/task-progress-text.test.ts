@@ -3,6 +3,7 @@ import { countUnreadInboxRows } from '../src/chats/unread-chat-count.ts';
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { messageCreatedTopic, taskTurnSettledTopic } from '../src/realtime/topics.ts';
 import { type NotificationFixture, startNotificationFixture } from './notification.fixture.ts';
+import { createTestProject } from './project.fixture.ts';
 import { deviceToken, FakePushSender } from './push-fake-sender.ts';
 import { captureTopic } from './realtime-capture.ts';
 import { taskTurns } from './task-turn.fixture.ts';
@@ -204,7 +205,8 @@ test('text that lands after its run ended counts at once', async () => {
 
 async function startTask({ fromMessage }: { fromMessage: boolean }) {
     const { harness, owner, serverId } = fixture;
-    const projectId = await fixture.createChannel(createOpaqueId('ops').toLowerCase());
+    const name = createOpaqueId('ops').toLowerCase();
+    const { id: projectId } = await createTestProject(owner, { name, serverId });
     const [computer] = (await harness.sql`select id from computers`) as { id: string }[];
     const computerId = computer?.id ?? '';
     const { task } = await owner.trpc.task.start.mutate({
@@ -218,14 +220,15 @@ async function startTask({ fromMessage }: { fromMessage: boolean }) {
     const agentId = task.agentId ?? '';
     const chatId = task.chatId ?? '';
     if (fromMessage) {
+        const channelId = await fixture.createChannel(name);
         const { message } = await owner.trpc.chat.send.mutate({
-            chatId: projectId,
+            chatId: channelId,
             content: 'The nightly export is slow.',
             nonce: createOpaqueId('non'),
             serverId,
         });
         await harness.sql`
-            update tasks set origin_chat_id = ${projectId}, origin_message_id = ${message.id}
+            update tasks set origin_chat_id = ${channelId}, origin_message_id = ${message.id}
             where id = ${task.id}
         `;
     }

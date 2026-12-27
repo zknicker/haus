@@ -12,13 +12,19 @@ extension HausStore {
             modelConnections: modelConnections.map { read in
                 read.connections.sorted { $0.position < $1.position }.map(SettingsModelConnection.init)
             },
-            reloadProjects: { [tasks] in try await tasks.reloadProjects() },
+            reloadProjects: { [projects] in try await projects.reload() },
+            restoreProject: restoreProject,
             loadDrive: { [weak self] prefix in
                 guard let self else { throw CancellationError() }
                 return try await self.driveFolder(prefix: prefix)
             },
             openDriveFile: openDriveFile
         )
+    }
+
+    private var restoreProject: (@MainActor (String) async throws -> Void)? {
+        guard canManageServer else { return nil }
+        return { [projects] projectID in try await projects.restore(projectID: projectID) }
     }
 
     /// One `artifact.list` page for a folder, read without touching the
@@ -30,19 +36,23 @@ extension HausStore {
         return HausUI.DriveListing(folders: page.folders, files: page.artifacts.map { DriveFilePresentation(record: $0) })
     }
 
-    /// The joined Projects in the Projects tab's order, as the web App's
-    /// Projects page lists them: Channels with a Project record, not `#all`.
-    /// Blank until the Chat list and `project.list` have loaded.
+    /// The Server's Projects in its order. Blank until `project.list` has loaded.
     private var settingsProjects: [SettingsProject]? {
-        guard hasLoadedChats, let records = tasks.projects ?? projects.projects else { return nil }
-        return projectRows.compactMap { row in
-            guard !row.isAll, let project = records.first(where: { $0.chatID == row.chatID }) else { return nil }
-            return SettingsProject(
+        projects.projects?.map { project in
+            SettingsProject(
                 id: project.id,
-                name: row.name,
+                name: project.name,
                 key: project.key.rawValue,
-                defaultMachine: project.defaultMachine.map { $0.computerName ?? "Device" }
+                appearance: ProjectAppearance(project),
+                defaultMachine: project.defaultMachine.map { $0.computerName ?? "Device" },
+                archivedAt: project.archivedAt
             )
         }
+    }
+}
+
+extension ProjectAppearance {
+    init(_ project: Project) {
+        self.init(icon: project.icon, color: project.color)
     }
 }

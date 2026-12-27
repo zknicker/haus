@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask, type TestTask } from './task-place.fixture.ts';
 
 let channelId: string;
@@ -12,7 +13,7 @@ let task: TestTask;
 beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await createHausClient(harness, await harness.humans.mintSessionToken('previews'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Task Previews',
         slug: 'task-previews',
     });

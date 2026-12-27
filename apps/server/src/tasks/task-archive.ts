@@ -4,7 +4,7 @@ import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { closeOpenDecisions } from '../decisions/close-open-decisions.ts';
 import { handBackArchivedTaskIssues } from '../issues/issue-handback.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { chatsTable, tasksTable } from '../postgres/schema.ts';
+import { projectsTable, tasksTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { reportTaskArchived } from './crew-ending.ts';
 import { requireTaskActor, type TaskActor } from './task-actor.ts';
@@ -177,9 +177,9 @@ async function archiveOneLockedTask(tx: Tx, actor: TaskActor, current: LockedTas
 
 async function requireProjectActive(tx: Tx, task: LockedTask) {
     const [project] = await tx
-        .select({ archivedAt: chatsTable.archivedAt })
-        .from(chatsTable)
-        .where(and(eq(chatsTable.serverId, task.serverId), eq(chatsTable.id, task.projectId)))
+        .select({ archivedAt: projectsTable.archivedAt })
+        .from(projectsTable)
+        .where(and(eq(projectsTable.serverId, task.serverId), eq(projectsTable.id, task.projectId)))
         .limit(1);
     if (project?.archivedAt) {
         throw new TaskProjectArchivedError();

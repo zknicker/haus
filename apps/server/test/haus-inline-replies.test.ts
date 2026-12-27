@@ -5,14 +5,14 @@ import { createInlineReplyHelpers } from './haus-inline-replies-helpers.ts';
 const fixture = agentCreationFixture();
 const { follows, recipients, sendInlineAgent } = createInlineReplyHelpers(fixture);
 
-test('inline replies reach the home Captains, and no one outside the Project joins the chain', async () => {
+test('inline replies reach the member Captains, and no one outside the channel joins the chain', async () => {
     const orbit = await fixture.mintRunner('run_inline_orbit');
     const peer = await fixture.mintRunner(
         'run_inline_peer',
         fixture.peerAgentId,
         fixture.channelId
     );
-    const home = [{ agentId: fixture.orbitAgentId, mentioned: false }];
+    const members = [{ agentId: fixture.orbitAgentId, mentioned: false }];
 
     const root = await fixture.owner.trpc.chat.send.mutate({
         chatId: fixture.channelId,
@@ -20,7 +20,7 @@ test('inline replies reach the home Captains, and no one outside the Project joi
         nonce: 'inline_root_human',
         serverId: fixture.serverId,
     });
-    expect(await recipients(root.message.id)).toEqual(home);
+    expect(await recipients(root.message.id)).toEqual(members);
 
     const first = await sendInlineAgent(orbit.token, {
         content: 'Orbit replies first.',
@@ -44,7 +44,7 @@ test('inline replies reach the home Captains, and no one outside the Project joi
         messageId: root.message.id.slice(4, 12),
         target: '#product',
     });
-    expect(followed).toMatchObject({ body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 });
+    expect(followed).toMatchObject({ body: { code: 'POST_OUTSIDE_CHANNEL' }, status: 403 });
 
     const mention = await sendInlineAgent(orbit.token, {
         content: '@peer please inspect this direct mention.',
@@ -52,7 +52,7 @@ test('inline replies reach the home Captains, and no one outside the Project joi
         replyToMessageId: first.body.message?.id ?? '',
         target: '#product',
     });
-    expect(mention).toMatchObject({ body: { code: 'MENTION_OUTSIDE_PROJECT' }, status: 403 });
+    expect(mention).toMatchObject({ body: { code: 'MENTION_OUTSIDE_CHANNEL' }, status: 403 });
     expect(await follows(root.message.id)).toEqual([
         { agentId: fixture.orbitAgentId, followed: true },
     ]);
@@ -65,10 +65,10 @@ test('inline replies reach the home Captains, and no one outside the Project joi
     });
     const orphanReply = await fixture.owner.trpc.chat.send.mutate({
         chatId: fixture.channelId,
-        content: 'Every home Agent receives this never-subscribed reply.',
+        content: 'Every member Captain receives this never-subscribed reply.',
         nonce: 'inline_orphan_reply',
         replyToMessageId: orphanRoot.message.id,
         serverId: fixture.serverId,
     });
-    expect(await recipients(orphanReply.message.id)).toEqual(home);
+    expect(await recipients(orphanReply.message.id)).toEqual(members);
 });

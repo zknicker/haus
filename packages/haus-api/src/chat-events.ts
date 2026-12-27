@@ -8,6 +8,8 @@ import { idSchema } from './chat-contract-primitives.ts';
  */
 export const messageCreatedEventSchema = z
     .object({
+        /** The person's message this channel post answers, which now links to it. */
+        asked: z.object({ chatId: idSchema, messageId: idSchema }).strict().optional(),
         authorUserId: idSchema.nullable(),
         chatId: idSchema,
         conversationKind: z.enum(['channel', 'dm', 'captain']),

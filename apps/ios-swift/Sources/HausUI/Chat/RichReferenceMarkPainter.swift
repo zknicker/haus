@@ -2,7 +2,7 @@
 import SwiftUI
 import UIKit
 
-/// Paints a reference's mark: a channel's glyph in its colored box, an Agent's
+/// Paints a reference's mark: a channel's hash in its muted box, an Agent's
 /// or human's avatar falling back to `AvatarView`'s initials, or the flat glyph
 /// every other kind wears, in that reference's own label ink.
 enum RichReferenceMarkPainter {
@@ -28,8 +28,8 @@ enum RichReferenceMarkPainter {
         context: CGContext
     ) {
         switch reference.mark {
-        case .channel(let appearance):
-            drawChannel(appearance: appearance, in: rect, context: context)
+        case .channel:
+            drawChannel(in: rect, context: context)
         case .avatar:
             drawIdentity(reference: reference, in: rect, context: context)
         case .glyph(let name):
@@ -50,28 +50,26 @@ enum RichReferenceMarkPainter {
     }
 
     @MainActor
-    private static func drawChannel(
-        appearance: ChannelAppearance,
-        in rect: CGRect,
-        context: CGContext
-    ) {
+    private static func drawChannel(in rect: CGRect, context: CGContext) {
         context.saveGState()
-        RichReferenceChipInk.markGround(for: appearance).setFill()
+        RichReferenceChipInk.channelMarkGround.setFill()
         UIBezierPath(roundedRect: rect, cornerRadius: HausRadius.mark(side: rect.height)).fill()
         context.restoreGState()
 
-        // The App pairs a 24pt box with a 16pt glyph. A catalog that has not
-        // finished loading, or a name it does not carry, draws the hash.
+        // The App pairs a 24pt box with a 16pt glyph.
         let glyphSize = (rect.height * 2 / 3).rounded()
-        let subpaths = ChannelIconCatalog.shared.subpaths(for: appearance.icon)
-            ?? UIIconCatalog.shared.subpaths(for: .channel, weight: 2)
         let box = CGRect(
             x: rect.midX - glyphSize / 2,
             y: rect.midY - glyphSize / 2,
             width: glyphSize,
             height: glyphSize
         )
-        drawGlyph(subpaths, in: box, tint: RichReferenceChipInk.markTint(for: appearance), context: context)
+        drawGlyph(
+            UIIconCatalog.shared.subpaths(for: .channel, weight: 2),
+            in: box,
+            tint: .secondaryLabel,
+            context: context
+        )
     }
 
     @MainActor

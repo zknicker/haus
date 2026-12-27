@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestProject } from './project.fixture.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
-import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -21,51 +21,52 @@ afterAll(async () => {
     await harness.close();
 });
 
-function refusedWith(code: 'PROJECT_KEY_FIXED' | 'TASK_KEY_TAKEN') {
+function refusedWith(code: 'PROJECT_KEY_FIXED' | 'PROJECT_NAME_TAKEN' | 'TASK_KEY_TAKEN') {
     return expect.objectContaining({ data: expect.objectContaining({ project: { code } }) });
 }
 
-test('a new Server holds no Project: #all is not one', async () => {
+const listed = async (projectId: string) =>
+    (await owner.trpc.project.list.query({ serverId })).find(({ id }) => id === projectId);
+
+test('a new Server holds no Project', async () => {
     expect(await owner.trpc.project.list.query({ serverId })).toEqual([]);
 });
 
 test('a person creates a Project with a chosen key or one the key rule allocates', async () => {
-    const chosen = await owner.trpc.project.create.mutate({
+    const chatsBefore = await owner.trpc.chat.list.query({ serverId });
+    const chosen = await createTestProject(owner, {
+        color: 'teal',
+        description: 'Keeps the doors shut',
         key: 'SEC',
         name: 'security',
         serverId,
     });
-    expect(chosen.project).toMatchObject({
-        chatId: chosen.chat.id,
-        isHaus: false,
+    expect(chosen).toMatchObject({
+        archivedAt: null,
+        color: 'teal',
+        defaultMachine: null,
+        description: 'Keeps the doors shut',
+        homeAgentIds: [],
+        icon: null,
         key: 'SEC',
         keyEditable: true,
         name: 'security',
         serverId,
     });
-    expect(chosen.chat).toMatchObject({
-        kind: 'channel',
-        name: 'security',
-        participantAgentIds: [],
-    });
-    expect(chosen.chat.participantUserIds).toHaveLength(1);
+    expect(await listed(chosen.id)).toEqual(chosen);
+    expect(await owner.trpc.chat.list.query({ serverId })).toEqual(chatsBefore);
 
-    const plan = await owner.trpc.project.create.mutate({ name: 'plan', serverId });
-    const planning = await owner.trpc.project.create.mutate({ name: 'planning', serverId });
-    const launch = await owner.trpc.project.create.mutate({ name: '2027-launch', serverId });
-    const dashes = await owner.trpc.project.create.mutate({ name: '--', serverId });
-    expect([plan, planning, launch, dashes].map((created) => created.project.key)).toEqual([
-        'PLAN',
-        'PLAN2',
-        'P202',
-        'P2',
-    ]);
+    const keys: string[] = [];
+    for (const name of ['plan', 'planning', '2027-launch', '--']) {
+        keys.push((await createTestProject(owner, { name, serverId })).key);
+    }
+    expect(keys).toEqual(['PLAN', 'PLAN2', 'P202', 'P2']);
 });
 
 test('a key another Project owns is TASK_KEY_TAKEN on create and on update', async () => {
-    await owner.trpc.project.create.mutate({ key: 'GEN', name: 'general', serverId });
+    await createTestProject(owner, { key: 'GEN', name: 'general', serverId });
     await expect(
-        owner.trpc.project.create.mutate({ key: 'GEN', name: 'general-two', serverId })
+        createTestProject(owner, { key: 'GEN', name: 'general-two', serverId })
     ).rejects.toEqual(refusedWith('TASK_KEY_TAKEN'));
     expect(
         (await owner.trpc.project.list.query({ serverId })).some(
@@ -73,49 +74,37 @@ test('a key another Project owns is TASK_KEY_TAKEN on create and on update', asy
         )
     ).toBe(false);
 
-    const ops = await owner.trpc.project.create.mutate({ name: 'ops', serverId });
+    const ops = await createTestProject(owner, { name: 'ops', serverId });
     await expect(
-        owner.trpc.project.update.mutate({ chatId: ops.chat.id, key: 'GEN', serverId })
+        owner.trpc.project.update.mutate({ key: 'GEN', projectId: ops.id, serverId })
     ).rejects.toEqual(refusedWith('TASK_KEY_TAKEN'));
 });
 
 test('a key changes in place until its ledger numbers something, then it is PROJECT_KEY_FIXED', async () => {
-    const web = await owner.trpc.project.create.mutate({ name: 'web', serverId });
+    const web = await createTestProject(owner, { name: 'web', serverId });
     const renamed = await owner.trpc.project.update.mutate({
-        chatId: web.chat.id,
         key: 'SITE',
+        projectId: web.id,
         serverId,
     });
     expect(renamed.project).toMatchObject({
         key: 'SITE',
         keyEditable: true,
-        taskKeyId: web.project.taskKeyId,
+        taskKeyId: web.taskKeyId,
     });
 
-    await startTestTask(harness, owner, {
-        channelId: web.chat.id,
-        serverId,
-        title: 'Ship the landing page',
-    });
-    const [stillEditable] = (await owner.trpc.project.list.query({ serverId })).filter(
-        (project) => project.chatId === web.chat.id
-    );
-    expect(stillEditable).toMatchObject({ key: 'SITE', keyEditable: true });
     await harness.sql`
-        update task_keys set next_number = next_number + 1 where id = ${web.project.taskKeyId}
+        update task_keys set next_number = next_number + 1 where id = ${web.taskKeyId}
     `;
-    const [listed] = (await owner.trpc.project.list.query({ serverId })).filter(
-        (project) => project.chatId === web.chat.id
-    );
-    expect(listed).toMatchObject({ key: 'SITE', keyEditable: false });
+    expect(await listed(web.id)).toMatchObject({ key: 'SITE', keyEditable: false });
     await expect(
-        owner.trpc.project.update.mutate({ chatId: web.chat.id, key: 'WWW', serverId })
+        owner.trpc.project.update.mutate({ key: 'WWW', projectId: web.id, serverId })
     ).rejects.toEqual(refusedWith('PROJECT_KEY_FIXED'));
     await expect(
         owner.trpc.project.update.mutate({
-            chatId: web.chat.id,
             key: 'SITE',
             name: 'site',
+            projectId: web.id,
             serverId,
         })
     ).resolves.toMatchObject({ project: { key: 'SITE', name: 'site' } });
@@ -123,128 +112,75 @@ test('a key changes in place until its ledger numbers something, then it is PROJ
 
 test('creating and each effective change publish project.updated; a no-op publishes nothing', async () => {
     const beforeCreate = captureAllTopics();
-    const created = await owner.trpc.project.create.mutate({ name: 'events', serverId });
-    const id = created.chat.id;
-    await expect(publishedSince(beforeCreate, serverId)).resolves.toEqual([
-        expect.objectContaining({ action: 'created', chatId: id, type: 'chat.lifecycle' }),
-        { projectId: id, serverId, type: 'project.updated' },
-    ]);
+    const { id: projectId } = await createTestProject(owner, { name: 'events', serverId });
+    const updated = [{ projectId, serverId, type: 'project.updated' }];
+    await expect(publishedSince(beforeCreate, serverId)).resolves.toEqual(updated);
 
-    const beforeKey = captureAllTopics();
-    await owner.trpc.project.update.mutate({ chatId: id, key: 'EVT', serverId });
-    await expect(publishedSince(beforeKey, serverId)).resolves.toEqual([
-        { projectId: id, serverId, type: 'project.updated' },
-    ]);
-
-    const beforeRename = captureAllTopics();
-    await owner.trpc.project.update.mutate({ chatId: id, name: 'events-renamed', serverId });
-    await expect(publishedSince(beforeRename, serverId)).resolves.toEqual([
-        expect.objectContaining({ action: 'updated', chatId: id, type: 'chat.lifecycle' }),
-        { projectId: id, serverId, type: 'project.updated' },
-    ]);
+    for (const change of [{ key: 'EVT' }, { name: 'events-renamed' }, { color: 'red' }]) {
+        const beforeChange = captureAllTopics();
+        await owner.trpc.project.update.mutate({ ...change, projectId, serverId });
+        await expect(publishedSince(beforeChange, serverId)).resolves.toEqual(updated);
+    }
 
     const beforeNoop = captureAllTopics();
     await owner.trpc.project.update.mutate({
-        chatId: id,
+        color: 'red',
         key: 'EVT',
         name: 'events-renamed',
+        projectId,
         serverId,
     });
     await expect(publishedSince(beforeNoop, serverId)).resolves.toEqual([]);
 });
 
-test('a member outside the Project channel cannot change its settings, and nothing commits', async () => {
-    harness.humans.setVerifiedEmails('user_projects_outsider', ['outsider-projects@haus.test']);
-    const outsider = createHausClient(
-        harness,
-        await harness.humans.mintSessionToken('user_projects_outsider')
+test('a Project and a channel can share a name, two Projects cannot', async () => {
+    const first = await createTestProject(owner, { name: 'collide-a', serverId });
+    await createTestProject(owner, { name: 'collide-b', serverId });
+    await expect(createTestProject(owner, { name: 'Collide-B', serverId })).rejects.toEqual(
+        refusedWith('PROJECT_NAME_TAKEN')
     );
-    const { token } = await owner.trpc.invitation.create.mutate({
-        email: 'outsider-projects@haus.test',
-        serverId,
-    });
-    await outsider.trpc.invitation.accept.mutate({ token });
-    const closed = await owner.trpc.project.create.mutate({ name: 'closed-door', serverId });
-    const before = captureAllTopics();
-
     await expect(
-        outsider.trpc.project.update.mutate({
-            chatId: closed.chat.id,
-            description: 'Rewritten from outside',
-            key: 'OUT',
-            name: 'taken-over',
+        owner.trpc.project.update.mutate({ name: 'collide-b', projectId: first.id, serverId })
+    ).rejects.toEqual(refusedWith('PROJECT_NAME_TAKEN'));
+    await expect(
+        owner.trpc.chat.createChannel.mutate({
+            agentIds: [],
+            name: 'collide-b',
             serverId,
+            userIds: [],
         })
-    ).rejects.toEqual(
-        expect.objectContaining({
-            data: expect.objectContaining({ code: 'FORBIDDEN' }),
-            message: 'You are not a participant in this Chat.',
-        })
-    );
-    outsider.close();
-
-    expect(
-        await harness.sql`
-            select chats.name, chats.description, task_keys.key from projects
-            join chats on chats.id = projects.chat_id
-            join task_keys on task_keys.id = projects.task_key_id
-            where projects.chat_id = ${closed.chat.id}
-        `
-    ).toEqual([{ description: null, key: closed.project.key, name: 'closed-door' }]);
-    await expect(publishedSince(before, serverId)).resolves.toEqual([]);
-});
-
-test('a taken channel name refuses create and rename', async () => {
-    const a = await owner.trpc.project.create.mutate({ name: 'collide-a', serverId });
-    await owner.trpc.project.create.mutate({ name: 'collide-b', serverId });
-    await expect(owner.trpc.project.create.mutate({ name: 'collide-b', serverId })).rejects.toThrow(
-        'A channel already uses that name.'
-    );
-    await expect(
-        owner.trpc.project.update.mutate({ chatId: a.chat.id, name: 'collide-b', serverId })
-    ).rejects.toThrow('A channel already uses that name.');
+    ).resolves.toMatchObject({ chat: { name: 'collide-b' } });
 });
 
 test('archiving reserves the key and deletion makes the same ledger available to a custom key', async () => {
-    const first = await owner.trpc.project.create.mutate({
-        name: 'retiring',
-        key: 'LIFE',
-        serverId,
-    });
-    await owner.trpc.chat.archiveChannel.mutate({ chatId: first.chat.id, serverId });
-    const other = await owner.trpc.project.create.mutate({ name: 'lifestyle', serverId });
-    expect(other.project.key).toBe('LIFE2');
-    const custom = { name: 'personal', key: 'LIFE', serverId };
-    await expect(owner.trpc.project.create.mutate(custom)).rejects.toEqual(
-        refusedWith('TASK_KEY_TAKEN')
-    );
-    await owner.trpc.chat.deleteChannel.mutate({
-        chatId: first.chat.id,
+    const first = await createTestProject(owner, { key: 'LIFE', name: 'retiring', serverId });
+    await owner.trpc.project.archive.mutate({ projectId: first.id, serverId });
+    const other = await createTestProject(owner, { name: 'lifestyle', serverId });
+    expect(other.key).toBe('LIFE2');
+    const custom = { key: 'LIFE', name: 'personal', serverId };
+    await expect(createTestProject(owner, custom)).rejects.toEqual(refusedWith('TASK_KEY_TAKEN'));
+    await owner.trpc.project.delete.mutate({
         confirmation: 'retiring',
+        projectId: first.id,
         serverId,
     });
-    const next = await owner.trpc.project.create.mutate(custom);
-    expect(next.project).toMatchObject({
+    expect(await createTestProject(owner, custom)).toMatchObject({
         key: 'LIFE',
-        taskKeyId: first.project.taskKeyId,
         keyEditable: true,
+        taskKeyId: first.taskKeyId,
     });
 });
 
 test('concurrent creations can only reclaim a deleted key once', async () => {
-    const old = await owner.trpc.project.create.mutate({ name: 'alpine', serverId });
-    await owner.trpc.chat.deleteChannel.mutate({
-        chatId: old.chat.id,
+    const old = await createTestProject(owner, { name: 'alpine', serverId });
+    await owner.trpc.project.delete.mutate({
         confirmation: 'alpine',
+        projectId: old.id,
         serverId,
     });
     const created = await Promise.all(
-        ['alpine-one', 'alpine-two'].map((name) =>
-            owner.trpc.project.create.mutate({ name, serverId })
-        )
+        ['alpine-one', 'alpine-two'].map((name) => createTestProject(owner, { name, serverId }))
     );
-    expect(created.map(({ project }) => project.key).sort()).toEqual(['ALPI', 'ALPI2']);
-    expect(created.find(({ project }) => project.key === 'ALPI')?.project.taskKeyId).toBe(
-        old.project.taskKeyId
-    );
+    expect(created.map(({ key }) => key).sort()).toEqual(['ALPI', 'ALPI2']);
+    expect(created.find(({ key }) => key === 'ALPI')?.taskKeyId).toBe(old.taskKeyId);
 });

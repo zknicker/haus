@@ -12,6 +12,7 @@ import { createHomedAgent } from './agent-home.fixture.ts';
 import { openCaptainChat } from './captain-chat.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestProject } from './project.fixture.ts';
 
 const exporter = new InMemorySpanExporter();
 const effectRuntime = ManagedRuntime.make(
@@ -74,7 +75,7 @@ beforeAll(async () => {
     });
     expect(minted.status).toBe(200);
     ({ runnerToken } = await minted.json());
-    const otherProject = await owner.trpc.project.create.mutate({
+    const otherProject = await createTestProject(owner, {
         key: 'OTH',
         name: 'other',
         serverId,
@@ -83,7 +84,7 @@ beforeAll(async () => {
         computerId,
         displayName: 'Other',
         handle: 'other',
-        homeProjectId: otherProject.chat.id,
+        homeProjectId: otherProject.id,
         modelId: 'gpt-5.6-sol',
         runtimeId: 'codex',
         serverId,

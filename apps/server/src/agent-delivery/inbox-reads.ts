@@ -10,6 +10,7 @@ import {
 
 export interface InboxItemRow {
     addressedReason: AddressedReason | null;
+    agentId: string;
     chatId: string | null;
     content: string;
     createdAt: Date;
@@ -23,6 +24,7 @@ export interface InboxItemRow {
 
 export const inboxItemColumns = {
     addressedReason: agentInboxTable.addressedReason,
+    agentId: agentInboxTable.agentId,
     chatId: agentInboxTable.chatId,
     content: agentInboxTable.content,
     createdAt: agentInboxTable.createdAt,

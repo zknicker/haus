@@ -15,7 +15,7 @@ afterEach(drainCleanups);
 const visualsRelease = 'a'.repeat(64);
 const chartsRelease = 'b'.repeat(64);
 const notice =
-    '[Haus skill update: these Haus skills were updated: charts, visuals.] Re-read each before you next use it, and rebuild any scripts, notes, memory, or recipes you derived from it. If that changed something you rely on, post one short note in #all saying what you updated; otherwise do not post.';
+    '[Haus skill update: these Haus skills were updated: charts, visuals.] Re-read each before you next use it, and rebuild any scripts, notes, memory, or recipes you derived from it. If that changed something you rely on, post one short note in your Captain chat saying what you updated; otherwise do not post.';
 
 test('a skill update rides the next turn input once, after the turn content', async () => {
     const pending: Record<string, string> = { charts: chartsRelease, visuals: visualsRelease };

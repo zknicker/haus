@@ -130,7 +130,6 @@ async function seedFire(
     });
     await db.insert(chatsTable).values({
         id: `cht_${serverId}`,
-        isAll: true,
         kind: 'channel',
         lastMessageSequence: 1,
         name: 'all',

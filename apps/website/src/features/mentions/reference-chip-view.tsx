@@ -1,6 +1,5 @@
 import { Chip } from '@heroui/react';
 import type * as React from 'react';
-import { getChannelColorStyle } from '../../components/chats/channel-color-options.ts';
 import { CursorHoverCard } from '../../components/ui/cursor-hover-card.tsx';
 import { opensPlaceAttribute } from '../../hooks/desktop-panes/open-gesture.ts';
 import { cn } from '../../lib/utils.ts';
@@ -102,21 +101,11 @@ function referenceChipStyle(
     chipColor: ReturnType<typeof getMentionChipColor>
 ) {
     const brandForeground = chipColor === 'default' ? appearance.brandColor : undefined;
-    const channelStyle = appearance.channelAppearance
-        ? getChannelColorStyle(appearance.channelAppearance.color)
-        : undefined;
-    if (!(brandForeground || channelStyle)) {
+    if (!brandForeground) {
         return undefined;
     }
     const style: React.CSSProperties & { '--chip-fg'?: string } = {
-        ...channelStyle,
-        ...(brandForeground
-            ? {
-                  '--chip-fg': appearance.agentAvatar
-                      ? captainInk(brandForeground)
-                      : brandForeground,
-              }
-            : {}),
+        '--chip-fg': appearance.agentAvatar ? captainInk(brandForeground) : brandForeground,
     };
     return style;
 }
@@ -177,7 +166,6 @@ function ReferenceChipFace({
             ) : (
                 <MentionAppearanceIcon
                     agentAvatar={appearance.agentAvatar}
-                    channelAppearance={appearance.channelAppearance}
                     className={cn(
                         'reference-chip__mark',
                         appearance.agentAvatar

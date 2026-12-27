@@ -1,5 +1,5 @@
 import type { ReminderScriptResult } from '@haus/api';
-import { and, asc, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
     agentsTable,
@@ -9,6 +9,7 @@ import {
     remindersTable,
 } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { taskProjectOpen } from '../tasks/task-chat-project.ts';
 import { reminderEnvelope } from './reminder-envelope.ts';
 import { scriptsFor } from './reminder-script-placement.ts';
 import { decideReminderWake } from './reminder-wake-decision.ts';
@@ -189,18 +190,8 @@ export async function settleReminderScript(
                 and(
                     eq(chatsTable.serverId, remindersTable.serverId),
                     eq(chatsTable.id, remindersTable.anchorChatId),
-                    isNull(chatsTable.archivedAt),
                     isNull(chatsTable.deletedAt),
-                    or(
-                        isNull(chatsTable.parentChatId),
-                        sql`exists (
-                            select 1 from chats parent
-                            where parent.server_id = ${chatsTable.serverId}
-                                and parent.id = ${chatsTable.parentChatId}
-                                and parent.archived_at is null
-                                and parent.deleted_at is null
-                        )`
-                    )
+                    taskProjectOpen
                 )
             )
             .where(

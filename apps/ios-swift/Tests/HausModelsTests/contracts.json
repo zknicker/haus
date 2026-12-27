@@ -388,6 +388,9 @@
                     "summary": "summary",
                     "title": "title"
                 },
+                "channelPosts": [
+                    { "channelName": "channelName", "chatId": "chatId", "messageId": "messageId" }
+                ],
                 "chatId": "chatId",
                 "claim": {
                     "assigneeAgentId": "assigneeAgentId",
@@ -493,14 +496,11 @@
     },
     "chatSchema": {
         "archivedAt": "2026-12-22T09:00:00.000Z",
+        "archivedByAgentId": "archivedByAgentId",
         "archivedByUserId": "archivedByUserId",
         "captainChat": { "member": true, "subscribed": true },
-        "color": "color",
         "createdAt": "2026-12-22T09:00:00.000Z",
-        "description": "description",
-        "icon": "HashIcon",
         "id": "id",
-        "isAll": true,
         "kind": "channel",
         "lastActivityAt": "2026-12-22T09:00:00.000Z",
         "lastMessage": {
@@ -549,6 +549,7 @@
         ]
     },
     "messageCreatedEventSchema": {
+        "asked": { "chatId": "chatId", "messageId": "messageId" },
         "authorUserId": "authorUserId",
         "chatId": "chatId",
         "conversationKind": "channel",
@@ -656,6 +657,9 @@
                 "summary": "summary",
                 "title": "title"
             },
+            "channelPosts": [
+                { "channelName": "channelName", "chatId": "chatId", "messageId": "messageId" }
+            ],
             "chatId": "chatId",
             "claim": {
                 "assigneeAgentId": "assigneeAgentId",
@@ -719,11 +723,13 @@
         "source": { "chatId": "chatId", "issueCode": "SAM-1", "kind": "channel", "name": "name" }
     },
     "projectSchema": {
-        "archived": true,
-        "chatId": "chatId",
+        "archivedAt": "2026-12-22T09:00:00.000Z",
+        "color": "color",
         "defaultMachine": { "computerId": "computerId", "computerName": "computerName" },
+        "description": "description",
         "homeAgentIds": ["homeAgentIds"],
-        "isHaus": true,
+        "icon": "HashIcon",
+        "id": "id",
         "key": "SAM",
         "keyEditable": true,
         "name": "name",

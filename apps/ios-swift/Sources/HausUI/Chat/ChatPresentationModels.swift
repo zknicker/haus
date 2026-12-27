@@ -59,28 +59,12 @@ public struct ChatPresentation: Identifiable, Hashable, Sendable {
     public let title: String
     public let kind: ChatKind
     public let unreadCount: Int
-    /// Channel-only. DMs keep their Agent avatar and ignore this.
-    public let appearance: ChannelAppearance
-    /// Channel-only, and nil when the channel has none. Never blank.
-    public let description: String?
 
-    public init(
-        id: String,
-        title: String,
-        kind: ChatKind,
-        unreadCount: Int = 0,
-        appearance: ChannelAppearance = .default,
-        description: String? = nil
-    ) {
+    public init(id: String, title: String, kind: ChatKind, unreadCount: Int = 0) {
         self.id = id
         self.title = title
         self.kind = kind
         self.unreadCount = unreadCount
-        self.appearance = appearance
-        self.description = description.flatMap { text in
-            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? nil : trimmed
-        }
     }
 }
 
@@ -172,6 +156,9 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
     public let isSendFailed: Bool
     /// Why Server refused a failed send, in its own words, when it said.
     public let sendRefusal: String?
+    /// The refused send mentions someone outside its channel, so adding them
+    /// lets it go.
+    public let canAddAndSend: Bool
     /// Grouped emoji reactions in the Server's order, reactors resolved.
     public let reactions: [MessageReactionPresentation]
     /// What the row draws: the prose read as Markdown blocks.
@@ -186,6 +173,8 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
     public let artifacts: [ArtifactSegment]
     /// The Reminder or Trigger fire this message answers, when it answers one.
     public let cause: MessageCausePresentation?
+    /// The channel posts this message led to, in the Server's order.
+    public let channelPosts: [MessageChannelPost]
     public let tasks: [TaskPreviewPresentation]
     /// The Decision this Message carries, drawn as its card in place of the
     /// Markdown fallback the Message's text holds.
@@ -205,10 +194,12 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         isPending: Bool = false,
         isSendFailed: Bool = false,
         sendRefusal: String? = nil,
+        canAddAndSend: Bool = false,
         reactions: [MessageReactionPresentation] = [],
         richBlocks: [RichMessageBlock]? = nil,
         visualBody: VisualMessageBody? = nil,
         cause: MessageCausePresentation? = nil,
+        channelPosts: [MessageChannelPost] = [],
         tasks: [TaskPreviewPresentation] = [],
         decision: DecisionCardPresentation? = nil,
         runID: String? = nil
@@ -234,6 +225,7 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         self.isPending = isPending
         self.isSendFailed = isPending && isSendFailed
         self.sendRefusal = self.isSendFailed ? sendRefusal : nil
+        self.canAddAndSend = self.sendRefusal != nil && canAddAndSend
         self.reactions = reactions
         // Blocks handed in were parsed from whatever body the caller resolved,
         // so they are trusted when they describe this one; a trim that changes
@@ -245,6 +237,7 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         self.visuals = decision == nil ? fenced.visuals : []
         self.artifacts = fenced.artifacts
         self.cause = cause
+        self.channelPosts = channelPosts
         self.richBlocks = decision != nil ? []
             : body == content
             ? richBlocks ?? RichMessageBlockParser.blocks(fenced.prose) { _, _, _ in nil }

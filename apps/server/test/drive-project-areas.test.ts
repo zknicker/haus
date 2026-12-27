@@ -19,7 +19,7 @@ afterAll(async () => {
 });
 
 test("creating a Project writes its rules file, and its Agent's profile names the key", async () => {
-    const product = await projectOf(fixture.channelId);
+    const product = await projectOf(fixture.projectId);
     const rules = await byPath(`projects/${product.key}/AGENTS.md`);
     expect(rules.author).toEqual({ type: 'haus' });
     expect(await textOf(rules)).toBe('# product rules\n');
@@ -32,7 +32,7 @@ test("creating a Project writes its rules file, and its Agent's profile names th
 });
 
 test('a Project path lands in the Project area under its canonical key', async () => {
-    const product = await projectOf(fixture.channelId);
+    const product = await projectOf(fixture.projectId);
     const orbit = await fixture.mintRunner('run_project_publish');
     const response = await publish(orbit.token, {
         path: `projects/${product.key.toLowerCase()}/Plan.md`,
@@ -41,7 +41,7 @@ test('a Project path lands in the Project area under its canonical key', async (
     const path = `projects/${product.key}/Plan.md`;
     expect(artifactPublishResultSchema.parse(await response.json()).artifact.path).toBe(path);
 
-    const area = `project:${product.chatId}`;
+    const area = `project:${product.id}`;
     const changes = await fixture.owner.trpc.drive.changes.query({ serverId: fixture.serverId });
     expect(changes.areas.find((entry) => entry.area === area)).toEqual({
         area,
@@ -67,7 +67,7 @@ test('a path naming no Project, or sitting directly in projects/, is INVALID_PAT
 });
 
 test('seeding Project rules again never overwrites the file', async () => {
-    const product = await projectOf(fixture.channelId);
+    const product = await projectOf(fixture.projectId);
     const path = `projects/${product.key}/AGENTS.md`;
     const seeded = await byPath(path);
     const edited = await memberPublish(
@@ -79,7 +79,7 @@ test('seeding Project rules again never overwrites the file', async () => {
     expect(
         await seedProjectRules(connection.db, storage, {
             creator: { agentId: null, userId: fixture.ownerUserId },
-            projectId: product.chatId,
+            projectId: product.id,
             serverId: fixture.serverId,
         })
     ).toBe('present');
@@ -87,15 +87,15 @@ test('seeding Project rules again never overwrites the file', async () => {
 });
 
 test("changing a Project's key moves its Drive folder", async () => {
-    const chat = await createTestProject(fixture.owner, {
+    const ops = await createTestProject(fixture.owner, {
         key: 'OPSX',
         name: 'ops-room',
         serverId: fixture.serverId,
     });
     const before = await byPath('projects/OPSX/AGENTS.md');
     await fixture.owner.trpc.project.update.mutate({
-        chatId: chat.id,
         key: 'OPSY',
+        projectId: ops.id,
         serverId: fixture.serverId,
     });
 
@@ -111,7 +111,7 @@ test("changing a Project's key moves its Drive folder", async () => {
     const changes = await fixture.owner.trpc.drive.changes.query({ serverId: fixture.serverId });
     expect(
         changes.changes
-            .filter((change) => change.area === `project:${chat.id}`)
+            .filter((change) => change.area === `project:${ops.id}`)
             .map((change) => [change.change, change.path])
     ).toEqual([
         ['delete', 'projects/OPSX/AGENTS.md'],
@@ -127,8 +127,8 @@ test("a key reused after a rename keeps the old tombstone on the old Project's f
     });
     const old = await byPath('projects/RUA/AGENTS.md');
     await fixture.owner.trpc.project.update.mutate({
-        chatId: renamed.id,
         key: 'RUB',
+        projectId: renamed.id,
         serverId: fixture.serverId,
     });
     const taker = await createTestProject(fixture.owner, {
@@ -153,11 +153,11 @@ test("a key reused after a rename keeps the old tombstone on the old Project's f
     expect(fresh.artifact_id).not.toBe(old.artifact_id);
 });
 
-async function projectOf(chatId: string) {
+async function projectOf(projectId: string) {
     const projects = await fixture.owner.trpc.project.list.query({ serverId: fixture.serverId });
-    const project = projects.find((candidate) => candidate.chatId === chatId);
+    const project = projects.find((candidate) => candidate.id === projectId);
     if (!project) {
-        throw new Error(`Project ${chatId} is missing.`);
+        throw new Error(`Project ${projectId} is missing.`);
     }
     return project;
 }
@@ -209,28 +209,28 @@ async function memberPublish(query: Record<string, string>, text: string) {
 
 test('recreating a deleted Project continues numbering with fresh rules and keeps old files', async () => {
     const { owner, serverId } = fixture;
-    const create = () => owner.trpc.project.create.mutate({ name: 'technology', serverId });
+    const create = () => createTestProject(owner, { name: 'technology', serverId });
     const original = await create();
     const first = await owner.trpc.issue.create.mutate({
-        projectId: original.chat.id,
+        projectId: original.id,
         serverId,
         title: 'Original',
     });
     expect(first.issue.code).toBe('TECH-1');
     const oldRules = await byPath('projects/TECH/AGENTS.md');
     expect((await memberPublish({ path: 'projects/TECH/notes.md' }, 'Old notes')).ok).toBe(true);
-    await owner.trpc.chat.deleteChannel.mutate({
-        chatId: original.chat.id,
+    await owner.trpc.project.delete.mutate({
         confirmation: 'technology',
+        projectId: original.id,
         serverId,
     });
     const next = await create();
-    expect(next.project).toMatchObject({
+    expect(next).toMatchObject({
         key: 'TECH',
-        taskKeyId: original.project.taskKeyId,
+        taskKeyId: original.taskKeyId,
         keyEditable: false,
     });
-    expect(next.chat.id).not.toBe(original.chat.id);
+    expect(next.id).not.toBe(original.id);
     const rules = await byPath('projects/TECH/AGENTS.md');
     expect(rules.artifact_id).not.toBe(oldRules.artifact_id);
     const changes = await owner.trpc.drive.changes.query({ serverId });
@@ -242,7 +242,7 @@ test('recreating a deleted Project continues numbering with fresh rules and keep
         'Old notes'
     );
     const second = await owner.trpc.issue.create.mutate({
-        projectId: next.chat.id,
+        projectId: next.id,
         serverId,
         title: 'New',
     });

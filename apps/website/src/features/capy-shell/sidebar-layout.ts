@@ -1,4 +1,5 @@
 import type { Chat, TaskListItem } from '@haus/api';
+import { isChannelMember } from '../../lib/channel-membership.ts';
 import { isReadyToReview } from '../tasks/task-progress.ts';
 
 export interface OpenTaskSlot {
@@ -12,14 +13,13 @@ export interface OpenTaskSlot {
 export interface CapySidebarLayout {
     agentDmChatIds: Readonly<Record<string, string>>;
     agentIds: readonly string[];
+    channelIds: readonly string[];
     openTasks: readonly OpenTaskSlot[];
     personChatIds: readonly string[];
-    projectIds: readonly string[];
-    teamRoomId: string | null;
 }
 
 export type CapySidebarSection =
-    | { chatIds: readonly string[]; kind: 'projects'; teamRoomId: string | null }
+    | { chatIds: readonly string[]; kind: 'channels' }
     | {
           agentDmChatIds: Readonly<Record<string, string>>;
           agentIds: readonly string[];
@@ -32,16 +32,16 @@ export interface CapySidebarSources {
     agentIds: readonly string[];
     chats: readonly Chat[];
     openTasks: readonly TaskListItem[];
+    viewerUserId: string;
 }
 
 export function buildCapySidebar(sources: CapySidebarSources) {
     return capySidebarSections({
         agentDmChatIds: agentDmChatIds(sources.chats),
         agentIds: sources.agentIds,
+        channelIds: joinedChannelIds(sources.chats, sources.viewerUserId),
         openTasks: sortedOpenTaskSlots(sources.openTasks),
         personChatIds: personChatIds(sources.chats),
-        projectIds: projectIds(sources.chats),
-        teamRoomId: teamRoomId(sources.chats),
     });
 }
 
@@ -49,7 +49,7 @@ export function capySidebarSections(layout: CapySidebarLayout) {
     const sections: CapySidebarSection[] = [
         { agentDmChatIds: layout.agentDmChatIds, agentIds: layout.agentIds, kind: 'captains' },
         { kind: 'open-tasks', tasks: layout.openTasks },
-        { chatIds: layout.projectIds, kind: 'projects', teamRoomId: layout.teamRoomId },
+        { chatIds: layout.channelIds, kind: 'channels' },
         ...(layout.personChatIds.length > 0
             ? [{ chatIds: layout.personChatIds, kind: 'people' as const }]
             : []),
@@ -57,12 +57,10 @@ export function capySidebarSections(layout: CapySidebarLayout) {
     return sections;
 }
 
-export function projectIds(chats: readonly Chat[]) {
-    return chats.filter((chat) => chat.kind === 'channel' && !chat.isAll).map((chat) => chat.id);
-}
-
-export function teamRoomId(chats: readonly Chat[]) {
-    return chats.find((chat) => chat.kind === 'channel' && chat.isAll)?.id ?? null;
+export function joinedChannelIds(chats: readonly Chat[], viewerUserId: string) {
+    return chats
+        .filter((chat) => chat.kind === 'channel' && isChannelMember(chat, viewerUserId))
+        .map((chat) => chat.id);
 }
 
 export function personChatIds(chats: readonly Chat[]) {

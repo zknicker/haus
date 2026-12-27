@@ -2,7 +2,7 @@ import type { TaskOrigin } from '@haus/api';
 import { useNavigate } from 'react-router-dom';
 import { useAgentAppearances } from '../../../hooks/members/use-agents.ts';
 import { useChatMessage } from '../../../hooks/servers/use-chat-message.ts';
-import { useListedChat } from '../../../hooks/servers/use-chats.ts';
+import { useChat } from '../../../hooks/servers/use-chat.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import { requestMessageReveal } from '../../../hooks/servers/use-pending-message-reveal.ts';
 import { useServerContext } from '../../servers/server-context.ts';
@@ -16,10 +16,10 @@ export function useTaskOrigin(origin: TaskOrigin | null) {
     const entity = useChatMessage(server.id, chatId, origin?.messageId ?? '', {
         enabled: origin !== null,
     });
-    const channel = useListedChat(server.id, chatId, origin !== null);
+    const { data: chat, isPending } = useChat(server.id, chatId);
     const agents = useAgentAppearances(server.id);
     const humans = useHumanDirectory(server.id, { enabled: origin !== null });
-    if (!(origin && entity)) {
+    if (!(origin && entity) || isPending) {
         return null;
     }
     const { message } = entity;
@@ -29,6 +29,6 @@ export function useTaskOrigin(origin: TaskOrigin | null) {
             requestMessageReveal(origin.chatId, { id: message.id, sequence: message.sequence });
             navigate(serverChatRoute(server.slug, origin.chatId));
         },
-        place: originPlace(channel, agents),
+        place: originPlace(chat, agents),
     } satisfies TaskOriginSummary;
 }

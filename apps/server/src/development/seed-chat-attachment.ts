@@ -67,7 +67,13 @@ export async function ensureDevelopmentChatAttachment(
                 lastMessageSequence: chatsTable.lastMessageSequence,
             })
             .from(chatsTable)
-            .where(and(eq(chatsTable.serverId, serverId), eq(chatsTable.isAll, true)))
+            .where(
+                and(
+                    eq(chatsTable.serverId, serverId),
+                    eq(chatsTable.kind, 'channel'),
+                    eq(chatsTable.name, 'all')
+                )
+            )
             .limit(1)
             .for('update');
         if (!chat) {

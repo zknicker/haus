@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import type { AdventCalendar, AdventEntry } from '@haus/api';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
-import { createTestProject } from './project.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -45,7 +45,7 @@ beforeAll(async () => {
             serverId,
         })
     ).agent.id;
-    const channel = await createTestProject(owner, {
+    const channel = await createTestChannel(owner, {
         agentIds: [agentId],
         name: 'lanterns',
         serverId,
@@ -75,7 +75,7 @@ beforeAll(async () => {
     await harness.sql`update message_reactions set created_at = '2025-03-02T12:00:00Z' where server_id = ${serverId}`;
     await harness.sql`update chats set created_at = '2025-02-01T12:00:00Z' where id = ${channel.id}`;
     await harness.sql`
-        update channel_participants set created_at = '2025-02-01T12:00:00Z'
+        update channel_members set created_at = '2025-02-01T12:00:00Z'
         where chat_id = ${channel.id} and user_id = ${ownerUserId}
     `;
     await harness.sql`

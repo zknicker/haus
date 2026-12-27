@@ -3,18 +3,18 @@ import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { agentHearingFixture } from './agent-hearing.fixture.ts';
 
 const hearing = agentHearingFixture();
-const { agents, fixture, project, send, startTask } = hearing;
+const { agents, channel, fixture, project, send, startTask } = hearing;
 
 test('the App receives the lane refusal code on a send and on a person’s Task start', async () => {
     await expect(
         fixture.owner.trpc.chat.send.mutate({
-            chatId: project('web'),
+            chatId: channel('web'),
             content: 'Can @bex check the API?',
             nonce: createOpaqueId('n'),
             serverId: fixture.serverId,
         })
     ).rejects.toMatchObject({
-        data: { chatLane: { code: 'MENTION_OUTSIDE_PROJECT' }, code: 'FORBIDDEN' },
+        data: { chatLane: { code: 'MENTION_OUTSIDE_CHANNEL' }, code: 'FORBIDDEN' },
     });
     await expect(
         fixture.owner.trpc.task.start.mutate({
@@ -30,18 +30,18 @@ test('the App receives the lane refusal code on a send and on a person’s Task 
     });
 });
 
-test('a person’s claim cannot name or go to a Captain from another Project', async () => {
+test('a person’s claim cannot name or go to a Captain outside the channel', async () => {
     await expect(
         fixture.owner.trpc.claim.create.mutate({
-            chatId: project('web'),
+            chatId: channel('web'),
             content: 'Hand the API check to @bex',
             nonce: createOpaqueId('n'),
             serverId: fixture.serverId,
         })
-    ).rejects.toMatchObject({ data: { chatLane: { code: 'MENTION_OUTSIDE_PROJECT' } } });
+    ).rejects.toMatchObject({ data: { chatLane: { code: 'MENTION_OUTSIDE_CHANNEL' } } });
 
     const { claim } = await fixture.owner.trpc.claim.create.mutate({
-        chatId: project('web'),
+        chatId: channel('web'),
         content: 'Check the API',
         nonce: createOpaqueId('n'),
         serverId: fixture.serverId,
@@ -60,7 +60,7 @@ test('a person’s claim cannot name or go to a Captain from another Project', a
         })
     ).rejects.toMatchObject({
         data: { code: 'BAD_REQUEST' },
-        message: 'The assigned Agent must belong to the parent Chat.',
+        message: 'The assigned Captain must be in this channel.',
     });
     const assigned = await fixture.owner.trpc.claim.assign.mutate({
         assignee: { agentId: agents.ari ?? '' },
@@ -71,10 +71,10 @@ test('a person’s claim cannot name or go to a Captain from another Project', a
     expect(assigned.claim.assigneeAgentId).toBe(agents.ari);
 });
 
-test("an Agent cannot archive, remind on, react in, or attach to another Project's Tasks", async () => {
+test("an Agent cannot archive, remind on, or attach to another Project's Tasks, or react in a channel it is not in", async () => {
     const task = await startTask('web', 'Shrink the bundle');
-    const posted = await send(project('web'), 'The bundle is 4 MB.');
-    const bex = await fixture.mintRunner(createOpaqueId('run'), agents.bex, project('api'));
+    const posted = await send(channel('web'), 'The bundle is 4 MB.');
+    const bex = await fixture.mintRunner(createOpaqueId('run'), agents.bex, channel('api'));
     const refused = { body: { code: 'POST_OUTSIDE_PROJECT' }, status: 403 };
 
     expect(
@@ -90,7 +90,7 @@ test("an Agent cannot archive, remind on, react in, or attach to another Project
     ).toMatchObject(refused);
     expect(
         await fixture.post('/api/agent/messages/react', bex, { emoji: '👍', messageId: posted })
-    ).toMatchObject(refused);
+    ).toMatchObject({ body: { code: 'POST_OUTSIDE_CHANNEL' }, status: 403 });
     expect(
         await fixture.post('/api/agent/tasks/attach-pr', bex, {
             task: task.shortId,
@@ -101,7 +101,7 @@ test("an Agent cannot archive, remind on, react in, or attach to another Project
         { archived_at: null },
     ]);
 
-    const ari = await fixture.mintRunner(createOpaqueId('run'), agents.ari, project('web'));
+    const ari = await fixture.mintRunner(createOpaqueId('run'), agents.ari, channel('web'));
     expect(
         (await fixture.post('/api/agent/messages/react', ari, { emoji: '👍', messageId: posted }))
             .status
@@ -116,7 +116,7 @@ test('a moved Captain still works its own crew Tasks left in its old Project, an
         projectId: project('api'),
         serverId: fixture.serverId,
     });
-    const cyl = await fixture.mintRunner(createOpaqueId('run'), agents.cyl, project('api'));
+    const cyl = await fixture.mintRunner(createOpaqueId('run'), agents.cyl, channel('api'));
 
     expect(
         await fixture.post('/api/agent/tasks/send', cyl, { body: 'Keep going.', task: cylCrew })
@@ -134,7 +134,7 @@ test('a moved Captain still works its own crew Tasks left in its old Project, an
 });
 
 async function startCrew(handle: string, title: string) {
-    const runner = await fixture.mintRunner(createOpaqueId('run'), agents[handle], project('web'));
+    const runner = await fixture.mintRunner(createOpaqueId('run'), agents[handle], channel('web'));
     const body = { brief: `${title}.`, machine: fixture.computerId, target: '#web', title };
     expect(await fixture.post('/api/agent/tasks/start', runner, body)).toMatchObject({
         body: { state: 'held' },

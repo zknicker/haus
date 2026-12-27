@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
@@ -21,13 +22,16 @@ afterAll(async () => {
     await harness.close();
 });
 
-test('opens a Server by slug with #all', async () => {
+test('opens a Server by slug with its channels', async () => {
+    const { id } = await owner.trpc.server.bySlug.query({ slug: 'haus-hq' });
+    await createTestChannel(owner, { name: 'product', serverId: id });
+
     const server = await owner.trpc.server.bySlug.query({ slug: 'haus-hq' });
 
     expect(server.slug).toBe('haus-hq');
     expect(server.displayName).toBe('Haus HQ');
     expect(server.role).toBe('owner');
-    expect(server.channels.map((channel) => channel.name)).toEqual(['all']);
+    expect(server.channels.map((channel) => channel.name)).toEqual(['product']);
 });
 
 test('switches between the Servers a human can access', async () => {

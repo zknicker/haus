@@ -10,6 +10,7 @@ import { costChoice, handoff } from './handoff.mjs';
 import { initiative } from './initiative.mjs';
 import { recordTools } from './journal.mjs';
 import { repository } from './patch.mjs';
+import { relay } from './relay.mjs';
 import { forbidden, tool, withTools } from './tools.mjs';
 
 export async function workflow(ctx) {
@@ -22,9 +23,11 @@ export async function workflow(ctx) {
     if (scenario === 'handoff') {
         return handoff(ctx);
     }
-    const channel = await kit.createChannel({ agentIds: [captain.id] });
-    ctx.projectId = channel.id;
-    await runTasksOnAgentMachine(kit, { agent: captain, projectId: channel.id });
+    if (scenario.startsWith('relay')) {
+        return relay(ctx);
+    }
+    ctx.projectId = (await kit.createProject({ agentIds: [captain.id] })).id;
+    await runTasksOnAgentMachine(kit, { agent: captain, projectId: ctx.projectId });
     await awaitQuiet(kit, captain.id);
     ctx.chatId = captain.ownChatId;
     ctx.head = await kit.readHead(ctx.chatId);

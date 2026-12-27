@@ -31,12 +31,10 @@ final class ChatReadOnlyTests: XCTestCase {
         let json = """
         {
           "archivedAt": \(archivedAt),
+          "archivedByAgentId": null,
           "archivedByUserId": null,
-          "color": null,
           "createdAt": "2026-01-01T00:00:00Z",
-          "icon": null,
           "id": "chat_1",
-          "isAll": false,
           "kind": "\(kind)",
           "lastActivityAt": null,
           "lastMessageSequence": 0,

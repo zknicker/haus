@@ -9,6 +9,7 @@ struct MessageLiftView: View {
     let target: MessageLiftTarget
     let reactions: MessageLiftReactions?
     let groups: [[MessageAction]]
+    let summary: (count: String, names: String)?
     let isShown: Bool
     let onAction: (MessageAction) -> Void
     let onReactors: () -> Void
@@ -89,12 +90,15 @@ struct MessageLiftView: View {
         }
     }
 
+    @ViewBuilder
     private var menu: some View {
-        MessageLiftMenu(groups: groups, summary: reactions?.summary, onAction: onAction, onReactors: onReactors)
-            .fixedSize()
-            .onGeometryChange(for: CGSize.self) { $0.size } action: { menuSize = $0 }
-            .scaleEffect(isShown ? 1 : 0.4, anchor: edge == .leading ? .topLeading : .topTrailing)
-            .opacity(isShown ? 1 : 0)
+        if !groups.isEmpty || summary != nil {
+            MessageLiftMenu(groups: groups, summary: summary, onAction: onAction, onReactors: onReactors)
+                .fixedSize()
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { menuSize = $0 }
+                .scaleEffect(isShown ? 1 : 0.4, anchor: edge == .leading ? .topLeading : .topTrailing)
+                .opacity(isShown ? 1 : 0)
+        }
     }
 
     /// A person's bubble sits at the end edge; a Captain's and a Task agent's
@@ -104,12 +108,11 @@ struct MessageLiftView: View {
     }
 }
 
-/// What the reaction bar needs: the quick emoji, the viewer's own, who
-/// reacted, and what a press does.
+/// What the reaction bar needs: the quick emoji, the viewer's own, and what a
+/// press does.
 struct MessageLiftReactions {
     let quick: [String]
     let own: Set<String>
-    let summary: (count: String, names: String)?
     let onReact: (_ emoji: String, _ remove: Bool) -> Void
     let onMore: () -> Void
 }

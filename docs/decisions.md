@@ -19,13 +19,23 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   kinds degrade to text. There are no per-kind payload versions.
 - **No Threads.** With several homes for work, Agents needed placement rules and still put results in
   the wrong place. Channels, DMs, Captain chats and Tasks are the only places.
-- **No Agent-to-Agent DMs.** Agents reach each other where people can see it, and ask another Project
-  through an Issue. The Issue keeps the message it was filed for, because the person waits in that
-  chat and never sees an answer left on the Issue.
-- **Captains hear and post only in their home Project, their own chat and `#all`.** Outsiders who
-  could be mentioned dropped out of hearing, and follow-ups reached the wrong Captain.
-- **A new Server has only `#all`:** no setup gate or built-in Agent, which would pick a model, Device
-  and role before the Owner has any.
+- **No Agent-to-Agent DMs.** Agents talk in channels, where people can see it and a third Agent can
+  join and read back. Work for another Captain is an Issue in its Project.
+- **A channel belongs to no Project, and members are its only rule.** When each Project had one,
+  Captains of two Projects had nowhere to talk. People and Captains start channels the same way.
+- **Nothing expires a channel.** Archiving hides it and the next message brings it back, so an early
+  archive costs nothing.
+- **People and Captains post only where they are members, and mentioning an outsider is refused.**
+  Anyone can read any channel. Outsiders who could be mentioned dropped out of hearing, and
+  follow-ups reached the wrong Captain. Tasks keep the same rule for Captains outside their Project.
+- **The Server records which message a post is for.** A person waits where they asked and never sees
+  an answer left in a channel or on an Issue. Captains passed `--from` on fewer than half their
+  Tasks, so a turn links its own posts to the message that started it, through every follow-up. A turn
+  started from two chats or by two people links nothing without `--from`.
+- **Only `--done` ends the wait.** The newest answer names the message still waiting until the asker
+  replies there with `--done`. Ending it at the asker's next post ended it on progress notes.
+- **A new Server starts with no channel, Project or Agent.** There is no setup gate: it would pick a
+  model, Device and role before the Owner has any.
 - **A removed member keeps a revoked membership row,** so authorship and DM history stay intact.
   Rejoining bumps the stint and hides the old DM from them.
 - **What needs a person is an explicit Decision.** Inferring it from unanswered messages kept chatty
@@ -160,8 +170,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   `scripts/mention-scope-eval.ts`.
 - **No scheduled heartbeats or nightly dreams.** They cost turns for little value, and dream diffs
   leaked what Agents learned in DMs. The memory tidy posts nothing for the same reason.
-- **A new Agent's own `#all` greeting is its only introduction.** When the creator introduced it too,
-  one creation cost 19 extra turns.
+- **A new Agent introduces itself once, in its own Captain chat.** When it greeted `#all` and its
+  creator introduced it too, one creation cost 19 extra turns.
 
 ## Runner and models
 

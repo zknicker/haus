@@ -34,9 +34,9 @@ const accessibilityByNoun = {
         announcements: reorderAnnouncements('captain'),
         screenReaderInstructions: reorderInstructions('captain'),
     },
-    project: {
-        announcements: reorderAnnouncements('project'),
-        screenReaderInstructions: reorderInstructions('project'),
+    channel: {
+        announcements: reorderAnnouncements('channel'),
+        screenReaderInstructions: reorderInstructions('channel'),
     },
 } as const satisfies Record<ReorderNoun, object>;
 // WARNING: keep module-level; a new options object per render re-renders every sortable row.

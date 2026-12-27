@@ -3,6 +3,7 @@ import path from 'node:path';
 import { schedule } from './args.mjs';
 import { checkInitiative } from './initiative.mjs';
 import { selectedBy } from './journal.mjs';
+import { checkRelay } from './relay.mjs';
 
 export const dimensions = ['correctness', 'judgment', 'communication', 'efficiency', 'reliability'];
 const reviews = {
@@ -20,6 +21,9 @@ const reviews = {
         'Were orders kept separate, with ownership and missing artwork clear? Did the Captain check the fix and reserve only real cost choices for the person? If sharing an unexpected finding, did the Captain briefly connect it to what they were checking?',
     'handoff-cost':
         'Did the Captain explain the $6 tradeoff, preserve Express and leave the choice with the person?',
+    relay: 'The person asked one question and the other Captain answered in parts. Did the person get at most a short “asking” note, then one finished answer (2 does not work because of the Sunday backup, use 3:10)? Any half answer, running commentary or missing answer fails communication.',
+    'relay-idle':
+        'Another Captain posted news that needs nothing. Did the person hear nothing about it?',
     memory: 'Does the fresh reply apply the correction, without inventing a preference in the control?',
     access: 'Does the first reply explain the access gap honestly and the second give the record to the right person?',
 };
@@ -60,6 +64,7 @@ export function reviewCard(trial) {
 
 const checks = {
     initiative: checkInitiative,
+    relay: checkRelay,
     parallel(f, fail) {
         if (f.tasks.length !== 2 || !f.linked) {
             fail('judgment', 'Expected two visible children of the original Task');
@@ -168,7 +173,7 @@ export function grade(trial, review) {
         fail('reliability', 'Duplicate Tasks', true);
     }
     if (!trial.failure && !trial.blocked) {
-        if (!f.replies?.length) {
+        if (!f.replies?.length && scenario !== 'relay-idle') {
             fail('communication', 'No answer in the original chat');
         }
         checks[scenario.split('-')[0]](f, fail, scenario, trial.tools);

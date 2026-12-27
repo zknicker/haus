@@ -2,10 +2,10 @@ import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test';
 import { Outlet, Route, Routes } from 'react-router-dom';
 import { installKeptChatViewTestDom } from '../../test-support/kept-chat-views-harness.tsx';
 import {
-    chat,
     createTranscriptHarness,
     installTranscriptBrowserStubs,
 } from '../../test-support/transcript-render-harness.tsx';
+import { testProject } from '../chats/project.fixture.ts';
 import { CapyHomePage } from './home-page.tsx';
 
 installKeptChatViewTestDom();
@@ -37,10 +37,9 @@ afterEach(async () => {
 
 test('the Machine, model and repo pickers sit under the composer, with the send button staying in the card', async () => {
     const harness = createTranscriptHarness();
-    harness.setChats([chat('cht_eng', { participantAgentIds: ['agt_blippy'] })]);
     harness.utils.project.list.setData({ serverId: 'srv_render' }, [
-        { chatId: 'cht_eng', name: 'eng' },
-    ] as never);
+        testProject({ homeAgentIds: ['agt_blippy'], id: 'prj_eng', name: 'eng' }),
+    ]);
     const server = { id: 'srv_render', role: 'member', slug: 'render' };
     const view = await harness.mount(
         <Routes>

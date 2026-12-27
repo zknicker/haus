@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let anchorMessageId: string;
 let agentId: string;
@@ -26,7 +28,7 @@ const config = {
 beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = createHausClient(harness, await harness.humans.mintSessionToken('user_github_seam'));
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'GitHub Seam',
         slug: 'github-seam',
     });
@@ -48,6 +50,7 @@ beforeAll(async () => {
         serverId,
     });
     agentId = created.agent.id;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId: channelId, serverId });
     const sent = await owner.trpc.chat.send.mutate({
         chatId: channelId,
         content: 'Tell me when CI fails',

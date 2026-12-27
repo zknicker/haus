@@ -20,10 +20,10 @@ beforeAll(async () => {
     for (const projectId of [archivedId, deletedId]) {
         await setConnection(projectId, true);
     }
-    await fixture.owner.trpc.chat.archiveChannel.mutate({ chatId: archivedId, serverId });
-    await fixture.owner.trpc.chat.deleteChannel.mutate({
-        chatId: deletedId,
+    await fixture.owner.trpc.project.archive.mutate({ projectId: archivedId, serverId });
+    await fixture.owner.trpc.project.delete.mutate({
         confirmation: 'gone',
+        projectId: deletedId,
         serverId,
     });
     await fixture.owner.trpc.agent.setConnectionAdmin.mutate({

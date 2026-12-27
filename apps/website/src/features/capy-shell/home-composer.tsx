@@ -65,7 +65,7 @@ export function HomeComposer({
                   captainId: captain?.id ?? null,
                   computerId: machine.id,
                   model: model.model.id,
-                  projectChatId: project.id,
+                  projectId: project.id,
                   reasoningEffort: effort,
                   repo: repo.choice.repo ? { name: repo.choice.repo, ref: repo.choice.ref } : null,
                   serverId,

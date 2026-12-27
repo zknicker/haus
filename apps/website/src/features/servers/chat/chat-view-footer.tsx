@@ -1,11 +1,12 @@
 import type { Chat } from '@haus/api';
 import * as React from 'react';
+import { canPostIn } from '../../../lib/channel-membership.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { canRunAgentActions } from '../../members/agent-profile/agent-actions-model.ts';
-import { ArchivedChannelBar } from './archived-channel-bar.tsx';
 import { ChatComposer } from './chat-composer-variants.tsx';
 import type { ChatInlineReplyTarget } from './chat-inline-reply.tsx';
 import { ChatTypingIndicator } from './chat-typing-indicator.tsx';
+import { JoinChannelBar } from './join-channel-bar.tsx';
 import { StoppedAgentDmNotice } from './stopped-agent-dm-notice.tsx';
 
 export const ChatViewFooter = React.memo(function ChatViewFooter({
@@ -32,11 +33,8 @@ export const ChatViewFooter = React.memo(function ChatViewFooter({
             {ensureDmError && !peerRetired ? (
                 <p className="text-danger px-9 text-sm">{ensureDmError.message}</p>
             ) : null}
-            {chat.archivedAt ? (
-                <ArchivedChannelBar
-                    canManage={server.role === 'owner' || server.role === 'admin'}
-                    chat={chat}
-                />
+            {!canPostIn(chat, server.viewerUserId) ? (
+                <JoinChannelBar chat={chat} viewerUserId={server.viewerUserId} />
             ) : peerRetired ? (
                 <p className="text-muted mx-auto w-full max-w-none px-9 pb-4 text-sm">
                     {chatName} has been retired. You can read this conversation, but you can’t send
@@ -52,6 +50,7 @@ export const ChatViewFooter = React.memo(function ChatViewFooter({
                         />
                     ) : null}
                     <ChatComposer
+                        channel={chat.kind === 'channel' ? chat : undefined}
                         chatId={chat.id}
                         chatName={chatName}
                         inlineReply={inlineReply}

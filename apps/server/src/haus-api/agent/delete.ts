@@ -16,6 +16,7 @@ export const deleteAgentProcedure = memberProcedure
             for (const event of result.claimEvents) {
                 publishRealtime(event);
             }
+            publishRealtime(result.channelEvents);
             publishRealtime(result.taskEvents);
             publishRealtime(result.crew.events);
             publishRealtime(result.decisionEvents);

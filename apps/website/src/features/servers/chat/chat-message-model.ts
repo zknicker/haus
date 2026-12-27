@@ -41,6 +41,7 @@ export function projectChatMessage(message: ChatMessage, directories: ChatMessag
             actor,
             body: message.body,
             ...(message.cause ? { cause: message.cause } : {}),
+            channelPosts: message.channelPosts,
             content: message.content,
             driveCitations: message.driveCitations,
             id: message.id,

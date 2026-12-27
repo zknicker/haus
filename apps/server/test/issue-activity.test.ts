@@ -46,10 +46,10 @@ test('shows a start once with its real brief, scoped to a member who can see the
 });
 
 test('a queued pickup stays quiet until served and stays visible after a lane change', async () => {
-    const { serverId, channelId, orbitAgentId } = fixture;
+    const { orbitAgentId, projectId, serverId } = fixture;
     const { issue } = await fixture.owner.trpc.issue.create.mutate({
         serverId,
-        projectId: channelId,
+        projectId,
         title: 'Check deadline',
     });
     const key = idlePickupKey(issue.id, 1);

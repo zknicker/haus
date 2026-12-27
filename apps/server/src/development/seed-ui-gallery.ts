@@ -1,8 +1,6 @@
 import type { MessageClaim } from '@haus/api';
-import { and, eq } from 'drizzle-orm';
+import { createChannel } from '../channels/create-channel.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { channelParticipantsTable, chatsTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { findInboxSeedContext } from './seed-inbox-context.ts';
 import {
@@ -19,26 +17,23 @@ export async function seedDevelopmentUiGallery(
 ) {
     await db.transaction(async (tx) => {
         await lockServerRow(tx, input.serverId);
-        const [existing] = await tx
-            .select({ id: chatsTable.id })
-            .from(chatsTable)
-            .where(and(eq(chatsTable.serverId, input.serverId), eq(chatsTable.name, 'ui-gallery')))
-            .limit(1);
-        if (existing) {
-            return;
-        }
         const context = await findInboxSeedContext(tx, input);
         if (!context) {
             return;
         }
-        const chatId = createOpaqueId('cht');
-        await tx
-            .insert(chatsTable)
-            .values({ id: chatId, serverId: input.serverId, kind: 'channel', name: 'ui-gallery' });
-        await tx.insert(channelParticipantsTable).values({ chatId, ...input });
+        const channel = await createChannel(tx, {
+            actor: { kind: 'user', userId: input.userId },
+            agentIds: [context.tinyId],
+            name: 'ui-gallery',
+            serverId: input.serverId,
+            userIds: [],
+        });
+        if (!channel.created) {
+            return;
+        }
         const gallery: GalleryContext = {
             ...input,
-            chatId,
+            chatId: channel.chat.id,
             agentId: context.tinyId,
             now: new Date(),
         };

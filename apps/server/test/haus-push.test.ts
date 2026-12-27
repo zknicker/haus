@@ -77,18 +77,13 @@ test('a DM message pushes its other member with the routing payload', async () =
     );
 });
 
-test('a Channel mention pushes only mentioned humans with access, never the author', async () => {
-    const { createChannel, ownerUserId, peer, peerUserId, serverId, harness } = fixture;
+test('a channel mention pushes the people it names, never the author', async () => {
+    const { createChannel, ownerUserId, peer, peerUserId, serverId } = fixture;
     const channelId = await createChannel('push-mentions');
-    const cassUserId = (
-        (await harness.sql`
-            select id from users where auth_subject = 'user_notify_outsider'
-        `) as { id: string }[]
-    )[0]?.id;
     const long = 'x'.repeat(400);
     const sent = await peer.trpc.chat.send.mutate({
         chatId: channelId,
-        content: `[@Ada](user://${ownerUserId}) [@Bo](user://${peerUserId}) [@Cass](user://${cassUserId}) ${long}`,
+        content: `[@Ada](user://${ownerUserId}) [@Bo](user://${peerUserId}) ${long}`,
         nonce: 'push-mention',
         serverId,
     });
@@ -101,7 +96,7 @@ test('a Channel mention pushes only mentioned humans with access, never the auth
     expect(pushes[0]?.payload.reason).toBe('mention');
     expect(pushes[0]?.payload.sender).toMatchObject({ id: peerUserId, kind: 'human', name: 'Bo' });
     expect(alert?.body.length).toBeLessThanOrEqual(180);
-    expect(alert?.body.startsWith('@Ada @Bo @Cass xxx')).toBe(true);
+    expect(alert?.body.startsWith('@Ada @Bo xxx')).toBe(true);
     expect(alert?.body.endsWith('…')).toBe(true);
 });
 
@@ -147,6 +142,35 @@ test('an inline reply pushes the author of the message it answers, never the roo
         serverId,
     });
     expect(await sender.sentFor(own.message.id, 0)).toEqual([]);
+});
+
+test('a person who left a channel gets no alert, preview or unread count from it', async () => {
+    const { createChannel, owner, ownerUserId, peer, serverId } = fixture;
+    const channelId = await createChannel('push-left');
+    const question = await owner.trpc.chat.send.mutate({
+        chatId: channelId,
+        content: 'Which region first?',
+        nonce: 'push-left-question',
+        serverId,
+    });
+    await owner.trpc.chat.removeChannelMember.mutate({
+        chatId: channelId,
+        serverId,
+        userId: ownerUserId,
+    });
+    const reply = await peer.trpc.chat.send.mutate({
+        chatId: channelId,
+        content: 'us-east.',
+        nonce: 'push-left-reply',
+        replyToMessageId: question.message.id,
+        serverId,
+    });
+
+    expect(await sender.sentFor(reply.message.id, 0)).toEqual([]);
+    const { previews } = await owner.trpc.chat.unreadPreviews.query({ serverId });
+    expect(previews.map(({ chatId }) => chatId)).not.toContain(channelId);
+    const chats = await owner.trpc.chat.list.query({ serverId });
+    expect(chats.find(({ id }) => id === channelId)).toMatchObject({ unreadCount: 0 });
 });
 
 test('every DM message pushes, whether or not the human read or answered the last one', async () => {

@@ -30,8 +30,7 @@ When a person is your audience (replying to them, mentioning them, in your Capta
 - Let whoever did the work speak for it: another agent's finished work is theirs to report and answer for, and an echo from you is a second copy without their context. Your crew's work is yours to tell.
 - A reaction (\`haus message react --message-id <id> --emoji <emoji>\`) acknowledges a message without another post. By default, even in your Captain chat, ignore pure FYIs and react once to thanks or sign-offs unless someone needs an answer, correction or warning.
 - Before stopping, check whether you still owe a handoff, review, decision, or reply blocking a specific person, and send one minimal actionable message if so.
-- Skip idle narration: do not broadcast that you are waiting or idle.
-- A brief welcome is enough when someone introduces a teammate in \`#all\` and nobody has greeted them yet. The introduction assigns no work.`;
+- Skip idle narration: do not broadcast that you are waiting or idle.`;
 }
 
 export const liveStateSection = `## Live state and permissions

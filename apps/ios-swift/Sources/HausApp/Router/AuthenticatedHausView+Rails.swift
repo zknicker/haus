@@ -21,22 +21,14 @@ extension AuthenticatedHausView {
         )
     }
 
-    /// A Task's mark is its Project's, which needs `project.list`.
-    func rail(_ tab: HausTab) -> some View {
-        railMarks(tab).task {
-            if store.projects.projects == nil { await store.projects.load() }
-        }
-    }
-
     @ViewBuilder
-    private func railMarks(_ tab: HausTab) -> some View {
+    func rail(_ tab: HausTab) -> some View {
         switch tab {
         case .home:
             ListRail(
                 groups: ListRails.conversations(
                     captains: store.captainTiles,
-                    projects: store.homeSidebar?.projects ?? [],
-                    filter: nil,
+                    channels: store.homeSidebar?.channels ?? [],
                     selected: railTarget(tab)
                 ),
                 onCompose: askAnything,
@@ -46,7 +38,6 @@ extension AuthenticatedHausView {
             ListRail(
                 groups: ListRails.tasks(
                     captains: store.captainTiles,
-                    projects: store.projectRows,
                     content: store.taskListContent(for: router.tasksView),
                     view: router.tasksView,
                     selected: railTarget(.tasks)
@@ -63,7 +54,7 @@ extension AuthenticatedHausView {
         { router.composeTask() }
     }
 
-    /// A Captain opens its DM and a Project its Chat from any tab's rail; a
+    /// A Captain opens its DM and a channel its Chat from any tab's rail; a
     /// settings row opens the Settings sheet on its screen.
     private func openRailTarget(_ target: ListRailTarget) {
         switch target {
@@ -79,19 +70,14 @@ extension AuthenticatedHausView {
     }
 
     /// The mark for what the detail shows. A Task has no mark of its own, so
-    /// its Project's mark holds the selection.
+    /// its Captain's mark holds the selection.
     private func railTarget(_ tab: HausTab) -> ListRailTarget? {
         switch railSelection(tab)?.conversation {
         case .captain(let agentID)?: .captain(agentID)
         case .chat(let chatID)?: .chat(chatID)
-        case .task(let taskID)?: taskProjectChatID(taskID).map(ListRailTarget.chat)
+        case .task(let taskID)?: store.tasks.record(taskID: taskID)?.captainID.map(ListRailTarget.captain)
         case nil: nil
         }
-    }
-
-    private func taskProjectChatID(_ taskID: String) -> String? {
-        guard let projectID = store.tasks.record(taskID: taskID)?.projectID else { return nil }
-        return store.projectRows.first { $0.projectID == projectID }?.chatID
     }
 
     var selectedHomeTarget: HomeRowTarget? {

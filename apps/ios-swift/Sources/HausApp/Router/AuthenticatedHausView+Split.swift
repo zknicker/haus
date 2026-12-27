@@ -95,7 +95,7 @@ extension AuthenticatedHausView {
         case .inbox: store.decisions.open?.isEmpty == false ? "Open a Decision from the list" : nil
         case .tasks: store.taskListContent(for: router.tasksView).tasks == nil ? nil : "Open a Task from the list"
         case .drive: "Open a folder or a file from the list"
-        case .search: "Search messages, Tasks, Captains and projects"
+        case .search: "Search messages, Tasks, Captains, channels and projects"
         case .activity: nil
         }
     }

@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test';
 import type { AgentMentionAppearance } from './mention-metadata.ts';
 import {
     applyAgentMentionAppearance,
-    applyChatMentionAppearance,
     applyHumanMentionAppearance,
     readMentionsFromMarkdown,
 } from './mention-metadata.ts';
@@ -154,19 +153,5 @@ describe('applyAgentMentionAppearance', () => {
         );
 
         expect(applyAgentMentionAppearance(mentions, lookup)).toEqual(mentions);
-    });
-});
-
-describe('applyChatMentionAppearance', () => {
-    it('adds the live Channel icon and color to a persisted chat reference', () => {
-        const mentions = readMentionsFromMarkdown('[#product](chat://cht_product)');
-
-        expect(
-            applyChatMentionAppearance(mentions, (chatId) =>
-                chatId === 'cht_product'
-                    ? { color: 'violet', icon: 'RocketIcon' }
-                    : { color: null, icon: null }
-            )[0]?.metadata
-        ).toEqual({ chatColor: 'violet', chatIcon: 'RocketIcon' });
     });
 });

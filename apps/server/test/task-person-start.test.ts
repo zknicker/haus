@@ -26,7 +26,7 @@ test('the prompt is its first message and first turn, and the person is its star
     const request = {
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Find why the nightly export is slow',
         requestId: 'req-person-start',
         serverId: fixture.serverId,
@@ -63,7 +63,7 @@ test('a person starts a Task under a Captain, which carries its rules and stays 
         captainId: fixture.orbitAgentId,
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Tidy the release notes',
         requestId: 'req-person-captain',
         serverId,
@@ -99,7 +99,7 @@ test('a person start refuses an agent that is not an active Captain of this Serv
     const start = {
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Tidy the changelog',
         serverId,
     };
@@ -134,7 +134,7 @@ test('a person’s Task needs a Device they attached or a Shared one', async () 
         fixture.owner.trpc.task.start.mutate({
             computerId: fixture.computerId,
             model: 'gpt-5.6-sol',
-            projectId: fixture.channelId,
+            projectId: fixture.projectId,
             prompt: 'Not on my Machine',
             requestId: 'req-person-refused',
             serverId: fixture.serverId,
@@ -146,7 +146,7 @@ test('a person’s Task needs a Device they attached or a Shared one', async () 
     const shared = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'On a Shared Machine',
         requestId: 'req-person-shared',
         serverId: fixture.serverId,

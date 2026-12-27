@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { chatsTable } from '../postgres/schema.ts';
-import { visibleChats } from './chat-visibility.ts';
+import { followedChats, visibleChats } from './chat-visibility.ts';
 
 export type ChatListArchive = 'active' | 'all' | 'archived';
 
@@ -38,7 +38,7 @@ function unreadMessages(userId: string) {
         from chat_messages message
         where message.server_id = ${chatsTable.serverId}
             and message.chat_id = ${chatsTable.id}
-            and ${captainChatSubscribed(userId)}
+            and ${followedChats(userId)}
             and (message.author_user_id is null or message.author_user_id <> ${userId})
             and message.sequence > coalesce(
                 (
@@ -51,20 +51,6 @@ function unreadMessages(userId: string) {
                 0
             )
     `;
-}
-
-function captainChatSubscribed(userId: string) {
-    return sql`(
-        ${chatsTable.kind} <> 'captain'
-        or exists (
-            select 1
-            from captain_chat_members captain_member
-            where captain_member.server_id = ${chatsTable.serverId}
-                and captain_member.chat_id = ${chatsTable.id}
-                and captain_member.user_id = ${userId}
-                and captain_member.subscribed
-        )
-    )`;
 }
 
 function archiveFilter(archive: ChatListArchive) {

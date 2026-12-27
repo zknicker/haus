@@ -85,7 +85,11 @@ test('the badge count equals unread chat.list rows plus unread Tasks, across Ser
     await owner.trpc.chat.archiveChannel.mutate({ chatId: channelId, serverId });
     count = await expectStep(servers, count, -1);
 
-    await owner.trpc.chat.archiveChannel.mutate({ chatId: mentionChannelId, serverId });
+    await owner.trpc.task.archive.mutate({
+        expectedVersion: 1,
+        serverId,
+        taskId: mentionTask.id,
+    });
     count = await expectStep(servers, count, -1);
 
     const sideSlug = 'count-side';

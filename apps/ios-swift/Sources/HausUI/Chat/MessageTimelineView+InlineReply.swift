@@ -62,7 +62,9 @@ extension MessageTimelineView {
         return .forMessage(
             message,
             canReplyInline: allowsInlineReplies,
-            onReact: { $liftTarget.setWithoutAnimation(MessageLiftTarget(message: message, style: entry.style)) },
+            onReact: allowsReactions
+                ? { $liftTarget.setWithoutAnimation(MessageLiftTarget(message: message, style: entry.style)) }
+                : nil,
             onReply: { onSelectInlineReply(message) },
             onViewTurnDetails: onViewTurnDetails.map { open in { open(message) } }
         )

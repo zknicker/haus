@@ -7,14 +7,14 @@ import type { HausUser } from '../users/haus-user.ts';
 export async function requireStartAttachments(
     tx: Pick<HausDatabase, 'select'>,
     member: HausUser | null,
-    input: { attachmentIds?: string[] | undefined; projectId: string; serverId: string }
+    input: { attachmentIds?: string[] | undefined; serverId: string }
 ) {
     if (!(member && input.attachmentIds)) {
         return [];
     }
     return await requireMessageAttachments(tx, member, {
         attachmentIds: input.attachmentIds,
-        chatId: input.projectId,
+        chatId: null,
         serverId: input.serverId,
     });
 }

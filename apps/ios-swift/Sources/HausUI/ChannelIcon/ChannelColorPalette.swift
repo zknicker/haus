@@ -1,21 +1,6 @@
 import SwiftUI
 
-/// A channel's chosen appearance as the Server stores it: `icon` is a curated
-/// hugeicons export name (`RocketIcon`), `color` a palette preset id
-/// (`violet`). Both null means the default hash in a muted box.
-public struct ChannelAppearance: Hashable, Sendable {
-    public static let `default` = ChannelAppearance(icon: nil, color: nil)
-
-    public let icon: String?
-    public let color: String?
-
-    public init(icon: String?, color: String?) {
-        self.icon = icon
-        self.color = color
-    }
-}
-
-/// One channel color preset. `light` and `dark` are the glyph tints; the box
+/// One Project color preset. `light` and `dark` are the glyph tints; the box
 /// background is the same tint at a low alpha.
 public struct ChannelColorPreset: Hashable, Sendable {
     public let id: String
@@ -33,10 +18,10 @@ public struct ChannelColorPreset: Hashable, Sendable {
     }
 }
 
-/// The 18 channel color presets, mirroring
+/// The 18 Project color presets, mirroring
 /// `apps/website/src/components/chats/channel-color-options.ts`, which stays the
-/// source of truth. Channels store the preset id, so changing a hex here
-/// restyles every channel that already picked that preset.
+/// source of truth. Projects store the preset id, so changing a hex here
+/// restyles every Project that already picked that preset.
 public enum ChannelColorPalette {
     public static let presets: [ChannelColorPreset] = [
         preset("slate", light: 0x475569, dark: 0x94A3B8),

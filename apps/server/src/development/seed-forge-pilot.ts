@@ -35,8 +35,8 @@ export async function seedDevelopmentForgePilot(
         if (!computer) {
             return;
         }
-        const tech = await ensureTechProject(tx, input);
-        await ensureForgeAgent(tx, { ...input, computerId: computer.id, projectId: tech.chatId });
+        const tech = await ensureTechProject(tx, input.serverId);
+        await ensureForgeAgent(tx, { ...input, computerId: computer.id, projectId: tech.id });
         const forge: IssueActor = { agentId: forgePilotAgentId, kind: 'captain' };
         const owner: IssueActor = { kind: 'user', userId: input.userId };
         const ready = await ensureFixtureIssue(tx, {
@@ -46,7 +46,7 @@ export async function seedDevelopmentForgePilot(
             number: 30,
             owner,
             priority: 'high',
-            projectId: tech.chatId,
+            projectId: tech.id,
             serverId: input.serverId,
             state: 'todo',
             title: 'Investigate recurring MerchBase disconnects',
@@ -58,7 +58,7 @@ export async function seedDevelopmentForgePilot(
             number: 52,
             owner,
             priority: 'normal',
-            projectId: tech.chatId,
+            projectId: tech.id,
             serverId: input.serverId,
             state: 'in_progress',
             title: 'Refresh the MerchBase connector token',
@@ -69,7 +69,7 @@ export async function seedDevelopmentForgePilot(
             number: 60,
             owner,
             priority: 'normal',
-            projectId: tech.chatId,
+            projectId: tech.id,
             serverId: input.serverId,
             state: 'todo',
             title: 'Reset the MerchBase connector after approval',
@@ -80,7 +80,7 @@ export async function seedDevelopmentForgePilot(
             number: 59,
             owner,
             priority: 'low',
-            projectId: tech.chatId,
+            projectId: tech.id,
             serverId: input.serverId,
             state: 'todo',
             title: 'Recheck the next MerchBase disconnect',
@@ -174,31 +174,18 @@ async function ensureForgeAgent(
     await ensureDeliveryState(tx, { agentId: forgePilotAgentId, serverId: input.serverId });
 }
 
-async function ensureTechProject(tx: HausDatabase, input: { serverId: string; userId: string }) {
+async function ensureTechProject(tx: HausDatabase, serverId: string) {
     const [existing] = await tx
-        .select({ chatId: projectsTable.chatId, taskKeyId: projectsTable.taskKeyId })
+        .select({ id: projectsTable.id })
         .from(projectsTable)
-        .innerJoin(chatsTable, eq(chatsTable.id, projectsTable.chatId))
-        .innerJoin(taskKeysTable, eq(taskKeysTable.id, projectsTable.taskKeyId))
-        .where(
-            and(
-                eq(projectsTable.serverId, input.serverId),
-                eq(chatsTable.serverId, input.serverId),
-                eq(chatsTable.name, techProjectName)
-            )
-        )
+        .where(and(eq(projectsTable.serverId, serverId), eq(projectsTable.name, techProjectName)))
         .limit(1);
     if (existing) {
         return existing;
     }
-    const chatId = createOpaqueId('cht');
-    const { taskKeyId } = await insertProject(tx, {
-        chat: { id: chatId, name: techProjectName },
-        key: 'TECH',
-        serverId: input.serverId,
-        userIds: [input.userId],
-    });
-    return { chatId, taskKeyId };
+    const id = createOpaqueId('prj');
+    await insertProject(tx, { id, key: 'TECH', name: techProjectName, serverId });
+    return { id };
 }
 
 async function ensureFixtureIssue(
@@ -227,7 +214,7 @@ async function ensureFixtureIssue(
             and(
                 eq(taskKeysTable.serverId, input.serverId),
                 eq(projectsTable.serverId, input.serverId),
-                eq(projectsTable.chatId, input.projectId)
+                eq(projectsTable.id, input.projectId)
             )
         )
         .limit(1);

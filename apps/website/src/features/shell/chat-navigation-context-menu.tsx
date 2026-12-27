@@ -8,7 +8,7 @@ import { type ChatNavigationEntry, useListedChat } from '../../hooks/servers/use
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
 import { ChannelContextMenuItems } from '../servers/chat/chat-context-menu-items.tsx';
 import { type ChannelActions, useChannelActions } from '../servers/chat/use-channel-actions.tsx';
-import { serverChatRoute, serverRoute, settingsProjectRoute } from '../servers/server-routes.ts';
+import { serverChatRoute, serverRoute } from '../servers/server-routes.ts';
 import { DmNavigationContextMenu } from './dm-navigation-context-menu.tsx';
 import { ElsewhereItems, runElsewhereItem, useElsewhereOpeners } from './open-elsewhere-items.tsx';
 import { RowMoreActions } from './row-more-actions.tsx';
@@ -39,7 +39,7 @@ export function ChatNavigationContextMenu({
     return (
         <ChannelNavigationContextMenu
             chatId={chat.id}
-            chatName={chat.name ?? 'project'}
+            chatName={chat.name ?? 'channel'}
             isCurrent={isCurrent}
             serverId={chat.serverId}
             slug={slug}
@@ -69,7 +69,6 @@ function ChannelNavigationContextMenu({
     const actions = useChannelActions({
         onDeleted: isCurrent ? () => navigate(serverRoute(slug), { replace: true }) : undefined,
         openFiles: openers?.openFiles,
-        openSettings: (projectId) => navigate(settingsProjectRoute(slug, projectId)),
         slug,
     });
 
@@ -143,7 +142,7 @@ function ChannelRowMenu({
         <Menu aria-label={`${chatName} actions`} onAction={onAction}>
             <ContextMenu.Item id="open" textValue={`Open ${chatName}`}>
                 <Icon aria-hidden="true" icon={ArrowUpRight01Icon} size={16} />
-                <Label>Open project</Label>
+                <Label>Open channel</Label>
             </ContextMenu.Item>
             {elsewhere ? <ElsewhereItems /> : null}
             <Separator />

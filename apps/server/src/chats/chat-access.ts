@@ -1,13 +1,19 @@
 import { and, eq, isNull } from 'drizzle-orm';
-import { alias } from 'drizzle-orm/pg-core';
+import { isChannelMember } from '../channels/channel-members.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
+import {
+    chatProjectJoin,
+    chatProjectsTable,
+    chatTaskJoin,
+    chatTasksTable,
+} from '../tasks/task-chat-project.ts';
 import type { HausUser } from '../users/haus-user.ts';
+import { PersonOutsideChannelError } from './chat-lane-errors.ts';
 import { visibleChats } from './chat-visibility.ts';
 
 type ChatReader = Pick<HausDatabase, 'select'>;
-const parentChatsTable = alias(chatsTable, 'parent_chat');
 
 export class ChatNotFoundError extends Error {
     constructor() {
@@ -25,7 +31,7 @@ export class ChatAccessDeniedError extends Error {
 
 export class ChatArchivedError extends Error {
     constructor() {
-        super('This channel is archived. Restore it before adding new work.');
+        super('This Project is archived. Restore it before adding new work.');
         this.name = 'ChatArchivedError';
     }
 }
@@ -40,9 +46,10 @@ export interface AccessibleChat {
     id: string;
     kind: 'captain' | 'channel' | 'dm' | 'task';
     lastMessageSequence: number;
-    parentArchivedAt: Date | null;
-    parentChatId: string | null;
+    name: string | null;
     serverId: string;
+    taskProjectArchivedAt: Date | null;
+    taskProjectId: string | null;
 }
 
 export async function requireChatAccess(
@@ -80,6 +87,18 @@ export async function requireChatWriteAccess(
     member: HausUser | null,
     input: { chatId: string; serverId: string }
 ) {
+    const chat = await requireDecisionAnswerAccess(db, member, input);
+    if (member && chat.kind === 'channel') {
+        await requireJoined(db, chat, member.id);
+    }
+    return chat;
+}
+
+export async function requireDecisionAnswerAccess(
+    db: ChatReader,
+    member: HausUser | null,
+    input: { chatId: string; serverId: string }
+) {
     const chat = await requireChatAccess(db, member, input);
     assertChatWritable(chat);
     return chat;
@@ -91,20 +110,12 @@ export async function requireChatWritable(
 ) {
     const [chat] = await db
         .select({
-            archivedAt: chatsTable.archivedAt,
-            id: chatsTable.id,
-            parentArchivedAt: parentChatsTable.archivedAt,
-            parentChatId: chatsTable.parentChatId,
-            parentDeletedAt: parentChatsTable.deletedAt,
+            taskProjectArchivedAt: chatProjectsTable.archivedAt,
+            taskProjectDeletedAt: chatProjectsTable.deletedAt,
         })
         .from(chatsTable)
-        .leftJoin(
-            parentChatsTable,
-            and(
-                eq(parentChatsTable.serverId, chatsTable.serverId),
-                eq(parentChatsTable.id, chatsTable.parentChatId)
-            )
-        )
+        .leftJoin(...chatTaskJoin)
+        .leftJoin(...chatProjectJoin)
         .where(
             and(
                 eq(chatsTable.serverId, input.serverId),
@@ -113,13 +124,10 @@ export async function requireChatWritable(
             )
         )
         .limit(1);
-    if (!chat) {
+    if (!chat || chat.taskProjectDeletedAt) {
         throw new ChatNotFoundError();
     }
-    if (chat.parentChatId && chat.parentDeletedAt) {
-        throw new ChatNotFoundError();
-    }
-    assertChatWritable({ archivedAt: chat.archivedAt, parentArchivedAt: chat.parentArchivedAt });
+    assertChatWritable(chat);
 }
 
 export async function findChatAccess(
@@ -138,19 +146,14 @@ export async function findChatAccess(
             id: chatsTable.id,
             kind: chatsTable.kind,
             lastMessageSequence: chatsTable.lastMessageSequence,
-            parentChatId: chatsTable.parentChatId,
-            parentArchivedAt: parentChatsTable.archivedAt,
+            name: chatsTable.name,
             serverId: chatsTable.serverId,
+            taskProjectArchivedAt: chatProjectsTable.archivedAt,
+            taskProjectId: chatTasksTable.projectId,
         })
         .from(chatsTable)
-        .leftJoin(
-            parentChatsTable,
-            and(
-                eq(parentChatsTable.serverId, chatsTable.serverId),
-                eq(parentChatsTable.id, chatsTable.parentChatId),
-                isNull(parentChatsTable.deletedAt)
-            )
-        )
+        .leftJoin(...chatTaskJoin)
+        .leftJoin(...chatProjectJoin)
         .where(
             and(
                 eq(chatsTable.serverId, input.serverId),
@@ -172,15 +175,26 @@ export async function findChatAccess(
               id: chat.id,
               kind: chat.kind,
               lastMessageSequence: chat.lastMessageSequence,
-              parentChatId: chat.parentChatId,
-              parentArchivedAt: chat.parentArchivedAt,
+              name: chat.name,
               serverId: chat.serverId,
+              taskProjectArchivedAt: chat.taskProjectArchivedAt,
+              taskProjectId: chat.taskProjectId,
           }
         : null;
 }
 
-function assertChatWritable(chat: { archivedAt: Date | null; parentArchivedAt: Date | null }) {
-    if (chat.archivedAt || chat.parentArchivedAt) {
+async function requireJoined(db: ChatReader, chat: AccessibleChat, userId: string) {
+    if (await isChannelMember(db, { chatId: chat.id, serverId: chat.serverId, userId })) {
+        return;
+    }
+    if (!chat.name) {
+        throw new Error(`Channel ${chat.id} has no name.`);
+    }
+    throw new PersonOutsideChannelError(chat.name);
+}
+
+function assertChatWritable(chat: { taskProjectArchivedAt: Date | null }) {
+    if (chat.taskProjectArchivedAt) {
         throw new ChatArchivedError();
     }
 }

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import type { Chat } from '@haus/api';
+import { testChat } from '../../features/chats/chat.fixture.ts';
 import { chatsToWarm } from './use-idle-warming.ts';
 
 test('warms unread Chats first, then the most recently active, without repeats', () => {
@@ -11,34 +11,17 @@ test('warms unread Chats first, then the most recently active, without repeats',
         chat('never', null, 0),
     ];
 
-    const warmed = (count: number) => chatsToWarm(chats, count).map(({ id }) => id);
+    const warmed = (count: number) => chatsToWarm(chats, 'usr_pat', count).map(({ id }) => id);
     expect(warmed(2)).toEqual(['unread_recent', 'unread_old', 'recent']);
     expect(warmed(10)).toEqual(['unread_recent', 'unread_old', 'recent', 'quiet', 'never']);
 });
 
+test('leaves channels the person has not joined cold', () => {
+    const outside = testChat({ id: 'cht_outside', participantUserIds: ['usr_sam'] });
+    const dm = testChat({ id: 'cht_dm', kind: 'dm', name: null });
+    expect(chatsToWarm([outside, dm], 'usr_pat', 10).map(({ id }) => id)).toEqual(['cht_dm']);
+});
+
 function chat(id: string, lastActivityAt: string | null, unreadCount: number) {
-    return {
-        archivedAt: null,
-        archivedByUserId: null,
-        captainChat: null,
-        color: null,
-        createdAt: '2026-01-01T00:00:00Z',
-        description: null,
-        icon: null,
-        id,
-        isAll: false,
-        kind: 'channel',
-        lastActivityAt,
-        lastMessage: null,
-        lastMessageSequence: 0,
-        name: id,
-        participantAgentIds: [],
-        participantUserIds: [],
-        peerAgentDisplayName: null,
-        peerAgentId: null,
-        peerAgentRetired: false,
-        peerUserId: null,
-        serverId: 'srv_one',
-        unreadCount,
-    } satisfies Chat;
+    return testChat({ id, lastActivityAt, name: id, participantUserIds: ['usr_pat'], unreadCount });
 }

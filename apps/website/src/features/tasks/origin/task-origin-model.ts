@@ -18,7 +18,7 @@ export function originPlace(
         const captain = agents.find((agent) => agent.id === chat.peerAgentId);
         return captain ? `${captain.displayName}’s Captain chat` : 'Captain chat';
     }
-    return 'DM';
+    return chat ? 'DM' : 'Chat';
 }
 
 export function originAuthor(

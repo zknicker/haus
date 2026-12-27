@@ -39,7 +39,6 @@ export function ReferencePreviewMark({
     return (
         <MentionAppearanceIcon
             agentAvatar={appearance.agentAvatar}
-            channelAppearance={appearance.channelAppearance}
             className={cn('size-[18px] shrink-0', className)}
             icon={appearance.icon}
             iconDataUrl={appearance.iconDataUrl}

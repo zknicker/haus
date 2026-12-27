@@ -4,7 +4,6 @@ import type { HausClient } from './haus-client.ts';
 
 const fixture = agentCreationFixture();
 let bea: HausClient;
-let beaUserId: string;
 let taskAgentId: string;
 let taskId: string;
 
@@ -15,11 +14,10 @@ beforeAll(async () => {
         serverId: fixture.serverId,
     });
     await bea.trpc.invitation.accept.mutate({ token });
-    beaUserId = await fixture.readUserId('user_task_journal_bea');
     const { task } = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt: 'Profile the nightly export',
         requestId: 'req-task-journal-access',
         serverId: fixture.serverId,
@@ -28,21 +26,17 @@ beforeAll(async () => {
     taskId = task.id;
 });
 
-test('a member outside the Task chat cannot read its journal', async () => {
+test('a person outside the Server cannot read a Task journal', async () => {
     await expect(
-        bea.trpc.agent.executionJournal.query({
+        fixture.outsider.trpc.agent.executionJournal.query({
             agentId: taskAgentId,
             runId: 'run_task',
             serverId: fixture.serverId,
         })
-    ).rejects.toThrow(/Owner or Admin, or a reader of the Task chat/);
+    ).rejects.toMatchObject({ data: { code: 'FORBIDDEN' } });
 });
 
-test('a reader of the Task chat reads and watches its agent journal', async () => {
-    await fixture.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${fixture.serverId}, ${fixture.channelId}, ${beaUserId})
-    `;
+test('any Server member reads and watches a Task journal', async () => {
     const input = { agentId: taskAgentId, runId: 'run_task', serverId: fixture.serverId };
     await expect(bea.trpc.agent.executionJournal.query(input)).resolves.toMatchObject({
         status: 'missing',

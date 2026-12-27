@@ -98,7 +98,7 @@ struct ServerSearchView: View {
 
     private var prompt: String {
         if scope == .chat, let scopeChat { return "Search \(scopeLabel(scopeChat))" }
-        return "Projects, Captains, and messages"
+        return "Channels, Captains, and messages"
     }
 
     private func scopeLabel(_ chat: ChatPresentation) -> String {
@@ -141,14 +141,14 @@ struct ServerSearchView: View {
                         "No matches",
                         systemImage: "text.magnifyingglass",
                         description: Text(scopedChatID == nil
-                            ? "Try a project, a Captain name, or a different phrase."
+                            ? "Try a channel, a Captain name, or a different phrase."
                             : "Try a different phrase, or search everywhere.")
                     )
                 } else if query.isEmpty {
                     ContentUnavailableView(
                         "Search Haus",
                         systemImage: "magnifyingglass",
-                        description: Text("Find a project or Captain, or a message anyone has sent.")
+                        description: Text("Find a channel or Captain, or a message anyone has sent.")
                     )
                 }
                 SearchProgressBadge(isSearching: search.isSearching)

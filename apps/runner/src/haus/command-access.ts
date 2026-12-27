@@ -23,12 +23,11 @@ const commandTable: Readonly<Record<string, Readonly<Record<string, CommandAcces
     attachment: { upload: reads('--path'), view: writes('--output') },
     channel: {
         add: serverOnly,
-        info: serverOnly,
-        join: serverOnly,
+        archive: serverOnly,
+        create: serverOnly,
         leave: serverOnly,
+        list: serverOnly,
         members: serverOnly,
-        mute: serverOnly,
-        unmute: serverOnly,
     },
     claim: {
         [bare]: serverOnly,

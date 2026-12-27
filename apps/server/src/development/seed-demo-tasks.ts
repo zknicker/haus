@@ -42,7 +42,7 @@ export async function seedServerDemoTasks(
     tx: Tx,
     input: {
         agents: { blippyId: string; tinyId: string };
-        channels: { allId: string; demoId: string };
+        channels: { allId: string; productId: string };
         computerId: string;
         messages: {
             auditTaskMessageId: string;
@@ -51,6 +51,7 @@ export async function seedServerDemoTasks(
             shipTaskMessageId: string;
             sizeCapMessageId: string;
         };
+        projectId: string;
         serverId: string;
         userId: string;
     }
@@ -63,7 +64,7 @@ export async function seedServerDemoTasks(
     const inAll = (messageId: string) => ({ chatId: channels.allId, messageId });
     const [ship] = await seedDemoTasks(tx, {
         computerId: input.computerId,
-        projectId: channels.demoId,
+        projectId: input.projectId,
         serverId: input.serverId,
         tasks: [
             {
@@ -92,7 +93,7 @@ export async function seedServerDemoTasks(
             },
             {
                 createdBy: blippy,
-                origin: { chatId: channels.demoId, messageId: messages.polishMessageId },
+                origin: { chatId: channels.productId, messageId: messages.polishMessageId },
                 title: 'Sign off on the core flow polish list',
             },
             {
@@ -118,7 +119,7 @@ export async function seedServerDemoTasks(
     } as const;
     await seedDemoTasks(tx, {
         computerId: input.computerId,
-        projectId: channels.demoId,
+        projectId: input.projectId,
         serverId: input.serverId,
         tasks: [
             {
@@ -178,8 +179,6 @@ export async function seedDemoTasks(
             kind: 'task' as const,
             lastActivityAt: task.conversation?.length ? now : null,
             lastMessageSequence: task.conversation?.length ?? 0,
-            parentChatId: projectId,
-            parentChatKind: 'channel' as const,
             serverId,
         }))
     );

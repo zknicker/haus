@@ -31,6 +31,3 @@ export interface ServerDetail extends ServerSummary {
     channels: ServerChannel[];
     viewerUserId: string;
 }
-
-export const allChannelName = 'all';
-export const allChannelDescription = 'General channel for all members and team-wide announcements.';

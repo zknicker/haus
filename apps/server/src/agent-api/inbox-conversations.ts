@@ -115,10 +115,17 @@ export function conversationsSql(runner: ResolvedRunner) {
             end as target
         from chats
         join agents me on me.server_id = chats.server_id and me.id = ${agentId}
-        left join chats parent
-            on parent.server_id = chats.server_id and parent.id = chats.parent_chat_id
+        left join tasks chat_task
+            on chat_task.server_id = chats.server_id and chat_task.chat_id = chats.id
+        left join projects project
+            on project.server_id = chat_task.server_id and project.id = chat_task.project_id
         cross join lateral (
-            select chats.kind = 'channel' and chats.id <> me.home_project_id as outside
+            select chats.kind = 'channel' and not exists (
+                select 1 from channel_members member
+                where member.server_id = chats.server_id
+                  and member.chat_id = chats.id
+                  and member.agent_id = ${agentId}
+            ) as outside
         ) place
         cross join lateral (
             select coalesce((
@@ -130,7 +137,7 @@ export function conversationsSql(runner: ResolvedRunner) {
         ) position
         cross join lateral (
             select
-                -- A channel outside the home lists only what reached the Agent, so never scan its backlog.
+                -- A channel the Agent is not in lists only what reached the Agent, so never scan its backlog.
                 case when place.outside then 0 else (
                     select count(*)::integer from chat_messages unread
                     where unread.server_id = chats.server_id
@@ -174,18 +181,13 @@ export function conversationsSql(runner: ResolvedRunner) {
             and latest_human.user_id = latest.author_user_id
         where chats.server_id = ${serverId}
           and chats.deleted_at is null
-          and (parent.id is null or parent.deleted_at is null)
+          and project.deleted_at is null
           and ${visibleChatSql(runner)}
           and (
               -- Reading a Task is open, but this list follows hearing: no Task is
               -- heard ambiently, so only the agent's own Task and the Tasks it follows.
               chats.kind <> 'task'
-              or exists (
-                  select 1 from tasks own_task
-                  where own_task.server_id = chats.server_id
-                    and own_task.chat_id = chats.id
-                    and own_task.agent_id = ${agentId}
-              )
+              or chat_task.agent_id = ${agentId}
               or exists (
                   select 1 from agent_task_follows follow
                   where follow.server_id = chats.server_id
@@ -194,7 +196,6 @@ export function conversationsSql(runner: ResolvedRunner) {
                     and follow.followed
               )
           )
-          and (chats.kind in ('channel', 'captain') or parent.kind = 'channel')
           and case when place.outside then counts.heard > 0 else counts.unread > 0 end
     `;
 }

@@ -1,6 +1,6 @@
 import { parseAgentReferenceTarget, parseHausRichReferences } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
-import { listHearers } from '../agent-delivery/hearing.ts';
+import { isChannelMember, listChannelCaptains } from '../channels/channel-members.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentMessageFollowsTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
 
@@ -45,7 +45,7 @@ export async function ensureInlineReplyParticipants(
     if (chat.kind !== 'channel') {
         return rootMessageId;
     }
-    const eligible = await listHearers(db, { projectId: input.chatId, serverId: input.serverId });
+    const eligible = await listChannelCaptains(db, input);
     if (eligible.length === 0) {
         return rootMessageId;
     }
@@ -156,8 +156,7 @@ export async function followInlineReplyForMessage(
         serverId: input.serverId,
     });
     const rootMessageId = message.replyRootMessageId ?? input.messageId;
-    const hearers = await listHearers(db, { projectId: input.chatId, serverId: input.serverId });
-    if (!hearers.some((agent) => agent.id === input.agentId)) {
+    if (!(await isChannelMember(db, input))) {
         return message.replyToMessageId !== null;
     }
     await db

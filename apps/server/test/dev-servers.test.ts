@@ -5,8 +5,9 @@ import {
     type InvocationHarness,
     startInvocationHarness,
 } from './agent-invocations.fixture.ts';
-import type { HausClient } from './haus-client.ts';
+import { createHausClient, type HausClient } from './haus-client.ts';
 import { addMember } from './model-connection.fixture.ts';
+import { createTestProject } from './project.fixture.ts';
 import { collectStream } from './realtime-stream.ts';
 import { seedTaskAgent } from './task-agent.fixture.ts';
 
@@ -14,32 +15,30 @@ const subject = 'user_dev_servers_member';
 let setup: InvocationHarness;
 let computer: FrameClient;
 let member: HausClient;
-let openProjectId: string;
-let closedProjectId: string;
+let outsider: HausClient;
+let projectId: string;
 
 beforeAll(async () => {
     setup = await startInvocationHarness({ slug: 'task-dev-servers' });
     const { owner, serverId } = setup;
-    const project = async (name: string) =>
-        (await owner.trpc.project.create.mutate({ name, serverId })).chat.id;
-    openProjectId = await project('open-door');
-    closedProjectId = await project('closed-door');
+    projectId = (await createTestProject(owner, { name: 'open-door', serverId })).id;
     member = await addMember(setup.harness, setup, subject);
-    await setup.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${openProjectId}, ${setup.harness.humans.userIdForSubject(subject)})
-        on conflict do nothing`;
+    outsider = createHausClient(
+        setup.harness,
+        await setup.harness.humans.mintSessionToken(`${subject}_outsider`)
+    );
     computer = await connectComputer(setup.harness, setup.computerCredential);
 });
 
 afterAll(async () => {
     computer?.close();
     member?.close();
+    outsider?.close();
     await setup?.close();
 });
 
 test('a Task lists its own servers, and only the person who attached the Computer can open them', async () => {
-    const [one, two] = [await startTask(openProjectId), await startTask(openProjectId)];
+    const [one, two] = [await startTask(), await startTask()];
     const changes = watch(setup.owner);
     await changes.started;
     report([
@@ -63,27 +62,24 @@ test('a Task lists its own servers, and only the person who attached the Compute
     changes.stop();
 });
 
-test('a person who cannot open the Task can neither see nor stop its servers', async () => {
-    const [closed, open] = [await startTask(closedProjectId), await startTask(openProjectId)];
-    const theirs = watch(member);
-    await theirs.started;
-    report([
-        { agentId: closed.agentId, port: 3000 },
-        { agentId: open.agentId, port: 4000 },
-    ]);
-    const refusal = 'You are not a participant in this Chat.';
+test('a person outside the Server can neither see nor stop its servers', async () => {
+    const { agentId, scope } = await startTask();
+    const changes = watch(member);
+    await changes.started;
+    report([{ agentId, port: 3000 }]);
+    await untilTask(changes, scope.taskId);
+    const refusal = { data: { code: 'FORBIDDEN' } };
 
-    expect(await untilTask(theirs, open.scope.taskId)).not.toContain(closed.scope.taskId);
-    await expect(member.trpc.devServer.list.query(closed.scope)).rejects.toThrow(refusal);
+    await expect(outsider.trpc.devServer.list.query(scope)).rejects.toMatchObject(refusal);
     await expect(
-        member.trpc.devServer.stop.mutate({ ...closed.scope, port: 3000 })
-    ).rejects.toThrow(refusal);
+        outsider.trpc.devServer.stop.mutate({ ...scope, port: 3000 })
+    ).rejects.toMatchObject(refusal);
     expect(stops()).toEqual([]);
-    theirs.stop();
+    changes.stop();
 });
 
 test('Stop asks the Computer for that port of that Task, and says why when it fails', async () => {
-    const { agentId, scope } = await startTask(openProjectId);
+    const { agentId, scope } = await startTask();
     const stopping = member.trpc.devServer.stop.mutate({ ...scope, port: 3000 });
     const asked = await computer.next(({ type }) => type === 'dev-server-stop');
     expect(asked.operation).toEqual({ agentId, port: 3000 });
@@ -102,7 +98,7 @@ test('Stop asks the Computer for that port of that Task, and says why when it fa
 });
 
 test('an archived Task that still serves a page is archived on the Computer again', async () => {
-    const { agentId, scope } = await startTask(openProjectId);
+    const { agentId, scope } = await startTask();
     await setup.harness.sql`update tasks set archived_at = now() where id = ${scope.taskId}`;
     report([{ agentId, port: 3000 }]);
 
@@ -112,7 +108,7 @@ test('an archived Task that still serves a page is archived on the Computer agai
 });
 
 test('a Computer that goes offline lists nothing', async () => {
-    const { agentId, scope } = await startTask(openProjectId);
+    const { agentId, scope } = await startTask();
     const changes = watch(setup.owner);
     await changes.started;
     report([{ agentId, port: 3000 }]);
@@ -124,7 +120,7 @@ test('a Computer that goes offline lists nothing', async () => {
     changes.stop();
 });
 
-async function startTask(projectId: string) {
+async function startTask() {
     const { agentId, taskId } = await seedTaskAgent(setup.harness, {
         captainId: setup.agentId,
         computerId: setup.computerId,

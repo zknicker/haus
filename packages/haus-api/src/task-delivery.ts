@@ -10,6 +10,7 @@ export const agentTaskSendInputSchema = z
     .object({
         body: z.string().trim().min(1).max(20_000),
         delivery: taskDeliveryModeSchema.default('steer'),
+        done: z.boolean().default(false),
         task: z.string().trim().min(1).max(128),
     })
     .strict();

@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { createTestChannel, joinTestChannel } from './channel.fixture.ts';
 import {
     computerId,
     mintRunner,
@@ -7,8 +8,6 @@ import {
     agentGet,
     suiteState,
 } from './haus-agent-run.fixture.ts';
-import { homeAgentsInChannel } from './project-home.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
 
 export function registerAgentMessageReferencesPersistCases() {
     test('Agent message references persist as stable Agent and Chat links', async () => {
@@ -28,7 +27,7 @@ export function registerAgentMessageReferencesPersistCases() {
             runtimeId: 'codex',
             serverId: suiteState.serverId,
         });
-        const channel = await createTestProject(suiteState.owner, {
+        const channel = await createTestChannel(suiteState.owner, {
             agentIds: [suiteState.agentId, blippy.agent.id, tiny.agent.id],
             name: 'canonical-product',
             serverId: suiteState.serverId,
@@ -39,7 +38,7 @@ export function registerAgentMessageReferencesPersistCases() {
         values (${unjoinedChannelId}, ${suiteState.serverId}, 'channel', 'unjoined-product')
     `;
         await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${suiteState.serverId}, ${unjoinedChannelId}, ${suiteState.ownerUserId})
     `;
         const minted = await mintRunner({
@@ -141,12 +140,14 @@ export function registerAgentMessageReferencesPersistCases() {
         values (${channelId}, ${suiteState.serverId}, 'channel', 'dispatch')
     `;
         await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${suiteState.serverId}, ${channelId}, ${suiteState.ownerUserId})
     `;
-        await homeAgentsInChannel(suiteState.harness.sql, suiteState.serverId, channelId, [
-            suiteState.agentId,
-        ]);
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId],
+            chatId: channelId,
+            serverId: suiteState.serverId,
+        });
         const minted = await mintRunner({
             chatId: suiteState.captainChatId,
             runId: 'run_target_1',

@@ -24,7 +24,7 @@ struct ChatsAndDraftsTests {
     func resetIsUnknown() {
         let chats = ChatsModel()
         chats.chats = HausPreviewFixtures.chats
-        chats.markedReadThrough["chat_all"] = 1
+        chats.markedReadThrough["chat_planning"] = 1
         chats.reset()
 
         #expect(chats.chats.isEmpty)

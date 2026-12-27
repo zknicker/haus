@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import {
     computerId,
     mintRunner,
@@ -8,7 +9,6 @@ import {
     agentPost,
     suiteState,
 } from './haus-agent-run.fixture.ts';
-import { homeAgentsInChannel } from './project-home.fixture.ts';
 
 export function registerAgentClaimCreationReplayCases() {
     test('Agent claim creation is replay-safe and directly wakes an assigned peer', async () => {
@@ -18,7 +18,7 @@ export function registerAgentClaimCreationReplayCases() {
         values (${channelId}, ${suiteState.serverId}, 'channel', 'claim-delegation')
     `;
         await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${suiteState.serverId}, ${channelId}, ${suiteState.ownerUserId})
     `;
         const peer = await createHomedAgent(suiteState.owner, {
@@ -29,10 +29,11 @@ export function registerAgentClaimCreationReplayCases() {
             runtimeId: 'codex',
             serverId: suiteState.serverId,
         });
-        await homeAgentsInChannel(suiteState.harness.sql, suiteState.serverId, channelId, [
-            suiteState.agentId,
-            peer.agent.id,
-        ]);
+        await joinTestChannel(suiteState.harness.sql, {
+            agentIds: [suiteState.agentId, peer.agent.id],
+            chatId: channelId,
+            serverId: suiteState.serverId,
+        });
         const minted = await mintRunner({
             chatId: suiteState.captainChatId,
             runId: 'run_claim_peer_assignment',

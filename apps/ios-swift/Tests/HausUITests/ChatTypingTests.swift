@@ -162,6 +162,7 @@ struct ChatTypingTests {
             author: .agent(agentID: agent, profile: nil),
             body: .text,
             cause: nil,
+            channelPosts: [],
             chatID: "chat_1",
             content: "Here it is.",
             createdAt: Date(),

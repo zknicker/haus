@@ -84,7 +84,7 @@ export async function ensureBacklogTasks(db: HausDatabase, context: InboxSeedCon
         }
         await seedDemoTasks(db, {
             computerId: context.computerId,
-            projectId: context.productChatId,
+            projectId: context.productProjectId,
             serverId,
             tasks,
         });

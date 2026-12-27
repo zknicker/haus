@@ -47,7 +47,7 @@ beforeAll(async () => {
             .slice(-8)
             .toLowerCase()
             .replaceAll(/[^a-z0-9]/gu, 'a')}`,
-        homeProjectId: board.seed.channelId,
+        homeProjectId: board.projectId,
         homeTimezone: 'UTC',
         id: forgePilotAgentId,
         serverId: board.seed.serverId,
@@ -99,7 +99,7 @@ test('Captain wait writes one hosted wake, clears it, and wakes once on dependen
         connection.db,
         { kind: 'user', userId: board.seed.userId },
         {
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             title: 'Connector dependency',
         }
@@ -109,7 +109,7 @@ test('Captain wait writes one hosted wake, clears it, and wakes once on dependen
         { kind: 'user', userId: board.seed.userId },
         {
             assignee: { agentId: forgePilotAgentId, kind: 'captain' },
-            projectId: board.seed.channelId,
+            projectId: board.projectId,
             serverId: board.seed.serverId,
             title: 'Wait for connector dependency',
         }
@@ -260,12 +260,12 @@ test('Captain wait writes one hosted wake, clears it, and wakes once on dependen
 });
 
 test('a Decision link refreshes the Inbox, stays private and disappears when parked', async () => {
-    const { serverId, userId, channelId } = board.seed;
+    const { serverId, userId } = board.seed;
     const actor = { kind: 'user', userId } as const;
     const captain = { kind: 'captain', agentId: forgePilotAgentId } as const;
     const { issue } = await createIssue(connection.db, actor, {
         assignee: captain,
-        projectId: channelId,
+        projectId: board.projectId,
         serverId,
         state: 'todo',
         title: 'Approve connector reset',

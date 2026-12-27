@@ -50,7 +50,7 @@ export async function resolveClaimAssignee(
         serverId: input.serverId,
     });
     if (!participates) {
-        throw new InvalidClaimAssigneeError('The assigned Agent must belong to the parent Chat.');
+        throw new InvalidClaimAssigneeError('The assigned Captain must be in this channel.');
     }
     return { agentId, handle: agent.handle } satisfies ResolvedClaimAssignee;
 }
@@ -74,6 +74,8 @@ async function agentTakesPartInChat(
         return false;
     }
     const lane = await readChatLane(db, input);
-    const isCaptain = lane?.everyone.some((agent) => agent.id === input.agentId);
-    return !(lane && isCaptain) || lane.members.some((agent) => agent.id === input.agentId);
+    if (!lane || lane.members.some((agent) => agent.id === input.agentId)) {
+        return true;
+    }
+    return lane.kind === 'task' && !lane.everyone.some((agent) => agent.id === input.agentId);
 }

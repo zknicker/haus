@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
-import { fire, agentRequest, readUserId, suiteState } from './haus-trigger-api.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
+import { fire, agentRequest, suiteState } from './haus-trigger-api.fixture.ts';
 
 export function registerEveryAgentItsOwnCases() {
     test('keeps every Agent to its own triggers', async () => {
@@ -27,13 +27,13 @@ export function registerEveryAgentItsOwnCases() {
         ).resolves.toMatchObject({ status: 200 });
     });
 
-    test('refuses an anchor the Agent cannot reach or write', async () => {
+    test('refuses an anchor the Agent cannot reach or post in', async () => {
         const room = {
             agentIds: [suiteState.doomedAgentId],
             name: 'private-room',
             serverId: suiteState.serverId,
         };
-        const privateChannel = await createTestProject(suiteState.owner, room);
+        const privateChannel = await createTestChannel(suiteState.owner, room);
         const otherCaptainChat = await suiteState.owner.trpc.chat.send.mutate({
             agentId: suiteState.doomedAgentId,
             content: 'Not for Sage',
@@ -49,22 +49,41 @@ export function registerEveryAgentItsOwnCases() {
 
         const unreachable = await suiteState.owner.trpc.chat.send.mutate({
             chatId: privateChannel.id,
-            content: 'Archived soon',
+            content: 'Members only',
             nonce: 'trigger_api_private',
             serverId: suiteState.serverId,
         });
 
-        const archiver = await readUserId('user_trigger_api_owner');
-        await suiteState.harness.sql`
-        update chats
-        set archived_at = now(), archived_by_user_id = ${archiver}
-        where id = ${privateChannel.id}
-    `;
-        const readOnly = await agentRequest(suiteState.doomedToken, 'POST', '/api/agent/triggers', {
+        const outside = await agentRequest(suiteState.sageToken, 'POST', '/api/agent/triggers', {
             messageId: unreachable.message.id,
+            title: 'Not a member',
+        });
+        expect(outside).toMatchObject({ body: { code: 'POST_OUTSIDE_CHANNEL' }, status: 403 });
+    });
+
+    test('anchors a trigger in an archived channel and leaves it archived', async () => {
+        const channel = await createTestChannel(suiteState.owner, {
+            agentIds: [suiteState.sageAgentId],
+            name: 'archived-anchor',
+            serverId: suiteState.serverId,
+        });
+        const chat = { chatId: channel.id, serverId: suiteState.serverId };
+        const anchor = await suiteState.owner.trpc.chat.send.mutate({
+            ...chat,
+            content: 'Archived soon',
+            nonce: 'trigger_api_archived',
+        });
+        await suiteState.owner.trpc.chat.archiveChannel.mutate(chat);
+
+        const created = await agentRequest(suiteState.sageToken, 'POST', '/api/agent/triggers', {
+            messageId: anchor.message.id,
             title: 'Archived anchor',
         });
-        expect(readOnly).toMatchObject({ body: { code: 'TARGET_READ_ONLY' }, status: 409 });
+        expect(created.status).toBe(200);
+        await expect(fire(created.body.trigger?.id ?? '', created.body.secret)).resolves.toBe(202);
+        await expect(suiteState.owner.trpc.chat.get.query(chat)).resolves.toMatchObject({
+            archivedAt: expect.any(String),
+        });
     });
 
     test('rotating replaces the secret and retires the old one', async () => {

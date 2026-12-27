@@ -18,10 +18,6 @@ beforeAll(async () => {
         insert into server_memberships (id, server_id, user_id, role)
         values ('mem_task_reader_bex', ${fixture.serverId}, ${bexUserId}, 'member')
     `;
-    await fixture.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${fixture.serverId}, ${fixture.channelId}, ${bexUserId})
-    `;
     await bex.trpc.member.updateProfile.mutate({
         description: null,
         displayName: 'Bex',
@@ -49,7 +45,7 @@ test('a Task that @mentions a person reads Idle for everyone, and the person it 
 
 test('a filed Task is followed by the person who filed it', async () => {
     const { task } = await fixture.owner.trpc.task.create.mutate({
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         serverId: fixture.serverId,
         title: 'Audit the billing exports',
     });

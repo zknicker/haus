@@ -28,7 +28,7 @@ final class UtilityModelsTests: XCTestCase {
         XCTAssertNil(json["authorUserId"])
     }
 
-    func testEncodesServerScopesAndChannelCreationInput() throws {
+    func testEncodesServerScopes() throws {
         let scope = try JSONSerialization.jsonObject(
             with: HausJSON.encoder().encode(ChatScopeInput(chatID: "chat_1", serverID: "server_1"))
         ) as? [String: Any]
@@ -39,21 +39,13 @@ final class UtilityModelsTests: XCTestCase {
             with: HausJSON.encoder().encode(ArchivedChatsInput(serverID: "server_1"))
         ) as? [String: Any]
         XCTAssertEqual(archivedScope?["serverId"] as? String, "server_1")
-
-        let channel = try JSONSerialization.jsonObject(
-            with: HausJSON.encoder().encode(
-                CreateChannelInput(name: "planning", serverID: "server_1")
-            )
-        ) as? [String: Any]
-        XCTAssertNil(channel?["agentIds"])
-        XCTAssertEqual(channel?["name"] as? String, "planning")
-        XCTAssertEqual(channel?["serverId"] as? String, "server_1")
     }
 
     func testDecodesSearchResultWithoutDuplicatingMessageProjection() throws {
         let json = """
         {
           "attachments": [],
+          "channelPosts": [],
           "author": {"kind":"human","userId":"user_1","profile":{"avatarUrl":null,"deleted":false,"description":null,"displayName":"Zach"}},
           "chatId":"chat_1",
           "chatArchivedAt":"2026-08-15T14:02:00Z",
@@ -82,18 +74,5 @@ final class UtilityModelsTests: XCTestCase {
             result.chatArchivedAt,
             HausISO8601.date(from: "2026-08-15T14:02:00Z")
         )
-    }
-
-    func testDecodesUnarchiveReceipt() throws {
-        let receipt = try HausJSON.decoder().decode(
-            ChatChannelLifecycleReceipt.self,
-            from: Data(
-                #"{"archivedAt":null,"chatId":"chat_1","serverId":"server_1"}"#.utf8
-            )
-        )
-
-        XCTAssertNil(receipt.archivedAt)
-        XCTAssertEqual(receipt.chatID, "chat_1")
-        XCTAssertEqual(receipt.serverID, "server_1")
     }
 }

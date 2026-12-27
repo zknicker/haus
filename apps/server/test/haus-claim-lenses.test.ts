@@ -6,8 +6,10 @@ import type { ResolvedRunner } from '../src/computers/runner-credentials.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { messageClaimsTable } from '../src/postgres/schema.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -110,7 +112,7 @@ test('a lost claim reports the holder, the lock, and what it does not block', as
 });
 
 async function createServer(slug: string) {
-    const server = await owner.trpc.server.create.mutate({ displayName: slug, slug });
+    const server = await createTestServer(owner, { displayName: slug, slug });
     return {
         chatId: server.channels[0].id,
         chatName: server.channels[0].name ?? '',
@@ -124,6 +126,11 @@ async function seedAgentRunner(server: { chatId: string; id: string }, handle: s
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${server.id}, ${handle}, ${handle}, 'UTC', ${await testSqlAgentHome(harness.sql, server.id)})
     `;
+    await joinTestChannel(harness.sql, {
+        agentIds: [agentId],
+        chatId: server.chatId,
+        serverId: server.id,
+    });
     return {
         agentId,
         capabilities: [],

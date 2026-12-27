@@ -3,11 +3,6 @@ import Foundation
 public enum ProjectText {
     public static let descriptionMaxCharacters = 500
 
-    public static func isValidName(_ name: String) -> Bool {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.utf16.count <= 32 && trimmed.wholeMatch(of: /[A-Za-z0-9_-]+/) != nil
-    }
-
     static func isValidDescription(_ change: NullableChange<String>?) -> Bool {
         guard case let .set(description) = change else { return true }
         return description.trimmingCharacters(in: .whitespacesAndNewlines).utf16.count <= descriptionMaxCharacters
@@ -30,7 +25,7 @@ public struct ProjectCreateInput: Encodable, Equatable, Sendable {
         icon: NullableChange<String>? = nil,
         description: NullableChange<String>? = nil
     ) {
-        guard ProjectText.isValidName(name), ProjectText.isValidDescription(description) else { return nil }
+        guard HandleName.isValid(name), ProjectText.isValidDescription(description) else { return nil }
         self.name = name
         self.serverID = serverID
         self.key = key
@@ -56,7 +51,7 @@ public struct ProjectCreateInput: Encodable, Equatable, Sendable {
 }
 
 public struct ProjectUpdateInput: Encodable, Equatable, Sendable {
-    public let chatID: String
+    public let projectID: String
     public let serverID: String
     public let name: String?
     public let key: ProjectKey?
@@ -65,7 +60,7 @@ public struct ProjectUpdateInput: Encodable, Equatable, Sendable {
     public let description: NullableChange<String>?
 
     public init?(
-        chatID: String,
+        projectID: String,
         serverID: String,
         name: String? = nil,
         key: ProjectKey? = nil,
@@ -73,8 +68,8 @@ public struct ProjectUpdateInput: Encodable, Equatable, Sendable {
         icon: NullableChange<String>? = nil,
         description: NullableChange<String>? = nil
     ) {
-        guard name.map(ProjectText.isValidName) ?? true, ProjectText.isValidDescription(description) else { return nil }
-        self.chatID = chatID
+        guard name.map(HandleName.isValid) ?? true, ProjectText.isValidDescription(description) else { return nil }
+        self.projectID = projectID
         self.serverID = serverID
         self.name = name
         self.key = key
@@ -85,19 +80,35 @@ public struct ProjectUpdateInput: Encodable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case name, key, color, icon, description
-        case chatID = "chatId"
+        case projectID = "projectId"
         case serverID = "serverId"
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(chatID, forKey: .chatID)
+        try container.encode(projectID, forKey: .projectID)
         try container.encode(serverID, forKey: .serverID)
         try container.encodeIfPresent(name, forKey: .name)
         try container.encodeIfPresent(key, forKey: .key)
         try container.encodeIfPresent(color, forKey: .color)
         try container.encodeIfPresent(icon, forKey: .icon)
         try container.encodeIfPresent(description, forKey: .description)
+    }
+}
+
+/// `project.unarchive`.
+public struct ProjectLifecycleInput: Encodable, Equatable, Sendable {
+    public let projectID: String
+    public let serverID: String
+
+    public init(projectID: String, serverID: String) {
+        self.projectID = projectID
+        self.serverID = serverID
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case projectID = "projectId"
+        case serverID = "serverId"
     }
 }
 

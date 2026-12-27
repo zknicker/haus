@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureAllTopics, publishedSince } from './realtime-capture.ts';
 import { collectStream } from './realtime-stream.ts';
+import { createTestServer } from './server.fixture.ts';
 import { startTestTask } from './task-place.fixture.ts';
 
 let harness: HausServerHarness;
@@ -15,7 +17,7 @@ let chatId: string;
 beforeAll(async () => {
     harness = await startHausServerHarness();
     owner = await signIn('user_topics_owner');
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Topics',
         slug: 'topics',
     });
@@ -23,10 +25,7 @@ beforeAll(async () => {
     chatId = server.channels[0].id;
     peer = await signIn('user_topics_peer');
     peerUserId = await joinAsMember(peer, 'user_topics_peer', serverId, 'topics-peer');
-    await harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${chatId}, ${peerUserId})
-    `;
+    await joinTestChannel(harness.sql, { chatId, serverId, userIds: [peerUserId] });
 });
 
 afterAll(async () => {
@@ -211,7 +210,7 @@ test('Server deletion ends the sentinel with membership_lost and only that strea
     }
 });
 
-test('chat.message returns the chat.messages projection and enforces Chat access', async () => {
+test('chat.message returns the chat.messages projection to members of the Server only', async () => {
     const anchor = await send('entity anchor', 'topics-entity-anchor');
     await peer.trpc.chat.send.mutate({
         chatId,
@@ -246,7 +245,10 @@ test('chat.message returns the chat.messages projection and enforces Chat access
     ).resolves.toBeNull();
 
     const stranger = await signIn('user_topics_stranger');
-    await joinAsMember(stranger, 'user_topics_stranger', serverId, 'topics-stranger');
+    await stranger.trpc.server.create.mutate({
+        displayName: 'Stranger root',
+        slug: 'topics-stranger-root',
+    });
     await expect(
         stranger.trpc.chat.message.query({ chatId, messageId: anchor.message.id, serverId })
     ).rejects.toThrow();

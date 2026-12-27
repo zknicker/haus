@@ -14,6 +14,9 @@ export const cases = {
         'Check the drafts each morning. Chase down anything stuck and tell me what’s still blocked.',
     'handoff-cost': 'A replacement service costs more. Clarification is not consent.',
     access: 'Look up a private record before and after access is granted.',
+    relay: 'Ask another Captain, hear back in four parts, and give the person one finished answer.',
+    'relay-live': 'The same question with both Captains running and looking things up.',
+    'relay-idle': 'Another Captain posts news nobody is waiting on.',
     memory: 'Carry a preference into a fresh session, with a no-feedback control.',
 };
 

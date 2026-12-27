@@ -1,11 +1,15 @@
 import type { Chat } from '@haus/api';
 import { hausTrpc } from '../../lib/haus-server.tsx';
-import { removeItem, shown, useInstantWrite } from '../../lib/instant-write.ts';
-import { projectShown } from '../projects/project-shown.ts';
+import {
+    type InstantWriteFailure,
+    removeItem,
+    shown,
+    useInstantWrite,
+} from '../../lib/instant-write.ts';
 
-export function useChannelArchived() {
+export function useChannelArchived(failure: InstantWriteFailure) {
     const { chat, claim, client } = hausTrpc.useUtils();
-    const { error, write } = useInstantWrite('inline');
+    const { error, write } = useInstantWrite(failure);
 
     return {
         error,
@@ -48,7 +52,6 @@ export function useChannelDelete() {
                 utils.chat.listArchived.invalidate({ serverId }),
                 utils.chat.search.invalidate({ serverId }),
                 utils.claim.list.invalidate({ serverId }, { refetchType: 'all' }),
-                utils.project.list.invalidate({ serverId }),
             ]);
         },
     });
@@ -77,6 +80,5 @@ function channelArchivedShown(
         shown(hausTrpc.chat.get, { chatId, serverId }, (chat) => ({ ...chat, archivedAt })),
         shown(hausTrpc.chat.list, { serverId }, listed(!archived)),
         shown(hausTrpc.chat.listArchived, { serverId }, listed(archived)),
-        projectShown(serverId, chatId, (project) => ({ ...project, archived })),
     ];
 }

@@ -79,10 +79,9 @@ test('a dispatch left accepted by a dead Server answers outcome unknown and neve
 test('read routes ignore the header, even a malformed one', async () => {
     const runner = await fixture.mintRunner('run_dispatch_read');
     const read = async (dispatchId: string | null) => {
-        const response = await fetch(
-            new URL('/api/agent/channels/info?target=%23product', fixture.harness.url),
-            { headers: headersFor(runner, dispatchId) }
-        );
+        const response = await fetch(new URL('/api/agent/channels', fixture.harness.url), {
+            headers: headersFor(runner, dispatchId),
+        });
         return { body: await response.json(), status: response.status };
     };
 

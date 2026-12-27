@@ -106,6 +106,8 @@ extension AuthenticatedHausView {
             onOpenAttachment: { try await store.downloadAttachment($0) },
             onOpenAgent: { router.open(.captain(agentID: $0)) },
             onCall: callAction(for: destination),
+            onJoin: joinAction(for: destination),
+            menuActions: channelMenuActions(for: destination),
             composerTask: composerTaskChip(composer),
             onClearComposerTask: {
                 guard let besideTaskID else { return }
@@ -124,6 +126,11 @@ extension AuthenticatedHausView {
             onVisibleMessagesChange: { reportVisibleMessages(destination, $0) }
         )
         .id(destination.id)
+        .alert("Channel update failed", isPresented: hasChannelFailure) {
+            Button("OK") { channelFailure = nil }
+        } message: {
+            Text(channelFailure ?? "")
+        }
         .environment(\.composerPoseKey, String(describing: composer))
         .task(id: destination.durableChat?.id) {
             guard let chat = destination.durableChat else { return }

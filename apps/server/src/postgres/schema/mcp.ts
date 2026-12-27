@@ -68,7 +68,7 @@ export const projectMcpConnectionGrantsTable = pgTable(
         }),
         foreignKey({
             columns: [table.serverId, table.projectId],
-            foreignColumns: [projectsTable.serverId, projectsTable.chatId],
+            foreignColumns: [projectsTable.serverId, projectsTable.id],
             name: 'project_mcp_connection_grants_project_fk',
         }).onDelete('cascade'),
         foreignKey({

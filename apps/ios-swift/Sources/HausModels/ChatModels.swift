@@ -45,22 +45,12 @@ public struct ChatLastMessage: Codable, Sendable, Equatable {
 
 public struct ChatSummary: Codable, Identifiable, Sendable, Equatable {
     public let archivedAt: Date?
+    public let archivedByAgentID: String?
     public let archivedByUserID: String?
     /// The reader's flags on a Captain chat; nil for every other kind.
     public var captainChat: CaptainChatMembership? = nil
-    /// Channel appearance preset id, for example `violet`. Null on DMs and on
-    /// channels that never picked one.
-    public let color: String?
     public let createdAt: Date
-    /// Channel description: what the channel is for. The Server trims it and
-    /// stores blank as null; null on DMs, on channels that never set one, and
-    /// on Servers older than the field.
-    public let description: String?
-    /// Channel appearance glyph, a curated hugeicons export name such as
-    /// `RocketIcon`. Null on DMs and on channels that never picked one.
-    public let icon: String?
     public let id: String
-    public let isAll: Bool
     public let kind: ChatKind
     public let lastActivityAt: Date?
     public let lastMessage: ChatLastMessage?
@@ -88,16 +78,22 @@ public struct ChatSummary: Codable, Identifiable, Sendable, Equatable {
     /// The Captain whose chat this is; nil for every other kind.
     public var captainID: String? { kind == .captain ? peerAgentID : nil }
 
+    public func isMember(userID: String?) -> Bool {
+        userID.map(participantUserIDs.contains) ?? false
+    }
+
+    /// Anyone can read a channel; only its members post to it.
+    public func canPost(userID: String?) -> Bool {
+        kind != .channel || isMember(userID: userID)
+    }
+
     enum CodingKeys: String, CodingKey {
         case archivedAt
+        case archivedByAgentID = "archivedByAgentId"
         case archivedByUserID = "archivedByUserId"
         case captainChat
-        case color
         case createdAt
-        case description
-        case icon
         case id
-        case isAll
         case kind
         case lastActivityAt
         case lastMessage
@@ -117,6 +113,25 @@ public struct ChatSummary: Codable, Identifiable, Sendable, Equatable {
 /// `chat.get` returns the same shape as `chat.list`.
 public typealias ChatDetail = ChatSummary
 
+/// What a Captain posted in a channel because of a message, for the reader who wrote it.
+public struct MessageChannelPost: Codable, Hashable, Sendable {
+    public let channelName: String
+    public let chatID: String
+    public let messageID: String
+
+    public init(channelName: String, chatID: String, messageID: String) {
+        self.channelName = channelName
+        self.chatID = chatID
+        self.messageID = messageID
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case channelName
+        case chatID = "chatId"
+        case messageID = "messageId"
+    }
+}
+
 public struct ChatMessage: Codable, Identifiable, Sendable, Equatable {
     public let attachments: [AttachmentMetadata]
     public let author: ChatAuthor
@@ -124,6 +139,7 @@ public struct ChatMessage: Codable, Identifiable, Sendable, Equatable {
     /// The automation fire that produced this message, when the Server
     /// reported one. Decoded tolerantly in `ChatMessageCause.swift`.
     public let cause: ChatMessageCause?
+    public let channelPosts: [MessageChannelPost]
     public let chatID: String
     public let content: String
     public let createdAt: Date
@@ -152,6 +168,7 @@ public struct ChatMessage: Codable, Identifiable, Sendable, Equatable {
         case author
         case body
         case cause
+        case channelPosts
         case chatID = "chatId"
         case content
         case createdAt
@@ -181,5 +198,16 @@ public struct TaskMessagePreview: Codable, Identifiable, Sendable, Equatable {
         case content
         case createdAt
         case id
+    }
+}
+
+extension ChatSummary {
+    /// Who among `mentioned` isn't in this channel, and so can't be posted to in it.
+    public func outsiders(among mentioned: ChannelMemberIDs) -> ChannelMemberIDs {
+        guard kind == .channel else { return ChannelMemberIDs() }
+        return ChannelMemberIDs(
+            agentIDs: mentioned.agentIDs.filter { !participantAgentIDs.contains($0) },
+            userIDs: mentioned.userIDs.filter { !participantUserIDs.contains($0) }
+        )
     }
 }

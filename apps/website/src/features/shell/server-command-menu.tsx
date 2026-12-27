@@ -8,10 +8,13 @@ import { useTheme } from '../../components/theme-provider.tsx';
 import { useOpenCaptain } from '../../hooks/agents/use-open-captain.ts';
 import { useFocusedPathname } from '../../hooks/desktop-panes/use-focused-pane.ts';
 import { useAgents } from '../../hooks/members/use-agents.ts';
+import { useProjects } from '../../hooks/projects/use-projects.ts';
 import { useChats } from '../../hooks/servers/use-chats.ts';
+import { useServer } from '../../hooks/servers/use-server.ts';
 import { useColorThemeDefinition } from '../../hooks/shell/use-color-theme.ts';
 import { useCustomThemes } from '../../hooks/shell/use-custom-themes.ts';
 import type { ServerSummary } from '../../lib/haus-server.tsx';
+import { activeProjects } from '../../lib/project-homes.ts';
 import { setShowClaimsInChat, useShowClaimsInChat } from '../claims/show-claims-in-chat.ts';
 import { serverChatMessageRoute, serverSearchRoute, taskRoute } from '../servers/server-routes.ts';
 import { CommandMenuMessageResults } from './command-menu-messages.tsx';
@@ -30,8 +33,11 @@ export function CommandMenu({ server }: { server: ServerSummary }) {
     const openAgentProfile = useOpenCaptain();
     const agents = useAgents(server.id);
     const chats = useChats(server.id);
+    const projects = useProjects(server.id);
+    const viewerUserId = useServer(server.slug).data?.viewerUserId;
     const agentItems = React.useMemo(() => agents.data ?? [], [agents.data]);
     const chatItems = React.useMemo(() => chats.data ?? [], [chats.data]);
+    const projectItems = React.useMemo(() => activeProjects(projects.data ?? []), [projects.data]);
     const navigate = React.useCallback(
         (path: string) => {
             void navigateRoute(path);
@@ -47,9 +53,11 @@ export function CommandMenu({ server }: { server: ServerSummary }) {
                 navigate,
                 openAgentProfile,
                 pathname,
+                projects: projectItems,
                 role: server.role,
                 serverSlug: server.slug,
                 setDevMode,
+                viewerUserId,
             }),
             buildClaimCommandGroup({ setShowClaimsInChat, showClaimsInChat }),
             buildThemeCommandGroup({ customThemes, modeLocked, scene, setTheme }),
@@ -63,11 +71,13 @@ export function CommandMenu({ server }: { server: ServerSummary }) {
             navigate,
             openAgentProfile,
             pathname,
+            projectItems,
             scene,
             server,
             setDevMode,
             setTheme,
             showClaimsInChat,
+            viewerUserId,
         ]
     );
     const lookupAgentAvatarUrl = React.useMemo<AgentAvatarLookup>(() => {

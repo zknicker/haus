@@ -12,6 +12,7 @@ import type { TaskTextPosts } from './task-text-posts.ts';
 import {
     attestVisibleMessages,
     committedSendIn,
+    isSendRequest,
     servedAutomationIdsIn,
     type VisibleMessage,
     visibleMessagesIn,
@@ -101,7 +102,7 @@ async function forward(
         taskText: Pick<TaskTextPosts, 'commanded' | 'repeats'>;
     }
 ) {
-    const isSend = url.pathname === '/api/agent/messages/send';
+    const isSend = isSendRequest(request.method, url.pathname);
     const mutating = !readMethods.has(request.method);
     const body = mutating ? await request.text() : '';
     if (state.taskText.repeats(url.pathname, body)) {

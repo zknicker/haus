@@ -17,7 +17,7 @@ headers and performs typed tRPC HTTP operations and SSE subscriptions directly.
 | --- | --- |
 | `HausModels` | Wire models, procedure descriptors, the transcript cache (`TranscriptStore`), realtime reconciliation, the per-Server launch snapshot (`LaunchSnapshotStore`), and the Decisions widget snapshot (`DecisionsSnapshotStore`). |
 | `HausTransport` | Native auth, the tRPC client, and SSE subscriptions. |
-| `HausAppModel` | App state by product noun: `ChatsModel`, `TasksModel`, `CaptainsModel`, `WorkersModel`, `DriveModel`, `SettingsModel`, plus the Server lifecycle (`ServerScope`, `ServerLifecycle`) and `ComposerDraftStore`. Tested in `HausAppModelTests`. |
+| `HausAppModel` | App state by product noun: `ChatsModel`, `ChannelsModel`, `ProjectsModel`, `TasksModel`, `CaptainsModel`, `WorkersModel`, `DriveModel`, `SettingsModel`, plus the Server lifecycle (`ServerScope`, `ServerLifecycle`) and `ComposerDraftStore`. Tested in `HausAppModelTests`. |
 | `HausUI` | Screens and components. It knows nothing of the network. |
 | `Sources/HausWidgets` | The Decisions widget extension. It reads the App Group snapshot in `DecisionsSnapshotStore` and never reaches the network; sign-out and the loss of the Server it shows clear it. The app writes it from `decision.listOpen`; a Debug app launched with `HAUS_WIDGET_FIXTURE=1` writes a fixture instead. |
 | `Sources/HausApp` | The app target. `HausStore` is the composition root: it owns the models, the shared `TRPCClient` and transcripts, the realtime streams, and the memoized Chat projections, and adapts them to `HausUI`. |
@@ -105,7 +105,7 @@ named after the checkout directory and every ID under it churns per worktree.
 
 ## Generated resources
 
-`Sources/HausUI/Resources/channel-icons.json` carries the channel icon
+`Sources/HausUI/Resources/channel-icons.json` carries the Project icon
 geometry and `ui-icons.json` carries the app icon set. Regenerate them after the
 App's icon catalog changes, or after adding a `HausIconName` case:
 
@@ -127,7 +127,7 @@ clients cannot offer different icons. The app icon script fails if a name
 
 Copied by hand, with nothing to catch drift:
 
-- Channel colours come from the web's `channel-color-options.ts`. Change both.
+- Project colours come from the web's `channel-color-options.ts`. Change both.
 - Re-render the `LaunchGhost` images when the ghost's art or palette changes, or launch pops.
 - `bun run gen:ios-tokens` snapshots the web's visual tokens.
 

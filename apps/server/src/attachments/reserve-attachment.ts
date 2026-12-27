@@ -1,10 +1,10 @@
 import type { AttachmentReservation, AttachmentReserveInput } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
-import { requireChatWriteAccess } from '../chats/chat-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
 import { attachmentsTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
+import { requireUploadAccess } from './upload-access.ts';
 
 export const attachmentMaxSizeBytes = 50 * 1024 * 1024;
 
@@ -20,7 +20,7 @@ export async function reserveAttachment(
     member: HausUser | null,
     input: AttachmentReserveInput
 ) {
-    await requireChatWriteAccess(db, member, input);
+    await requireUploadAccess(db, member, input);
 
     if (!member) {
         throw new Error('An attachment uploader is required.');

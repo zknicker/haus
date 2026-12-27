@@ -9,8 +9,8 @@ public enum OptimisticSendState: Equatable, Sendable {
     /// nonce, so a retry replays exactly the send that failed.
     case failed
     /// Server refused the send and said why in words for the reader, such as
-    /// an @mention of a Captain outside the chat's Project. The row keeps
-    /// what `failed` keeps.
+    /// an @mention of a Captain who isn't in the channel. The row keeps what
+    /// `failed` keeps.
     case refused(String)
 
     /// Failed or refused: the row waits for the reader to retry or delete it.

@@ -1,11 +1,13 @@
+import type { Agent, Chat, Project } from '@haus/api';
 import type { IconSvgElement } from '@hugeicons/react';
 
 export type AppCommandIcon =
     | IconSvgElement
+    | { kind: 'channel' }
     | {
           color: string | null;
           icon: string | null;
-          kind: 'channel';
+          kind: 'project';
       }
     | {
           agentId: string | null;
@@ -29,6 +31,20 @@ export interface AppCommandGroup {
     commands: readonly AppCommand[];
     id: string;
     title: string;
+}
+
+export interface CommandContext {
+    agents: Agent[];
+    chats: Chat[];
+    devMode: boolean;
+    navigate: (path: string) => void;
+    openAgentProfile: (agentId: string) => void;
+    pathname: string;
+    projects: readonly Project[];
+    role: 'admin' | 'member' | 'owner';
+    serverSlug: string;
+    setDevMode: (enabled: boolean) => void;
+    viewerUserId: string | undefined;
 }
 
 export function getCommandSearchText(command: AppCommand) {

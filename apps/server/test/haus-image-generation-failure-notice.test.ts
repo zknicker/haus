@@ -12,6 +12,7 @@ import {
     runImageGeneration,
 } from '../src/image-generation/run-image-generation.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import { imageGenerationFixture } from './image-generation.fixture.ts';
 
 const fixture = imageGenerationFixture();
@@ -25,11 +26,13 @@ beforeAll(async () => {
         provider: 'openai',
         serverId: fixture.serverId,
     });
-    const [all] = (await fixture.harness.sql`
-        select id, name from chats where server_id = ${fixture.serverId} and is_all
-    `) as { id: string; name: string }[];
-    secondChannelId = all?.id ?? '';
-    secondTarget = `#${all?.name}`;
+    const second = await createTestChannel(fixture.owner, {
+        agentIds: [fixture.orbitAgentId],
+        name: 'sketches',
+        serverId: fixture.serverId,
+    });
+    secondChannelId = second.id;
+    secondTarget = '#sketches';
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
 });
 

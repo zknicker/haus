@@ -11,7 +11,7 @@ enum SearchPalette {
     /// The local sections a query shows, in screen order. Messages come from
     /// the Server and show after these.
     static func localScopes(_ scope: SearchScope?) -> [SearchScope] {
-        guard let scope else { return [.captains, .projects, .tasks, .people] }
+        guard let scope else { return [.captains, .channels, .projects, .tasks, .people] }
         return scope == .messages ? [] : [scope]
     }
 
@@ -23,10 +23,13 @@ enum SearchPalette {
         ranked(captains, query: query) { [$0.name] }
     }
 
-    /// Projects are the channels in the directory; DMs are not Projects.
-    static func projects(_ chats: [ChatPresentation], query: String) -> [ChatPresentation] {
-        let channels = chats.filter { if case .channel = $0.kind { true } else { false } }
-        return ranked(channels, query: query) { [$0.title] }
+    /// Every channel, joined or not: anyone may read one.
+    static func channels(_ chats: [ChatPresentation], query: String) -> [ChatPresentation] {
+        ranked(chats.filter(\.kind.isChannel), query: query, text: \.searchedNames)
+    }
+
+    static func projects(_ projects: [SearchProject], query: String) -> [SearchProject] {
+        ranked(projects, query: query) { [$0.name, $0.key] }
     }
 
     static func people(_ people: [SearchPerson], query: String) -> [SearchPerson] {
@@ -69,5 +72,12 @@ enum SearchPalette {
 
     static func trimmed(_ query: String) -> String {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+extension ChatPresentation {
+    /// A channel is found by its name with or without the `#`.
+    var searchedNames: [String] {
+        kind.isChannel ? [title, "#\(title)"] : [title]
     }
 }

@@ -119,6 +119,7 @@ final class ChatMessageCauseTests: XCTestCase {
         {
           \(causeEntry)
           "attachments": [{"filename":"brief.pdf","id":"attachment_1","mediaType":"application/pdf","sizeBytes":42}],
+          "channelPosts": [],
           "author": {"kind":"human","userId":"user_1"},
           "chatId": "chat_1",
           "content": "Please review this.",

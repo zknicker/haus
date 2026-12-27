@@ -66,6 +66,9 @@ public struct ChatRealtimeEffects: Sendable, Equatable {
             taskIDsToRefreshPreview.insert(taskID)
             reloadsUnreadTasks = true
         }
+        if let asked = event.asked {
+            entityRefreshes.insert(EntityRefresh(chatID: asked.chatID, messageID: asked.messageID))
+        }
         reloadsChatList = true
     }
 

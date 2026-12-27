@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { AttachmentAssociationError } from '../../attachments/message-attachments.ts';
 import { ChatArchivedError, ChatNotFoundError } from '../../chats/chat-access.ts';
 import { ChatLaneRefusalError } from '../../chats/chat-lane-errors.ts';
+import { ProjectArchivedError, ProjectNotFoundError } from '../../projects/project-errors.ts';
 import { publishRealtime } from '../../realtime/topic.ts';
 import { memberTaskActor } from '../../tasks/task-actor.ts';
 import {
@@ -62,10 +63,10 @@ function toTaskError(cause: unknown) {
     if (cause instanceof TaskProjectArchivedError) {
         return new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
     }
-    if (cause instanceof ChatNotFoundError) {
+    if (cause instanceof ChatNotFoundError || cause instanceof ProjectNotFoundError) {
         return new TRPCError({ cause, code: 'NOT_FOUND', message: cause.message });
     }
-    if (cause instanceof ChatArchivedError) {
+    if (cause instanceof ChatArchivedError || cause instanceof ProjectArchivedError) {
         return new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
     }
     if (cause instanceof ChatLaneRefusalError) {

@@ -1,30 +1,18 @@
 import { and, asc, eq, ilike, isNull } from 'drizzle-orm';
-import { listHomeAgents } from '../agent-delivery/hearing.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import {
-    agentsTable,
-    channelParticipantsTable,
-    chatsTable,
-    projectsTable,
-    serverMembershipsTable,
-    taskKeysTable,
-    usersTable,
-} from '../postgres/schema.ts';
-import {
-    countAgentDirectory,
-    countChannelHumans,
-    directoryChannelsWhere,
-} from './directory-counts.ts';
-import { AgentTargetError } from './resolve-target.ts';
+import { agentsTable, serverMembershipsTable, usersTable } from '../postgres/schema.ts';
+import { listAgentChannels } from './channel-view.ts';
+import { countDirectoryPeople } from './directory-counts.ts';
+import { listDirectoryProjects } from './directory-projects.ts';
 
 export interface AgentDirectoryQuery {
     agents: boolean;
     channels: boolean;
-    home: boolean;
     humans: boolean;
     limit: number;
     offset: number;
+    projects: boolean;
     query?: string;
 }
 
@@ -33,120 +21,45 @@ export async function readAgentServerDirectory(
     runner: ResolvedRunner,
     input: AgentDirectoryQuery
 ) {
-    const includeAll = !(input.agents || input.channels || input.humans);
-    const [channels, agents, humans] = await Promise.all([
-        includeAll || input.channels ? listChannels(db, runner, input) : Promise.resolve([]),
-        includeAll || input.agents ? listAgents(db, runner, input) : Promise.resolve([]),
-        includeAll || input.humans ? listHumans(db, runner, input) : Promise.resolve([]),
-    ]);
-    const totals = await countAgentDirectory(db, runner, input);
+    const all = !(input.agents || input.channels || input.humans || input.projects);
+    const channels = (await listAgentChannels(db, runner)).filter(
+        (channel) => !channel.archived && matches(input, [channel.name])
+    );
+    const projects = (await listDirectoryProjects(db, runner)).filter((project) =>
+        matches(input, [project.name, project.key, project.description])
+    );
+    const shown = {
+        agents: all || input.agents ? await listAgents(db, runner, input) : [],
+        channels: all || input.channels ? page(channels, input) : [],
+        humans: all || input.humans ? await listHumans(db, runner, input) : [],
+        projects: all || input.projects ? page(projects, input) : [],
+    };
+    const total = {
+        ...(await countDirectoryPeople(db, runner, input)),
+        channels: channels.length,
+        projects: projects.length,
+    };
     return {
-        agents,
-        channels,
+        ...shown,
         hasMore: {
-            agents: input.offset + agents.length < totals.agents,
-            channels: input.offset + channels.length < totals.channels,
-            humans: input.offset + humans.length < totals.humans,
+            agents: input.offset + shown.agents.length < total.agents,
+            channels: input.offset + shown.channels.length < total.channels,
+            humans: input.offset + shown.humans.length < total.humans,
+            projects: input.offset + shown.projects.length < total.projects,
         },
-        humans,
         limit: input.limit,
         offset: input.offset,
-        total: totals,
+        total,
     };
 }
 
-export async function readAgentChannelInfo(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    target: string
-) {
-    const channel = await findChannel(db, runner.serverId, target);
-    const homeAgents = await listHomeAgents(db, {
-        projectId: channel.id,
-        serverId: runner.serverId,
-    });
-    const humans = await countChannelHumans(db, runner, channel.id);
-    return {
-        description: channel.description,
-        handle: channel.name,
-        home: homeAgents.some((agent) => agent.id === runner.agentId),
-        homeAgents: homeAgents.map((agent) => agent.handle),
-        memberCount: humans + homeAgents.length,
-        project: channel.project,
-    };
+function page<Row>(rows: readonly Row[], input: AgentDirectoryQuery) {
+    return rows.slice(input.offset, input.offset + input.limit);
 }
 
-export async function readAgentChannelMembers(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    target: string
-) {
-    const channel = await findChannel(db, runner.serverId, target);
-    const agents = await db
-        .select({ description: agentsTable.description, handle: agentsTable.handle })
-        .from(agentsTable)
-        .where(
-            and(
-                eq(agentsTable.serverId, runner.serverId),
-                eq(agentsTable.homeProjectId, channel.id),
-                isNull(agentsTable.retiredAt),
-                eq(agentsTable.kind, 'captain')
-            )
-        )
-        .orderBy(asc(agentsTable.handle));
-    const humans = await db
-        .select({
-            description: usersTable.description,
-            handle: serverMembershipsTable.handle,
-            timezone: usersTable.timezone,
-        })
-        .from(channelParticipantsTable)
-        .innerJoin(
-            serverMembershipsTable,
-            and(
-                eq(serverMembershipsTable.serverId, channelParticipantsTable.serverId),
-                eq(serverMembershipsTable.userId, channelParticipantsTable.userId)
-            )
-        )
-        .innerJoin(usersTable, eq(usersTable.id, channelParticipantsTable.userId))
-        .where(
-            and(
-                eq(channelParticipantsTable.serverId, runner.serverId),
-                eq(channelParticipantsTable.chatId, channel.id)
-            )
-        );
-    return {
-        members: [
-            ...agents.map((agent) => ({
-                description: agent.description,
-                handle: agent.handle,
-                role: 'agent' as const,
-            })),
-            ...humans.map((human) => ({
-                description: human.description,
-                handle: human.handle,
-                role: 'human' as const,
-                timezone: human.timezone,
-            })),
-        ],
-        project: channel.project,
-        target: `#${channel.name}`,
-    };
-}
-
-async function listChannels(db: HausDatabase, runner: ResolvedRunner, input: AgentDirectoryQuery) {
-    const rows = await db
-        .select({ name: chatsTable.name })
-        .from(chatsTable)
-        .where(directoryChannelsWhere(runner, input))
-        .orderBy(asc(chatsTable.name))
-        .offset(input.offset)
-        .limit(input.limit);
-    const channels = [];
-    for (const row of rows) {
-        channels.push(await readAgentChannelInfo(db, runner, `#${row.name}`));
-    }
-    return channels;
+function matches(input: AgentDirectoryQuery, fields: ReadonlyArray<string | null>) {
+    const query = input.query?.toLowerCase();
+    return !query || fields.some((field) => field?.toLowerCase().includes(query));
 }
 
 async function listAgents(db: HausDatabase, runner: ResolvedRunner, input: AgentDirectoryQuery) {
@@ -203,45 +116,6 @@ async function listHumans(db: HausDatabase, runner: ResolvedRunner, input: Agent
                 timezone: row.timezone,
             }))
         );
-}
-
-async function findChannel(db: HausDatabase, serverId: string, target: string) {
-    const name = target.startsWith('#') ? target.slice(1) : target;
-    const [channel] = await db
-        .select({
-            description: chatsTable.description,
-            id: chatsTable.id,
-            name: chatsTable.name,
-            project: taskKeysTable.key,
-        })
-        .from(chatsTable)
-        .leftJoin(
-            projectsTable,
-            and(
-                eq(projectsTable.serverId, chatsTable.serverId),
-                eq(projectsTable.chatId, chatsTable.id)
-            )
-        )
-        .leftJoin(
-            taskKeysTable,
-            and(
-                eq(taskKeysTable.serverId, projectsTable.serverId),
-                eq(taskKeysTable.id, projectsTable.taskKeyId)
-            )
-        )
-        .where(
-            and(
-                eq(chatsTable.serverId, serverId),
-                eq(chatsTable.kind, 'channel'),
-                eq(chatsTable.name, name),
-                isNull(chatsTable.deletedAt)
-            )
-        )
-        .limit(1);
-    if (!channel?.name) {
-        throw new AgentTargetError('That channel does not exist.');
-    }
-    return { ...channel, name: channel.name };
 }
 
 function escapeLike(value: string) {

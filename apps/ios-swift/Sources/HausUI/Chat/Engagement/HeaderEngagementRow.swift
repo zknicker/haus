@@ -2,7 +2,7 @@ import HausModels
 import SwiftUI
 
 /// The glass thought pill under the header identity while Captains answer the Chat: the dots,
-/// then the newest thought. In a Project it leads with the working Captains' marks and, before a
+/// then the newest thought. In a channel it leads with the working Captains' marks and, before a
 /// thought arrives, names them. VoiceOver reads it as one element.
 struct HeaderEngagementRow: View {
     static let maximumMarks = 3
@@ -61,7 +61,7 @@ struct HeaderEngagementRow: View {
         .animation(.spring(duration: 0.4, bounce: 0.15), value: typists.map(\.id))
     }
 
-    /// The newest thought, crossfading as thoughts change. Before the first one a Project names
+    /// The newest thought, crossfading as thoughts change. Before the first one a channel names
     /// its working Captains and a DM shows the dots alone.
     private var text: some View {
         ZStack(alignment: .leading) {

@@ -3,6 +3,7 @@ import type { AgentDelivery } from '../agent-delivery/delivery.ts';
 import { sendChatMessage } from '../chats/send-message.ts';
 import { personMayStartTaskOn } from '../computer-access/task-access.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
+import { requireOpenProject } from '../projects/project-access.ts';
 import type { AgentModelCatalog } from '../server-agents/agent-model-catalog.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -10,7 +11,6 @@ import { memberTaskActor, requireTaskActor } from './task-actor.ts';
 import { requireStartCaptain } from './task-captain.ts';
 import { TaskInvariantError } from './task-errors.ts';
 import { requireStartOrigin } from './task-origin.ts';
-import { requireFilingProject } from './task-project.ts';
 import { chooseTaskSession } from './task-session-choice.ts';
 import { moveStartAttachments, requireStartAttachments } from './task-start-attachments.ts';
 import {
@@ -38,7 +38,7 @@ export async function startPersonTask(
         if (repeated) {
             return await startedResult(tx, serverId, repeated);
         }
-        const project = await requireFilingProject(tx, input);
+        await requireOpenProject(tx, input);
         const captainId = input.captainId
             ? await requireStartCaptain(tx, { captainId: input.captainId, serverId })
             : null;
@@ -51,7 +51,7 @@ export async function startPersonTask(
                 ? {}
                 : { machine: { computerId: input.computerId } }),
             model: input.model,
-            projectId: project.projectId,
+            projectId: input.projectId,
             ...(input.reasoningEffort === undefined
                 ? {}
                 : { reasoningEffort: input.reasoningEffort }),
@@ -67,13 +67,12 @@ export async function startPersonTask(
             : null;
         const attachments = await requireStartAttachments(tx, member, {
             attachmentIds: input.attachmentIds,
-            projectId: project.projectId,
             serverId,
         });
         const record = await insertStartedTask(tx, {
             captainId,
             origin,
-            projectId: project.projectId,
+            projectId: input.projectId,
             repo,
             requestId: input.requestId,
             serverId,

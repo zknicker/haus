@@ -4,7 +4,6 @@ import {
     File01Icon,
     Folder01Icon,
     Github01Icon,
-    HashtagIcon,
     Image01Icon,
     MagicWand01Icon,
     PlugIcon,
@@ -47,7 +46,6 @@ export type MentionIconKey = (typeof mentionIconKeys)[number];
 export interface MentionAppearance {
     agentAvatar?: { name: string; src: string | null };
     brandColor?: string;
-    channelAppearance?: { color: string | null; icon: string | null };
     icon: MentionIconKey;
     iconDataUrl?: string;
     label?: string;
@@ -63,7 +61,7 @@ interface MentionAppearanceInput {
 const defaultMentionAppearance = {
     agent: { icon: 'agent' },
     app: { icon: 'plugin' },
-    chat: { channelAppearance: { color: null, icon: null }, icon: 'chat' },
+    chat: { icon: 'chat' },
     directory: { icon: 'folder' },
     file: { icon: 'file' },
     image: { icon: 'image' },
@@ -79,7 +77,6 @@ const defaultMentionAppearance = {
 
 const mentionIconMap = {
     agent: CubeIcon,
-    chat: HashtagIcon,
     chrome: ChromeIcon,
     file: File01Icon,
     folder: Folder01Icon,
@@ -92,7 +89,7 @@ const mentionIconMap = {
     unknown: MagicWand01Icon,
     user: UserIcon,
     website: Globe02Icon,
-} satisfies Record<MentionIconKey, IconSvgElement>;
+} satisfies Record<Exclude<MentionIconKey, 'chat'>, IconSvgElement>;
 
 export const getMentionAppearance: (input: MentionAppearanceInput) => MentionAppearance = (
     input
@@ -105,14 +102,12 @@ export const getMentionAppearance: (input: MentionAppearanceInput) => MentionApp
 
 export function MentionAppearanceIcon({
     agentAvatar,
-    channelAppearance,
     className,
     iconDataUrl,
     icon,
     size = 'reference',
 }: {
     agentAvatar?: MentionAppearance['agentAvatar'];
-    channelAppearance?: MentionAppearance['channelAppearance'];
     className?: string;
     iconDataUrl?: string;
     icon: MentionIconKey;
@@ -130,15 +125,8 @@ export function MentionAppearanceIcon({
         );
     }
 
-    if (channelAppearance) {
-        return (
-            <ChannelIconBox
-                className={className}
-                color={channelAppearance.color}
-                icon={channelAppearance.icon}
-                size={size}
-            />
-        );
+    if (icon === 'chat') {
+        return <ChannelIconBox className={className} size={size} />;
     }
 
     if (iconDataUrl) {
@@ -166,15 +154,6 @@ function getMentionAppearanceOverride(input: MentionAppearanceInput) {
 
     if (input.kind === 'user') {
         return getUserAvatarOverride(input);
-    }
-
-    if (input.kind === 'chat') {
-        return {
-            channelAppearance: {
-                color: readString(input.metadata?.chatColor),
-                icon: readString(input.metadata?.chatIcon),
-            },
-        } satisfies MentionAppearanceOverride;
     }
 
     if (

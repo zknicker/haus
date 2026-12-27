@@ -8,6 +8,7 @@ import type { PendingChatMessage } from './use-pending-messages.ts';
 export interface ChatTranscriptInput {
     agentMessages?: 'bubble' | 'prose';
     agentNames?: ReadonlyMap<string, string>;
+    canReact?: boolean;
     messageActions?: 'full' | 'none';
     chatId: string;
     messages: readonly ChatMessageLayout[] | undefined;

@@ -113,6 +113,7 @@ function message(id: string, sequence: number) {
         attachments: [],
         author: { kind: 'human', userId: 'user_one' },
         body: { kind: 'text' },
+        channelPosts: [],
         chatId: 'chat_one',
         imageGenerations: [],
         driveCitations: [],

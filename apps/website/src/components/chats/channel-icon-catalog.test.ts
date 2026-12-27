@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { IconSvgElement } from '@hugeicons/react';
 import {
     type ChannelIconEntry,
-    channelHashGlyph,
-    channelIconGlyph,
+    projectFolderGlyph,
+    projectIconGlyph,
     filterChannelIcons,
 } from './channel-icon-catalog.ts';
 
@@ -25,11 +25,11 @@ test('a chosen icon is blank until it loads, and # stands only for none or a mis
     const rocket = [] as unknown as IconSvgElement;
     const entry = { ...entries[0], glyph: rocket } as ChannelIconEntry;
     const loaded = { byName: new Map([[entry.name, entry]]), entries: [entry], groups: [] };
-    expect(channelIconGlyph(null, 'RocketIcon', false)).toBeNull();
-    expect(channelIconGlyph(loaded, 'RocketIcon', false)).toBe(rocket);
-    expect(channelIconGlyph(null, null, false)).toBe(channelHashGlyph);
-    expect(channelIconGlyph(null, 'RocketIcon', true)).toBe(channelHashGlyph);
-    expect(channelIconGlyph(loaded, 'GoneIcon', false)).toBe(channelHashGlyph);
+    expect(projectIconGlyph(null, 'RocketIcon', false)).toBeNull();
+    expect(projectIconGlyph(loaded, 'RocketIcon', false)).toBe(rocket);
+    expect(projectIconGlyph(null, null, false)).toBe(projectFolderGlyph);
+    expect(projectIconGlyph(null, 'RocketIcon', true)).toBe(projectFolderGlyph);
+    expect(projectIconGlyph(loaded, 'GoneIcon', false)).toBe(projectFolderGlyph);
 });
 
 describe('filterChannelIcons', () => {

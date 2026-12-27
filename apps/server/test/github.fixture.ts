@@ -1,8 +1,10 @@
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createFakeGithub, type FakeGithub, fakeGithubClient } from './github-fake.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 export interface GithubFixture {
     agentId: string;
@@ -31,7 +33,7 @@ export async function startGithubFixture(name: string) {
     const database = await connectHausDatabase(harness.databaseUrl);
     const owner = createHausClient(harness, await harness.humans.mintSessionToken(`${name}_owner`));
     const slug = `${name.replaceAll('_', '-')}-hq`;
-    const server = await owner.trpc.server.create.mutate({ displayName: 'GitHub HQ', slug });
+    const server = await createTestServer(owner, { displayName: 'GitHub HQ', slug });
     const channelId = server.channels[0].id;
     const ownerUserId = await userId(harness, `${name}_owner`);
     const connectionId = await insertGithubConnection(harness, server.id, 'ghu_owner', 'ghr_owner');
@@ -176,6 +178,11 @@ async function createAgent(
         handle: 'sage',
         modelId: 'gpt-5.6-sol',
         runtimeId: 'codex',
+        serverId,
+    });
+    await joinTestChannel(harness.sql, {
+        agentIds: [created.agent.id],
+        chatId: channelId,
         serverId,
     });
     return created.agent.id;

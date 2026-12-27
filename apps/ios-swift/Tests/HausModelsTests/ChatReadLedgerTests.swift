@@ -7,7 +7,7 @@ import Testing
 /// backwards, once per `(chat, sequence)`, and again after a failure.
 @Suite("Chat read ledger")
 struct ChatReadLedgerTests {
-    private let chat = ChatReadScope(serverID: "srv_main", chatID: "chat_all")
+    private let chat = ChatReadScope(serverID: "srv_main", chatID: "chat_planning")
     private let other = ChatReadScope(serverID: "srv_main", chatID: "chat_product")
 
     @Test("The highest visible sequence is the one selected, ignoring rows with none")

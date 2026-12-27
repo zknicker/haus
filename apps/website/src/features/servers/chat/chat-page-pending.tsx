@@ -27,11 +27,7 @@ export function ChatPagePending({ chat, agent }: { chat?: Chat; agent?: Agent })
                         leading={
                             <div className="flex min-w-0 items-center gap-2">
                                 {chat?.kind === 'channel' ? (
-                                    <ChannelIconBox
-                                        color={chat.color}
-                                        icon={chat.icon}
-                                        size="topbar"
-                                    />
+                                    <ChannelIconBox size="topbar" />
                                 ) : (
                                     <EntityAvatar
                                         name={name}

@@ -35,7 +35,11 @@ extension SettingsSheet {
         case .modelUsage:
             ModelConnectionsUsageView(connections: server.modelConnections ?? [])
         case .projects:
-            ProjectsSettingsView(projects: server.projects, reload: server.reloadProjects) {
+            ProjectsSettingsView(
+                projects: server.projects,
+                reload: server.reloadProjects,
+                restore: server.restoreProject
+            ) {
                 path.append(.project(id: $0))
             }
         case .project(let id):

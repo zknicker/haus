@@ -9,7 +9,7 @@ import { agentChatReadsTable, agentsTable } from '../src/postgres/schema.ts';
 import {
     addPeerAgent,
     addTask,
-    homeAgentIn,
+    joinChannel,
     postMessage,
     readerRunner,
     readPosition,
@@ -37,7 +37,7 @@ test('joining starts read at the present, once; a mention alone stays unread', a
     const peerId = await addPeerAgent(db, seed);
     const anchor = await postMessage(db, seed, { chatId: seed.channelId });
     await postMessage(db, seed, { chatId: seed.channelId });
-    await homeAgentIn(db, { agentId: peerId, chatId: seed.channelId, serverId: seed.serverId });
+    await joinChannel(db, { agentId: peerId, chatId: seed.channelId, serverId: seed.serverId });
     const [peer] = await db
         .select({ sequence: agentChatReadsTable.sequence })
         .from(agentChatReadsTable)
@@ -47,7 +47,7 @@ test('joining starts read at the present, once; a mention alone stays unread', a
     const { chatId: taskChatId } = await addTask(db, seed, {
         anchorId: anchor.id,
         followed: false,
-        parentChatId: seed.channelId,
+        channelId: seed.channelId,
     });
     await postMessage(db, seed, { chatId: taskChatId });
     const [agent] = await db

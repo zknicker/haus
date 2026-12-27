@@ -11,21 +11,9 @@ public enum ChatFixtures {
     public static let server = ServerPresentation(name: "Haus")
 
     public static let chats = [
-        ChatPresentation(id: "all", title: "all", kind: .channel),
-        ChatPresentation(
-            id: "product",
-            title: "product",
-            kind: .channel,
-            unreadCount: 3,
-            appearance: ChannelAppearance(icon: "RocketIcon", color: "violet"),
-            description: "Roadmap, specs, and launch planning."
-        ),
-        ChatPresentation(
-            id: "onboarding",
-            title: "onboarding-owner",
-            kind: .channel,
-            appearance: ChannelAppearance(icon: "CompassIcon", color: "amber")
-        ),
+        ChatPresentation(id: "planning", title: "planning", kind: .channel),
+        ChatPresentation(id: "product", title: "product", kind: .channel, unreadCount: 3),
+        ChatPresentation(id: "onboarding", title: "onboarding-owner", kind: .channel),
         ChatPresentation(id: "cove", title: "Cove", kind: .captainChat(cove)),
     ]
 

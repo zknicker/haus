@@ -30,7 +30,7 @@ afterAll(async () => {
 
 test('Unread reads the demo Chats with their last line', async () => {
     const chats = await owner.trpc.chat.list.query({ serverId });
-    const all = chats.find((chat) => chat.isAll);
+    const all = chats.find((chat) => chat.name === 'all');
     const product = chats.find((chat) => chat.name === 'product');
     const dms = chats.filter((chat) => chat.kind === 'captain');
 
@@ -49,7 +49,7 @@ test('Unread reads the demo Chats with their last line', async () => {
     ).toEqual(
         expect.arrayContaining([
             expect.stringContaining('Two catches'),
-            'Sounds right — badge PR first, then the reminders.',
+            'Good, let’s ship it Thursday.',
         ])
     );
     expect(dms.every((chat) => chat.unreadCount > 0 || chat.lastMessage === null)).toBe(true);

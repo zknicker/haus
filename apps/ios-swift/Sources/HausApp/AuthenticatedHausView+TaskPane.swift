@@ -33,7 +33,7 @@ extension AuthenticatedHausView {
         let origin = store.taskOrigin(taskID: taskID)
         return TaskModeChromePresentation(
             editing: store.taskChatEditing(taskID: taskID),
-            originLabel: origin.map { store.originPlace(store.chatsByID[$0.chatID]) },
+            originLabel: origin.map { store.originPlace(chatID: $0.chatID) },
             onOpenOrigin: {
                 guard let origin else { return }
                 router.open(route(forChatID: origin.chatID, messageID: origin.messageID))

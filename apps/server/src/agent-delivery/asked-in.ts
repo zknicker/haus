@@ -1,0 +1,93 @@
+import type { AgentInboxItem } from '@haus/api';
+import { sql } from 'drizzle-orm';
+import { targetForChat } from '../agent-api/message-view.ts';
+import type { HausDatabase } from '../postgres/connection.ts';
+
+type AskedIn = NonNullable<AgentInboxItem['askedIn']>;
+
+interface Answers {
+    agentId: string;
+    messageIds: readonly string[];
+    serverId: string;
+}
+
+interface OpenAsk {
+    answer_id: string;
+    asked_chat_id: string;
+    asked_message_id: string;
+    waits: boolean;
+}
+
+export async function readAskedIn(db: HausDatabase, answers: Answers) {
+    const latestAnswer = new Map<string, OpenAsk>();
+    for (const ask of await listOpenAsks(db, answers)) {
+        if (ask.waits) {
+            latestAnswer.set(ask.asked_message_id, ask);
+        }
+    }
+    const askedIn = new Map<string, AskedIn>();
+    for (const ask of latestAnswer.values()) {
+        askedIn.set(ask.answer_id, {
+            messageId: ask.asked_message_id,
+            target: await targetForChat(db, answers.serverId, ask.asked_chat_id),
+        });
+    }
+    return askedIn;
+}
+
+export async function listOpenAsks(db: HausDatabase, { agentId, messageIds, serverId }: Answers) {
+    if (messageIds.length === 0) {
+        return [];
+    }
+    return (await db.execute(sql`
+        select
+            answer.id as answer_id,
+            asked.id as asked_message_id,
+            asked.chat_id as asked_chat_id,
+            coalesce(asked.author_user_id, asked.author_agent_id)
+                    is distinct from coalesce(answer.author_user_id, answer.author_agent_id)
+                and (
+                    asked.author_user_id is not null
+                    or (asked.author_agent_id is not null and asked.chat_id <> answer.chat_id)
+                ) as waits
+        from chat_messages answer
+        join chats channel
+            on channel.server_id = answer.server_id
+            and channel.id = answer.chat_id
+            and channel.kind = 'channel'
+        left join message_causes answers
+            on answers.server_id = answer.server_id
+            and answers.message_id = answer.id
+        join chat_messages question
+            on question.server_id = answer.server_id
+            and question.id = coalesce(answer.reply_to_message_id, answers.asked_message_id)
+            and question.author_agent_id = ${agentId}
+        join message_causes ask
+            on ask.server_id = question.server_id
+            and ask.message_id = question.id
+        join chat_messages asked
+            on asked.server_id = ask.server_id
+            and asked.id = ask.asked_message_id
+        join chats asked_chat
+            on asked_chat.server_id = asked.server_id
+            and asked_chat.id = asked.chat_id
+            and asked_chat.deleted_at is null
+        where answer.server_id = ${serverId}
+            and answer.id in (${sql.join(
+                messageIds.map((id) => sql`${id}`),
+                sql`, `
+            )})
+            and answer.author_agent_id is distinct from ${agentId}
+            and not exists (
+                select 1
+                from chat_messages own
+                where own.server_id = asked.server_id
+                    and own.chat_id = asked.chat_id
+                    and own.sequence > asked.sequence
+                    and own.author_agent_id = ${agentId}
+                    and own.completes_reply
+                    and coalesce(own.reply_to_message_id, asked.id) = asked.id
+            )
+        order by answer.created_at, answer.sequence
+    `)) as OpenAsk[];
+}

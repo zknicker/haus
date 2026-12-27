@@ -1,8 +1,7 @@
 import { agentCreatedSchema, createAgentInputSchema } from '@haus/api';
 import { TRPCError } from '@trpc/server';
 import { AvatarRejectedError } from '../../avatars/avatar-errors.ts';
-import { ChatArchivedError } from '../../chats/chat-access.ts';
-import { ProjectNotFoundError } from '../../projects/project-errors.ts';
+import { ProjectArchivedError, ProjectNotFoundError } from '../../projects/project-errors.ts';
 import { publishRealtime } from '../../realtime/topic.ts';
 import { agentUpdatedTopic } from '../../realtime/topics.ts';
 import { AgentConfigDeniedError } from '../../server-agents/agent-config-errors.ts';
@@ -51,7 +50,7 @@ export const createAgentProcedure = memberProcedure
             if (cause instanceof ProjectNotFoundError) {
                 throw new TRPCError({ cause, code: 'NOT_FOUND', message: cause.message });
             }
-            if (cause instanceof ChatArchivedError) {
+            if (cause instanceof ProjectArchivedError) {
                 throw new TRPCError({ cause, code: 'CONFLICT', message: cause.message });
             }
             if (cause instanceof AvatarRejectedError) {

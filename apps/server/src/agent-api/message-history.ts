@@ -7,6 +7,7 @@ import {
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable } from '../postgres/schema.ts';
+import { messagesWithAskedIn } from './message-asked-in.ts';
 import { messageSelection, toAgentMessages } from './message-view.ts';
 import { AgentTargetError, escapeLike, resolveAgentTarget } from './resolve-target.ts';
 
@@ -92,7 +93,11 @@ export async function readAgentHistory(
         has_newer: Boolean(input.before),
         has_older: hasMore || Boolean(input.after),
         last_read: lastRead,
-        messages: await toAgentMessages(db, runner.serverId, page),
+        messages: await messagesWithAskedIn(
+            db,
+            runner,
+            await toAgentMessages(db, runner.serverId, page)
+        ),
         target: input.target,
     };
 }
@@ -127,7 +132,11 @@ async function readUnreadHistory(
         has_newer: hasMore,
         has_older: unreadAfter > 0,
         last_read: lastRead,
-        messages: await toAgentMessages(db, position.serverId, page),
+        messages: await messagesWithAskedIn(
+            db,
+            position,
+            await toAgentMessages(db, position.serverId, page)
+        ),
         read_through_seq: await readAgentChatRead(db, position),
         target: input.target,
         unread_after_seq: unreadAfter,

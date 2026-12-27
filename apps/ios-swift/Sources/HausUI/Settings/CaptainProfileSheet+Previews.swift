@@ -11,7 +11,7 @@ extension CaptainProfilePresentation {
             resolvedColor: "#0d9488",
             home: CaptainProfileChoice(id: "project-product", name: "product"),
             projects: [
-                CaptainProfileChoice(id: "project-all", name: "all"),
+                CaptainProfileChoice(id: "project-haus", name: "haus"),
                 CaptainProfileChoice(id: "project-product", name: "product"),
             ],
             machineID: "computer-preview",

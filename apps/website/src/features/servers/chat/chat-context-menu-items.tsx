@@ -6,9 +6,10 @@ import {
     ArchiveRestoreIcon,
     Delete02Icon,
     Edit02Icon,
-    PaintBrush03Icon,
-    Settings02Icon,
+    Logout01Icon,
+    UserAdd01Icon,
     UserCircleIcon,
+    UserGroupIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../../components/ui/icon.tsx';
 import { ChatContextSurfaceItems } from './chat-surface-items.tsx';
@@ -22,59 +23,50 @@ export function ChannelContextMenuItems({
     chat: Chat;
 }) {
     const archived = Boolean(chat.archivedAt);
+    const joined = actions.isMember(chat);
     return (
         <>
-            {chat.isAll ? (
-                <>
-                    <ContextMenu.Item
-                        id="rename"
-                        isDisabled={archived}
-                        textValue="Name and description"
-                    >
-                        <Icon aria-hidden="true" icon={Edit02Icon} size={16} />
-                        <Label>Name &amp; description…</Label>
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                        id="appearance"
-                        isDisabled={archived}
-                        textValue="Icon and color"
-                    >
-                        <Icon aria-hidden="true" icon={PaintBrush03Icon} size={16} />
-                        <Label>Icon &amp; color…</Label>
-                    </ContextMenu.Item>
-                </>
-            ) : (
-                <ContextMenu.Item id="settings" textValue="Project settings">
-                    <Icon aria-hidden="true" icon={Settings02Icon} size={16} />
-                    <Label>Project settings</Label>
-                </ContextMenu.Item>
-            )}
+            <ContextMenu.Item id="members" textValue="Members">
+                <Icon aria-hidden="true" icon={UserGroupIcon} size={16} />
+                <Label>Members…</Label>
+            </ContextMenu.Item>
+            <ContextMenu.Item id="rename" textValue="Rename">
+                <Icon aria-hidden="true" icon={Edit02Icon} size={16} />
+                <Label>Rename…</Label>
+            </ContextMenu.Item>
             {actions.filesAvailable ? (
                 <>
                     <Separator />
                     <ChatContextSurfaceItems />
                 </>
             ) : null}
-            {chat.isAll || !actions.canManage ? null : (
-                <>
-                    <Separator />
-                    <ContextMenu.Item
-                        id={archived ? 'restore' : 'archive'}
-                        textValue={archived ? 'Restore project' : 'Archive project'}
-                    >
-                        <Icon
-                            aria-hidden="true"
-                            icon={archived ? ArchiveRestoreIcon : ArchiveIcon}
-                            size={16}
-                        />
-                        <Label>{archived ? 'Restore project' : 'Archive project'}</Label>
-                    </ContextMenu.Item>
-                    <ContextMenu.Item id="delete" textValue="Delete project" variant="danger">
-                        <Icon aria-hidden="true" icon={Delete02Icon} size={16} />
-                        <Label>Delete project</Label>
-                    </ContextMenu.Item>
-                </>
-            )}
+            <Separator />
+            <ContextMenu.Item
+                id={joined ? 'leave' : 'join'}
+                key={joined ? 'leave' : 'join'}
+                textValue={joined ? 'Leave channel' : 'Join channel'}
+            >
+                <Icon aria-hidden="true" icon={joined ? Logout01Icon : UserAdd01Icon} size={16} />
+                <Label>{joined ? 'Leave channel' : 'Join channel'}</Label>
+            </ContextMenu.Item>
+            <ContextMenu.Item
+                id={archived ? 'restore' : 'archive'}
+                key={archived ? 'restore' : 'archive'}
+                textValue={archived ? 'Restore channel' : 'Archive channel'}
+            >
+                <Icon
+                    aria-hidden="true"
+                    icon={archived ? ArchiveRestoreIcon : ArchiveIcon}
+                    size={16}
+                />
+                <Label>{archived ? 'Restore channel' : 'Archive channel'}</Label>
+            </ContextMenu.Item>
+            {actions.canDelete ? (
+                <ContextMenu.Item id="delete" textValue="Delete channel" variant="danger">
+                    <Icon aria-hidden="true" icon={Delete02Icon} size={16} />
+                    <Label>Delete channel</Label>
+                </ContextMenu.Item>
+            ) : null}
         </>
     );
 }

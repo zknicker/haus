@@ -74,6 +74,7 @@ export async function removeServerMember(
             throw new ServerConfirmationError(server.slug);
         }
 
+        const departedChatIds = await clearPersonalWork(tx, server.id, target.userId);
         await tx
             .update(serverMembershipsTable)
             .set({ revokedAt: sql`now()` })
@@ -85,7 +86,6 @@ export async function removeServerMember(
             );
 
         await handCaptainsToServerOwner(tx, { serverId: server.id, userId: target.userId });
-        const departedChatIds = await clearPersonalWork(tx, server.id, target.userId);
         const decisionEvents = await closeOpenDecisions(tx, server.id, {
             addresseeUserId: target.userId,
             reason: 'addressee_left',

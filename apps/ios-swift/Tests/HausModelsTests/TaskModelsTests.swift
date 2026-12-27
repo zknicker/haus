@@ -11,7 +11,7 @@ final class TaskModelsTests: XCTestCase {
         XCTAssertEqual(task.status, .idle)
         XCTAssertEqual(task.chatID, "chat_task_12")
         XCTAssertEqual(task.createdBy, .user(userID: "user_1"))
-        XCTAssertEqual(task.projectID, "chat_product")
+        XCTAssertEqual(task.projectID, "project_product")
         XCTAssertNil(task.archivedAt)
         XCTAssertFalse(task.isArchived)
         XCTAssertFalse(task.followed)
@@ -46,24 +46,30 @@ final class TaskModelsTests: XCTestCase {
         XCTAssertEqual(detail.unreadCount, 2)
     }
 
-    func testAPlaceNamesItsChannelAndSaysDMElsewhere() throws {
+    func testAPlaceNamesItsChannelOrProjectAndSaysDMElsewhere() throws {
         let channel = TaskMessagePlace(chatID: "c", chatKind: .channel, chatName: "security")
         let dm = TaskMessagePlace(chatID: "d", chatKind: .dm, chatName: nil)
         let captain = try HausJSON.decoder().decode(
             TaskMessagePlace.self,
             from: Data(#"{"chatId":"k","chatKind":"captain","chatName":null}"#.utf8)
         )
+        let task = try HausJSON.decoder().decode(
+            TaskMessagePlace.self,
+            from: Data(#"{"chatId":"t","chatKind":"task","chatName":"haus"}"#.utf8)
+        )
 
         XCTAssertEqual(channel.label, "#security")
         XCTAssertEqual(dm.label, "DM")
         XCTAssertEqual(captain.chatKind, .captain)
         XCTAssertEqual(captain.label, "DM")
+        XCTAssertEqual(task.chatKind, .task)
+        XCTAssertEqual(task.label, "haus")
     }
 
     func testAMessageDecodesItsTaskLinksAndKeepsThemThroughTheLaunchSnapshotCoding() throws {
         let message = try HausJSON.decoder().decode(ChatMessage.self, from: Data(
             """
-            {"attachments":[],"author":{"kind":"human","userId":"u","profile":null},"chatId":"c",
+            {"attachments":[],"channelPosts":[],"author":{"kind":"human","userId":"u","profile":null},"chatId":"c",
              "content":"See [Rotate tokens](task://task_1)","createdAt":"2026-11-03T00:00:00Z","id":"m",
              "nonce":"n","runId":null,"sequence":1,"serverId":"s","claim":null,
              "taskLinks":[{"shortId":"k3mq7xta","taskId":"task_1","text":"Rotate tokens"}]}
@@ -88,7 +94,7 @@ final class TaskModelsTests: XCTestCase {
     private static let taskFields = """
     "activeRunId":null,"activity":"idle","agentId":"agt_task_12","archivedAt":null,"captainId":null,"chatId":"chat_task_12",
     "computerId":"cmp_1","createdAt":"2026-11-03T00:00:00.000Z","createdBy":{"kind":"user","userId":"user_1"},
-    "description":"","followed":false,"id":"task_12","model":"gpt-5.5","origin":null,"projectId":"chat_product",
+    "description":"","followed":false,"id":"task_12","model":"gpt-5.5","origin":null,"projectId":"project_product",
     "serverId":"server_1","shortId":"k3mq7xta","title":"Rotate tokens","titleCustom":false,
     "updatedAt":"2026-11-03T00:00:00Z","version":3
     """

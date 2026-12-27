@@ -20,6 +20,7 @@ export async function sendToTask(
     agentDelivery: AgentDelivery,
     input: {
         body: string;
+        completesReply: boolean;
         delivery: TaskDeliveryMode;
         runId: string;
         senderAgentId: string;
@@ -49,7 +50,7 @@ export async function sendToTask(
                 agentId: sender.id,
                 attachmentIds: [],
                 chatId: target.chatId,
-                completesReply: false,
+                completesReply: input.completesReply,
                 content: input.body,
                 delivery: input.delivery,
                 nonce: createOpaqueId('non'),

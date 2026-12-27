@@ -5,7 +5,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { openAttachmentRoot } from '../src/attachments/attachment-root.ts';
-import { readMessageCauses } from '../src/automations/message-cause-read.ts';
 import { developmentArtifactFiles } from '../src/development/seed-artifact-files.ts';
 import { seedDevelopmentServer } from '../src/development/seed-server.ts';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
@@ -63,7 +62,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
     const seededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
-    expect(seededMessages).toHaveLength(92);
+    expect(seededMessages).toHaveLength(104);
     const second = await seedDevelopmentServer(connection.db, userId, options);
 
     expect(second).toEqual(first);
@@ -85,7 +84,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
             .select({ userId: captainChatMembersTable.userId })
             .from(captainChatMembersTable)
     ).toEqual([{ userId }, { userId }]);
-    expect(await connection.db.select().from(chatsTable)).toHaveLength(23);
+    expect(await connection.db.select().from(chatsTable)).toHaveLength(27);
     const reseededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
@@ -175,7 +174,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(await connection.db.select().from(avatarsTable)).toHaveLength(3);
 
     const allChannelId = (await connection.db.select().from(chatsTable)).find(
-        (chat) => chat.isAll
+        (chat) => chat.name === 'all'
     )?.id;
     const messages = await connection.db.select().from(chatMessagesTable);
     const planReplies = messages.filter(
@@ -212,11 +211,9 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(links).toEqual([]);
     const ledger = await connection.db.select().from(taskKeysTable);
     expect(ledger.map((entry) => `${entry.key}:${entry.nextNumber}`).sort()).toEqual(['GEN:23']);
-    const productId = (await connection.db.select().from(chatsTable)).find(
-        (chat) => chat.name === 'product'
-    )?.id;
     const projects = await connection.db.select().from(projectsTable);
-    expect(projects.map((project) => project.chatId)).toEqual([productId]);
+    expect(projects).toMatchObject([{ color: 'sky', icon: 'Telescope01Icon', name: 'product' }]);
+    const productId = projects[0]?.id;
     expect(agents.every((agent) => agent.homeProjectId === productId)).toBe(true);
     expect(tasks.every((task) => task.projectId === productId)).toBe(true);
     const followed = new Set(follows.map((follow) => follow.taskChatId));
@@ -237,7 +234,7 @@ test('seeds a demo workspace an operator can actually look at', async () => {
 
     expect(claims).toHaveLength(11);
     const [allChannel] = (await connection.db.select().from(chatsTable)).filter(
-        (chat) => chat.isAll
+        (chat) => chat.name === 'all'
     );
     expect(allChannel?.lastClaimNumber).toBe(
         Math.max(
@@ -253,42 +250,4 @@ test('seeds a demo workspace an operator can actually look at', async () => {
     expect(claims.every((claim) => claim.assigneeAgentId !== null)).toBe(true);
 
     expect(await connection.db.select().from(mcpConnectionsTable)).toHaveLength(1);
-});
-
-test('seeds #automations with live, archived, and replying automation causes', async () => {
-    const chats = await connection.db.select().from(chatsTable);
-    const channel = chats.find((chat) => chat.name === 'automations');
-    expect(channel).toBeDefined();
-    const messages = (await connection.db.select().from(chatMessagesTable))
-        .filter((message) => message.chatId === channel?.id)
-        .sort((left, right) => left.sequence - right.sequence);
-    const causes = await readMessageCauses(
-        connection.db,
-        channel?.serverId ?? '',
-        messages.map((message) => message.id)
-    );
-
-    const caused = messages.flatMap((message) => {
-        const cause = causes.get(message.id);
-        return cause
-            ? [{ kind: cause.kind, live: cause.live !== null, reply: message.replyToMessageId }]
-            : [];
-    });
-    expect(caused.map(({ kind, live }) => [kind, live])).toEqual([
-        ['reminder', true],
-        ['reminder', true],
-        ['trigger', true],
-        ['reminder', false],
-    ]);
-    const reminderCauses = [...causes.values()].filter((cause) => cause.kind === 'reminder');
-    expect(reminderCauses.map((cause) => cause.title).sort()).toEqual([
-        'Monday Release Checklist',
-        'Review Queue Check',
-        'Stale Channel Cleanup',
-    ]);
-    expect(reminderCauses.every((cause) => (cause.description?.length ?? 0) > 30)).toBe(true);
-    expect(caused.filter((cause) => cause.reply !== null)).toHaveLength(1);
-    expect(
-        messages.filter((message) => message.replyToMessageId && !causes.has(message.id))
-    ).toHaveLength(1);
 });

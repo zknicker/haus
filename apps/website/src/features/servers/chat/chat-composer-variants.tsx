@@ -1,4 +1,4 @@
-import type { TaskDeliveryMode } from '@haus/api';
+import type { Chat, TaskDeliveryMode } from '@haus/api';
 import type * as React from 'react';
 import { useTaskDelivery } from '../../../hooks/tasks/task-delivery-preference.ts';
 import { useStopTask } from '../../../hooks/tasks/use-stop-task.ts';
@@ -9,6 +9,7 @@ import type { ChatComposerTarget } from './submit-chat-composer.ts';
 
 export function ChatComposer(props: {
     autoFocus?: boolean;
+    channel?: Chat;
     chatId: string;
     chatName: string;
     inlineReply?: ChatInlineReplyTarget | null;

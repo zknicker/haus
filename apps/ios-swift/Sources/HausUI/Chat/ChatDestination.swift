@@ -53,13 +53,6 @@ public enum ChatDestination: Identifiable, Hashable, Sendable {
         }
     }
 
-    public var appearance: ChannelAppearance {
-        switch self {
-        case .durableChat(let chat): chat.appearance
-        case .implicitCaptainChat: .default
-        }
-    }
-
     public var durableChat: ChatPresentation? {
         guard case .durableChat(let chat) = self else { return nil }
         return chat

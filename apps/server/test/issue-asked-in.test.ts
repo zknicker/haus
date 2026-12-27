@@ -1,12 +1,13 @@
 import { beforeAll, expect, test } from 'bun:test';
 import { agentIssueEventSchema, agentIssueSingleResponseSchema } from '@haus/api';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { readAgentHome } from './agent-home.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 
 const fixture = agentCreationFixture();
 let orbit: { token: string };
 let peer: { token: string };
 let productKey: string;
+let captainsChannelId: string;
 
 async function call(as: { token: string }, path: string, body: unknown) {
     const response = await fetch(new URL(path, fixture.harness.url), {
@@ -25,7 +26,7 @@ async function write(as: { token: string }, path: string, body: unknown) {
 
 async function askInCaptains(content: string) {
     const { message } = await fixture.owner.trpc.chat.send.mutate({
-        chatId: await readAgentHome(fixture.harness.sql, fixture.peerAgentId),
+        chatId: captainsChannelId,
         content,
         nonce: `ask-${content}`,
         serverId: fixture.serverId,
@@ -45,6 +46,13 @@ async function eventsHeard(agentId: string, code: string) {
 }
 
 beforeAll(async () => {
+    captainsChannelId = (
+        await createTestChannel(fixture.owner, {
+            agentIds: [fixture.peerAgentId],
+            name: 'captains',
+            serverId: fixture.serverId,
+        })
+    ).id;
     orbit = await fixture.mintRunner('run_asked_in_orbit');
     peer = await fixture.mintRunner('run_asked_in_peer', fixture.peerAgentId);
     const own = await write(orbit, '/api/agent/issues/create', { title: 'Home board' });

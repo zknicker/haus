@@ -6,7 +6,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { createOpaqueId } from '../src/postgres/opaque-id.ts';
 import { artifactRevisionsTable, artifactsTable } from '../src/postgres/schema.ts';
 import { agentCreationFixture } from './agent-creation.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 
 const fixture = agentCreationFixture();
 let connection: HausConnection;
@@ -14,7 +14,7 @@ let notesChatId: string;
 
 beforeAll(async () => {
     connection = await connectHausDatabase(fixture.harness.databaseUrl);
-    const notes = await createTestProject(fixture.owner, {
+    const notes = await createTestChannel(fixture.owner, {
         agentIds: [fixture.orbitAgentId],
         name: 'drive-notes',
         serverId: fixture.serverId,

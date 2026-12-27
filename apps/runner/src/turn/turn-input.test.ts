@@ -80,7 +80,7 @@ test('a cold reset turn drains the addressed message and notices the rest', () =
             '[target=#product msg=0196f0c4 time=2026-11-19 15:01:00 UTC type=human] maya: Can you draft the launch note?',
             '',
             "Respond as appropriate. Finish your own part before stopping; your crew's work comes back to you as their turns end.",
-            "Each message's `target` identifies the conversation where it was asked.",
+            "Each message's `target` is the conversation it was posted in.",
             '',
             ...noticeLines(
                 'Inbox update: 1 unread message total; 1 changed target',
@@ -92,6 +92,29 @@ test('a cold reset turn drains the addressed message and notices the rest', () =
             'Run `haus inbox check` at a natural breakpoint if you choose to inspect those targets; it lists every unread conversation with the command that opens it.',
         ].join('\n')
     );
+});
+
+test('an answer to a question asked for someone names where they wait, drained or noticed', () => {
+    const askedIn = {
+        messageId: '0a1b2c3d-7c2e-7a4b-9d3e-2f1a6b8c9d13',
+        target: 'captain:@blippy',
+    };
+    const line =
+        '  asked in captain:@blippy msg=0a1b2c3d, which is still waiting for the finished answer: `haus message send --target "captain:@blippy" --reply-to 0a1b2c3d --done`';
+    const answered = (drainItemIds: string[]) =>
+        composeTurnInput(
+            start({ drainItemIds, inbox: [{ ...first, askedIn }], totalPending: 1 }),
+            {
+                isColdStart: false,
+                resumesInterruptedTurn: false,
+                sessionGeneration: 2,
+                sessionKind: 'captain',
+            },
+            []
+        ).turnContent.split('\n');
+
+    expect(answered([first.id])).toContain(line);
+    expect(answered([])).toContain(line);
 });
 
 test('a resumed notice-lane turn after a Stop carries the interruption line and the notice', () => {

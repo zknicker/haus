@@ -25,7 +25,7 @@ export async function ensureCaptainsProject(client: HausClient, serverId: string
     const projects = await client.trpc.project.list.query({ serverId });
     const existing = projects.find((project) => project.name === captainsProject.name);
     if (existing) {
-        return existing.chatId;
+        return existing.id;
     }
-    return (await client.trpc.project.create.mutate({ ...captainsProject, serverId })).chat.id;
+    return (await client.trpc.project.create.mutate({ ...captainsProject, serverId })).project.id;
 }

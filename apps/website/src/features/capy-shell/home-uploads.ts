@@ -9,11 +9,11 @@ interface HomeUpload {
 const uploads = new Map<string, HomeUpload>();
 
 export function uploadHomeAttachment(
-    ask: Pick<HomeAsk, 'projectChatId' | 'requestId'>,
+    ask: Pick<HomeAsk, 'requestId'>,
     attachment: ComposerAttachment,
     upload: (input: { file: File; nonce: string }) => Promise<{ id: string }>
 ) {
-    const key = uploadKey(ask.projectChatId, attachment);
+    const key = attachment.nonce;
     const known = uploads.get(key);
     if (known && (known.takenBy === null || known.takenBy === ask.requestId)) {
         return known.attachmentId;
@@ -31,24 +31,17 @@ export function uploadHomeAttachment(
     return attachmentId;
 }
 
-export function markHomeUploadsTaken(
-    ask: Pick<HomeAsk, 'attachments' | 'projectChatId' | 'requestId'>
-) {
-    for (const attachment of ask.attachments) {
-        const key = uploadKey(ask.projectChatId, attachment);
-        const known = uploads.get(key);
+export function markHomeUploadsTaken(ask: Pick<HomeAsk, 'attachments' | 'requestId'>) {
+    for (const { nonce } of ask.attachments) {
+        const known = uploads.get(nonce);
         if (known) {
-            uploads.set(key, { ...known, takenBy: ask.requestId });
+            uploads.set(nonce, { ...known, takenBy: ask.requestId });
         }
     }
 }
 
-export function forgetHomeUploads(ask: Pick<HomeAsk, 'attachments' | 'projectChatId'>) {
-    for (const attachment of ask.attachments) {
-        uploads.delete(uploadKey(ask.projectChatId, attachment));
+export function forgetHomeUploads(ask: Pick<HomeAsk, 'attachments'>) {
+    for (const { nonce } of ask.attachments) {
+        uploads.delete(nonce);
     }
-}
-
-function uploadKey(projectChatId: string, attachment: ComposerAttachment) {
-    return `${projectChatId}:${attachment.nonce}`;
 }

@@ -1,6 +1,5 @@
 import { Navigate } from 'react-router-dom';
 import { useAgents } from '../../../hooks/members/use-agents.ts';
-import { useProjectChat } from '../../../hooks/projects/use-project-chat.ts';
 import { useProjects } from '../../../hooks/projects/use-projects.ts';
 import { useConnections } from '../../../hooks/servers/use-connections.ts';
 import { useReadsLanded } from '../../../lib/use-reads-landed.ts';
@@ -18,10 +17,7 @@ import { ProjectHeader } from './project-header.tsx';
 export function ProjectPage({ projectId, serverId }: { projectId: string; serverId: string }) {
     const { server } = useServerContext();
     const projects = useProjects(serverId);
-    const project = projects.data?.find(
-        (candidate) => candidate.chatId === projectId && !candidate.isHaus
-    );
-    const chat = useProjectChat(serverId, projectId);
+    const project = projects.data?.find((candidate) => candidate.id === projectId);
     const landed = useReadsLanded(useAgents(serverId), useConnections(serverId));
 
     if (projects.data && !project) {
@@ -36,22 +32,24 @@ export function ProjectPage({ projectId, serverId }: { projectId: string; server
             </SettingsPageColumn>
         );
     }
-    if (!(project && chat && landed)) {
+    if (!(project && landed)) {
         return null;
     }
-    const isArchived = Boolean(chat.archivedAt);
+    const isArchived = Boolean(project.archivedAt);
 
     return (
         <>
-            <PageTopbar>
-                <ProjectBandMenu chat={chat} slug={server.slug} />
-            </PageTopbar>
+            {server.role === 'owner' || server.role === 'admin' ? (
+                <PageTopbar>
+                    <ProjectBandMenu project={project} slug={server.slug} />
+                </PageTopbar>
+            ) : null}
             <SettingsPageColumn>
-                <ProjectHeader chat={chat} project={project} />
-                <ProjectGeneralSection chat={chat} project={project} />
+                <ProjectHeader project={project} />
+                <ProjectGeneralSection project={project} />
                 <ProjectCaptainsSection
                     isDisabled={isArchived}
-                    projectId={project.chatId}
+                    projectId={project.id}
                     serverId={serverId}
                 />
                 <ProjectConnectionsSection isDisabled={isArchived} project={project} />

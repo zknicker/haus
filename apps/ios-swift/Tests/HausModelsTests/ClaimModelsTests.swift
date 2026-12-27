@@ -80,7 +80,7 @@ final class ClaimModelsTests: XCTestCase {
     ) -> String {
         """
         {"chatKind":"channel","chatName":"product","chatPeerUserId":null,
-         "message":{"attachments":[],"author":{"kind":"human","userId":"user_1","profile":null},"chatId":"chat_1","content":"Review the mobile release","createdAt":"2026-09-10T17:00:00Z","id":"message_\(number)","nonce":"nonce_1","runId":null,"sequence":8,"serverId":"server_1","claim":null},
+         "message":{"attachments":[],"channelPosts":[],"author":{"kind":"human","userId":"user_1","profile":null},"chatId":"chat_1","content":"Review the mobile release","createdAt":"2026-09-10T17:00:00Z","id":"message_\(number)","nonce":"nonce_1","runId":null,"sequence":8,"serverId":"server_1","claim":null},
          "claim":{"assigneeAgentId":"\(assignee)","chatId":"chat_1","claimedAt":"2026-09-10T18:00:00.000Z","createdAt":"2026-09-10T17:59:00.000Z","createdByAgentId":"agent_1","createdByUserId":null,"live":\(live),"messageId":"message_\(number)","number":\(number),"origin":"\(origin)","status":"\(status)","tier":"\(tier)","updatedAt":"\(updatedAt)","version":2}}
         """
     }

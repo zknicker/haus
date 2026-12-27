@@ -112,6 +112,11 @@ test('human sends jump to latest; agent messages preserve following across backg
             runtimeId: 'codex',
             serverId: server.id,
         });
+        await client.chat.addChannelMembers.mutate({
+            agentIds: [agent.id],
+            chatId,
+            serverId: server.id,
+        });
         const origin = `http://127.0.0.1:${process.env.HAUS_SERVER_PORT}`;
         const minted = await fetch(`${origin}/computer/runner/mint`, {
             method: 'POST',

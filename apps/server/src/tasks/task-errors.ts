@@ -36,15 +36,10 @@ export class TaskInvariantError extends Error {
 export class TaskProjectNotHomeError extends Error {
     readonly nextAction: string;
 
-    constructor(project: {
-        channelName: string;
-        homeAgentHandles: readonly string[];
-        key: string;
-    }) {
-        const channel = `#${project.channelName}`;
+    constructor(project: { homeAgentHandles: readonly string[]; key: string; name: string }) {
         const captains = project.homeAgentHandles.map((handle) => `@${handle}`);
         super(
-            `You start Tasks only in your Project, and ${channel} is another Project. Its Captains start Tasks there.`
+            `You start Tasks only in your Project, and ${project.name} is another Project. Its Captains start Tasks there.`
         );
         this.name = 'TaskProjectNotHomeError';
         const assignee = captains.length > 0 ? captains.join(' or ') : 'one of its Captains';

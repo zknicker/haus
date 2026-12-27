@@ -17,6 +17,9 @@ public struct ChatScreenView: View {
     private let onOpenAttachment: (MessageAttachmentPresentation) async throws -> URL
     private let onOpenAgent: (String) -> Void
     private let onCall: (() -> Void)?
+    /// Joins the channel, when the reader isn't in it: they read it, with Join
+    /// channel where the composer would be.
+    let onJoin: (@MainActor () async throws -> Void)?
     /// Place-specific actions for the header's menu, such as Stop on a Captain DM.
     private let menuActions: [ChatHeaderMenuAction]
     /// The Task beside this conversation that the composer sends to, until its × lets go.
@@ -78,6 +81,7 @@ public struct ChatScreenView: View {
         },
         onOpenAgent: @escaping (String) -> Void = { _ in },
         onCall: (() -> Void)? = nil,
+        onJoin: (@MainActor () async throws -> Void)? = nil,
         menuActions: [ChatHeaderMenuAction] = [],
         composerTask: ComposerTaskChip? = nil,
         onClearComposerTask: @escaping () -> Void = {},
@@ -107,6 +111,7 @@ public struct ChatScreenView: View {
         self.onOpenAttachment = onOpenAttachment
         self.onOpenAgent = onOpenAgent
         self.onCall = onCall
+        self.onJoin = onJoin
         self.menuActions = menuActions
         self.composerTask = composerTask
         self.onClearComposerTask = onClearComposerTask
@@ -184,7 +189,8 @@ public struct ChatScreenView: View {
             emptyStateDescription: emptyStateDescription,
             style: chat.kind.transcriptStyle,
             onContentTap: { isComposerFocused = false },
-            allowsInlineReplies: chat.durableChat != nil && onSendInlineReply != nil,
+            allowsInlineReplies: chat.durableChat != nil && onSendInlineReply != nil && onJoin == nil,
+            allowsReactions: onJoin == nil,
             onSelectInlineReply: selectInlineReply,
             onOpenAttachment: onOpenAttachment,
             onOpenAgent: onOpenAgent,

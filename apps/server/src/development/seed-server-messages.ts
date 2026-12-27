@@ -7,37 +7,45 @@ export async function insertSeedServerMessages(
     input: {
         blippyDmId: string;
         blippyId: string;
-        channelId: string;
-        demoChannelId: string;
+        allChannelId: string;
+        productChannelId: string;
         serverId: string;
         tinyDmId: string;
         tinyId: string;
         userId: string;
     }
 ) {
-    const { blippyDmId, blippyId, channelId, demoChannelId, serverId, tinyDmId, tinyId, userId } =
-        input;
+    const {
+        blippyDmId,
+        blippyId,
+        allChannelId,
+        productChannelId,
+        serverId,
+        tinyDmId,
+        tinyId,
+        userId,
+    } = input;
     const planMessageId = createOpaqueId('msg');
     const shipTaskMessageId = createOpaqueId('msg');
     const auditTaskMessageId = createOpaqueId('msg');
     const sizeCapMessageId = createOpaqueId('msg');
     const polishMessageId = createOpaqueId('msg');
     await tx.insert(chatMessagesTable).values([
-        demoMessage(serverId, channelId, 1, {
+        demoMessage(serverId, allChannelId, 1, {
             authorUserId: userId,
             content: 'Morning team — what should we focus on today?',
         }),
-        demoMessage(serverId, channelId, 2, {
+        demoMessage(serverId, allChannelId, 2, {
             authorAgentId: blippyId,
             content: 'I’ll keep the plan tight and surface decisions early.',
         }),
-        demoMessage(serverId, channelId, 3, {
+        demoMessage(serverId, allChannelId, 3, {
             authorAgentId: tinyId,
             content: 'I’ll pressure-test the details and keep the work grounded.',
         }),
         demoMessage(
             serverId,
-            channelId,
+            allChannelId,
             4,
             {
                 authorUserId: userId,
@@ -47,7 +55,7 @@ export async function insertSeedServerMessages(
         ),
         demoMessage(
             serverId,
-            channelId,
+            allChannelId,
             5,
             {
                 authorUserId: userId,
@@ -57,7 +65,7 @@ export async function insertSeedServerMessages(
         ),
         demoMessage(
             serverId,
-            channelId,
+            allChannelId,
             6,
             {
                 authorAgentId: tinyId,
@@ -65,13 +73,13 @@ export async function insertSeedServerMessages(
             },
             auditTaskMessageId
         ),
-        demoMessage(serverId, demoChannelId, 1, {
+        demoMessage(serverId, productChannelId, 1, {
             authorUserId: userId,
             content: 'What should we polish next?',
         }),
         demoMessage(
             serverId,
-            demoChannelId,
+            productChannelId,
             2,
             {
                 authorAgentId: blippyId,
@@ -92,7 +100,7 @@ export async function insertSeedServerMessages(
     const planReply = { replyRootMessageId: planMessageId, replyToMessageId: planMessageId };
     await tx.insert(chatMessagesTable).values([
         {
-            ...demoMessage(serverId, channelId, 7, {
+            ...demoMessage(serverId, allChannelId, 7, {
                 authorAgentId: blippyId,
                 content: 'Reading it now — the sequencing looks right to me.',
             }),
@@ -101,7 +109,7 @@ export async function insertSeedServerMessages(
         {
             ...demoMessage(
                 serverId,
-                channelId,
+                allChannelId,
                 8,
                 {
                     authorAgentId: tinyId,
@@ -112,7 +120,7 @@ export async function insertSeedServerMessages(
             ...planReply,
         },
         {
-            ...demoMessage(serverId, channelId, 9, {
+            ...demoMessage(serverId, allChannelId, 9, {
                 authorUserId: userId,
                 content: 'Good catch — folding that in.',
             }),

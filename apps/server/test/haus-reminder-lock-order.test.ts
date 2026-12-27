@@ -8,8 +8,10 @@ import {
     updateReminder,
 } from '../src/reminders/reminders.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let agentId: string;
 let anchorMessageId: string;
@@ -24,7 +26,7 @@ beforeAll(async () => {
     connection = await connectHausDatabase(harness.databaseUrl);
     const token = await harness.humans.mintSessionToken('user_reminder_lock_owner');
     owner = createHausClient(harness, token);
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reminder Lock Server',
         slug: 'reminder-lock-server',
     });
@@ -42,6 +44,7 @@ beforeAll(async () => {
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${serverId}, 'lock', 'Lock', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId, serverId });
 });
 
 afterAll(async () => {

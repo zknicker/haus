@@ -127,7 +127,7 @@ async function startTask(prompt: string) {
     const { task } = await fixture.owner.trpc.task.start.mutate({
         computerId: fixture.computerId,
         model: 'gpt-5.6-sol',
-        projectId: fixture.channelId,
+        projectId: fixture.projectId,
         prompt,
         requestId: createOpaqueId('req'),
         serverId: fixture.serverId,

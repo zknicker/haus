@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { attestAgentEvents } from '../src/agent-api/inbox.ts';
 import { readAgentInboxCursor } from '../src/agent-delivery/cursors.ts';
 import { createHomedAgent } from './agent-home.fixture.ts';
+import { createTestChannel } from './channel.fixture.ts';
 import {
     computerId,
     mintRunner,
@@ -9,7 +10,6 @@ import {
     agentGet,
     suiteState,
 } from './haus-agent-run.fixture.ts';
-import { createTestProject } from './project.fixture.ts';
 
 export function registerOrdinaryChannelDeliveryPreservesCases() {
     test('ordinary Channel delivery preserves per-recipient direct attention', async () => {
@@ -21,7 +21,7 @@ export function registerOrdinaryChannelDeliveryPreservesCases() {
             runtimeId: 'codex',
             serverId: suiteState.serverId,
         });
-        const channel = await createTestProject(suiteState.owner, {
+        const channel = await createTestChannel(suiteState.owner, {
             agentIds: [suiteState.agentId, peer.agent.id],
             name: 'direct-attention-contract',
             serverId: suiteState.serverId,
@@ -105,7 +105,7 @@ export function registerOrdinaryChannelDeliveryPreservesCases() {
         values (${channelId}, ${suiteState.serverId}, 'channel', 'attention-contract')
     `;
         await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
+        insert into channel_members (server_id, chat_id, user_id)
         values (${suiteState.serverId}, ${channelId}, ${suiteState.ownerUserId})
     `;
         const ordinary = await suiteState.owner.trpc.chat.send.mutate({
@@ -140,7 +140,7 @@ export function registerOrdinaryChannelDeliveryPreservesCases() {
             name: 'muted-history-visibility',
             serverId: suiteState.serverId,
         };
-        const channel = await createTestProject(suiteState.owner, outside);
+        const channel = await createTestChannel(suiteState.owner, outside);
         const minted = await mintRunner({
             chatId: channel.id,
             runId: 'run_muted_history_visibility',

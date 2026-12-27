@@ -1,5 +1,3 @@
-import { channelColorSchema, channelIconSchema } from './channel-appearance.ts';
-import { channelDescriptionSchema } from './channel-description.ts';
 import { chatMessageAuthorSchema, chatMessageReplySchema } from './chat-message-context.ts';
 
 export * from './channel-appearance.ts';
@@ -28,6 +26,12 @@ export const chatMessageAuthoredContentMaxLength = 32_000;
 export { idSchema } from './chat-contract-primitives.ts';
 export * from './chat-message-context.ts';
 export * from './chat-message-reactions.ts';
+export const messageChannelPostSchema = z
+    .object({ channelName: z.string().min(1), chatId: idSchema, messageId: idSchema })
+    .strict();
+
+export type MessageChannelPost = z.infer<typeof messageChannelPostSchema>;
+
 export const chatMessageSchema = z
     .object({
         attachments: z.array(attachmentMetadataSchema).default([]),
@@ -35,6 +39,8 @@ export const chatMessageSchema = z
         body: messageBodySchema,
         /** Why an Agent wrote this: the Trigger or Reminder fire it answered. */
         cause: messageCauseSchema.optional(),
+        /** What Agents posted in channels because of this message, for the reader who wrote it. */
+        channelPosts: z.array(messageChannelPostSchema).default([]),
         chatId: idSchema,
         claim: messageClaimSchema.nullable().optional(),
         content: z.string().max(chatMessageAuthoredContentMaxLength),
@@ -112,15 +118,12 @@ export type ChatSendInput = z.infer<typeof chatSendInputSchema>;
 export const chatSchema = z
     .object({
         archivedAt: timestampSchema.nullable(),
+        archivedByAgentId: idSchema.nullable(),
         archivedByUserId: idSchema.nullable(),
         /** The reader's flags on a Captain chat; null for every other kind. */
         captainChat: z.object({ member: z.boolean(), subscribed: z.boolean() }).strict().nullable(),
-        color: channelColorSchema.nullable(),
         createdAt: timestampSchema,
-        description: channelDescriptionSchema.nullable(),
-        icon: channelIconSchema.nullable(),
         id: idSchema,
-        isAll: z.boolean(),
         kind: z.enum(['channel', 'dm', 'captain']),
         lastActivityAt: timestampSchema.nullable(),
         lastMessage: chatLastMessageSchema.nullable(),

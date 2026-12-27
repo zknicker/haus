@@ -1,73 +1,49 @@
 import { expect, test } from 'bun:test';
-import { agentChannelSchema, agentServerInfoSchema } from './agent-api-schemas.ts';
-import { renderChannelInfo, renderServerInfo } from './agent-render.ts';
+import { agentServerInfoSchema } from './agent-directory-schemas.ts';
+import { renderServerInfo } from './agent-render.ts';
 
-const hausDescription = 'General channel for all members and team-wide announcements.';
-
-test('server info lists each channel once-prefixed with its Project, home Agents, and description', () => {
+test('server info lists channels with their members and Projects with their home Captains', () => {
     const info = agentServerInfoSchema.parse({
         agents: [],
         channels: [
+            { archived: false, member: true, members: ['cove', 'tiny'], name: 'retries' },
+            { archived: false, member: false, members: [], name: 'launch' },
+        ],
+        hasMore: { agents: false, channels: false, humans: false, projects: true },
+        humans: [],
+        limit: 2,
+        offset: 0,
+        projects: [
             {
-                description: hausDescription,
-                handle: 'haus',
+                archived: false,
+                captains: ['cove', 'tiny'],
+                description: 'The Haus app and Server.',
                 home: true,
-                homeAgents: ['cove', 'tiny'],
-                memberCount: 3,
-                project: 'GEN',
+                key: 'HAUS',
+                name: 'Haus',
             },
             {
+                archived: true,
+                captains: [],
                 description: null,
-                handle: 'product',
                 home: false,
-                homeAgents: [],
-                memberCount: 1,
-                project: 'PRD',
+                key: 'PRD',
+                name: 'Print on demand',
             },
         ],
-        hasMore: { agents: false, channels: false, humans: false },
-        humans: [],
-        limit: 50,
-        offset: 0,
-        total: { agents: 0, channels: 2, humans: 0 },
+        total: { agents: 0, channels: 2, humans: 0, projects: 3 },
     });
 
-    const output = renderServerInfo(info);
+    const output = renderServerInfo(info, { query: 'a' });
 
+    expect(output).toContain('2 channels · 3 projects · 0 agents · 0 humans\n');
     expect(output).toContain(
-        `#haus [GEN, your Project] Agents: @cove, @tiny — ${hausDescription}\n`
+        "## Server Channels\n#retries [you're in it] Members: @cove, @tiny\n#launch Members: none\n"
     );
-    expect(output).toContain('#product [PRD] Agents: none\n');
-    expect(output).not.toMatch(/##[a-z]/u);
-});
-
-test('channel info shows the Project key, home Agents, and description, or says there is none', () => {
-    const described = renderChannelInfo(
-        agentChannelSchema.parse({
-            description: hausDescription,
-            handle: 'haus',
-            home: true,
-            homeAgents: ['cove'],
-            memberCount: 3,
-            project: 'GEN',
-        })
+    expect(output).toContain(
+        '## Server Projects\nHaus [HAUS, yours] Captains: @cove, @tiny — The Haus app and Server.\nPrint on demand [PRD, archived] Captains: none\n'
     );
-    expect(described).toContain('## Channel #haus\n');
-    expect(described).toContain('Project: GEN\nAgents: @cove\nYour Project: yes\n');
-    expect(described).toContain(`Description: ${hausDescription}\n`);
-    expect(described).toContain('haus channel members "#haus"');
-
-    const bare = renderChannelInfo(
-        agentChannelSchema.parse({
-            description: null,
-            handle: 'product',
-            home: false,
-            homeAgents: [],
-            memberCount: 1,
-            project: 'PRD',
-        })
+    expect(output).toContain(
+        "Next: haus server info --projects --query 'a' --offset 2 --limit 2\n"
     );
-    expect(bare).toContain('## Channel #product\n');
-    expect(bare).toContain('Agents: none\nYour Project: no\n');
-    expect(bare).toContain('Description: No description.\n');
 });

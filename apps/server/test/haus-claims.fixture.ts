@@ -1,6 +1,7 @@
 import { afterAll, beforeAll } from 'bun:test';
 import { randomBytes } from 'node:crypto';
 import { testSqlAgentHome } from './agent-home.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 
@@ -11,7 +12,7 @@ interface SuiteState {
 
 export const suiteState: SuiteState = {} as SuiteState;
 
-export async function addClaimPeer(serverId: string, chatId: string) {
+export async function addClaimPeer(serverId: string, chatId?: string) {
     const subject = `user_claim_peer_${crypto.randomUUID()}`;
     const client = createHausClient(
         suiteState.harness,
@@ -28,15 +29,14 @@ export async function addClaimPeer(serverId: string, chatId: string) {
         insert into server_memberships (id, server_id, user_id, role)
         values (${`mem_${crypto.randomUUID()}`}, ${serverId}, ${userId}, 'member')
     `;
-    await suiteState.harness.sql`
-        insert into channel_participants (server_id, chat_id, user_id)
-        values (${serverId}, ${chatId}, ${userId})
-    `;
+    if (chatId) {
+        await joinTestChannel(suiteState.harness.sql, { chatId, serverId, userIds: [userId] });
+    }
 
     return { client, userId };
 }
 
-export async function addClaimAgent(serverId: string) {
+export async function addClaimAgent(serverId: string, chatId?: string) {
     const computerId = `cmp_${randomBytes(12).toString('base64url')}`;
     const agentId = `agt_${randomBytes(12).toString('base64url')}`;
     const handle = `ada-${crypto.randomUUID().slice(0, 8)}`;
@@ -54,6 +54,9 @@ export async function addClaimAgent(serverId: string) {
         values (${agentId}, ${serverId}, ${computerId}, ${handle}, 'Ada',
             'fake-model', 'fake', 'UTC', ${await testSqlAgentHome(suiteState.harness.sql, serverId)})
     `;
+    if (chatId) {
+        await joinTestChannel(suiteState.harness.sql, { agentIds: [agentId], chatId, serverId });
+    }
     return { agentId, handle };
 }
 

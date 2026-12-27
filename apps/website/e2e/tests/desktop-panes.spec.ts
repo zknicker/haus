@@ -6,7 +6,6 @@ import {
     openDesktopWindow,
     sendDesktopEvent,
 } from '../support/desktop-browser-stub.ts';
-import { createProjectWithAgents } from '../support/project.ts';
 import { createTestServer, openChannel, openSection, sectionLink } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -179,7 +178,7 @@ test('a hidden kept chat keeps its draft and leaves its unread alone', async ({ 
         slug: server.slug,
         token: session.accessToken,
     });
-    await createProjectWithAgents(client, {
+    await client.chat.createChannel.mutate({
         agentIds: [agent.agentId],
         name: 'product',
         serverId: server.id,
@@ -197,7 +196,7 @@ test('a hidden kept chat keeps its draft and leaves its unread alone', async ({ 
     const message = 'Ready when you are.';
     await agent.send(`[@Ada](user://${agent.ownerUserId}) ${message}`, 'hidden-1');
     const unread = page
-        .getByRole('treegrid', { exact: true, name: 'Team room' })
+        .getByRole('treegrid', { exact: true, name: 'Channels' })
         .getByRole('img', { exact: true, name: '1 unread' });
     await expect(unread).toBeVisible();
     await expect(page.locator('[data-kept-chat-view="hidden"]')).toContainText(message);

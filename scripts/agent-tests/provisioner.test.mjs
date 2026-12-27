@@ -24,7 +24,7 @@ test('replaces an Agent the Computer had no workspace capacity for', async () =>
                     });
                 case 'project.list':
                     return Promise.resolve([
-                        { archived: false, chatId: 'cht_product', isHaus: false, name: 'product' },
+                        { archivedAt: null, id: 'prj_product', name: 'product' },
                     ]);
                 case 'agent.create':
                     return Promise.resolve({ agent: { id: `agt_${created.length}` } });
@@ -69,7 +69,7 @@ test("uses the Agent's Captain chat when its row carries one", async () => {
                     });
                 case 'project.list':
                     return Promise.resolve([
-                        { archived: false, chatId: 'cht_product', isHaus: false, name: 'product' },
+                        { archivedAt: null, id: 'prj_product', name: 'product' },
                     ]);
                 case 'agent.create':
                     return Promise.resolve({ agent: { id: 'agt_2' } });

@@ -23,10 +23,7 @@ export function homeDraftProject(draftKey: string) {
     return isEmpty ? null : (draftProjects.get(draftKey) ?? null);
 }
 
-export function settleHomeDraft(
-    draftKey: string,
-    sent: Pick<HomeAsk, 'attachments' | 'projectChatId' | 'text'>
-) {
+export function settleHomeDraft(draftKey: string, sent: Pick<HomeAsk, 'attachments' | 'text'>) {
     forgetHomeRequests(draftKey);
     forgetHomeUploads(sent);
     for (const { nonce } of sent.attachments) {

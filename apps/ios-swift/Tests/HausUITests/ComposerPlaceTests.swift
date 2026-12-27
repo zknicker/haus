@@ -5,7 +5,7 @@ struct ComposerPlaceTests {
     @Test func placeholderFollowsThePlace() {
         #expect(ComposerPlace.captain.placeholder == "Reply")
         #expect(ComposerPlace.task.placeholder == "Reply")
-        #expect(ComposerPlace.project(name: "product").placeholder == "Message #product")
+        #expect(ComposerPlace.channel(name: "product").placeholder == "Message #product")
         #expect(ComposerPlace.person(name: "Zach").placeholder == "Message Zach")
         #expect(ComposerPlace.steeringTask.placeholder == "Steer the Task")
     }

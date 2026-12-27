@@ -94,8 +94,7 @@ import Testing
             label: "product",
             detail: "Channel",
             kind: .channel,
-            avatarURL: nil,
-            channelAppearance: ChannelAppearance(icon: "RocketIcon", color: "violet")
+            avatarURL: nil
         )
 
         #expect(query.inserting(option, into: text) == "Ask [#product](chat://cht_product) ")
@@ -126,17 +125,15 @@ import Testing
                 id: id,
                 kind: .channel,
                 label: ReferenceLabel.display("product", kind: .channel),
-                avatarURL: nil,
-                channelAppearance: ChannelAppearance(icon: "RocketIcon", color: "violet")
+                avatarURL: nil
             )
         }
 
         #expect(segments.contains(.reference(.init(
             id: "cht_product",
             kind: .channel,
-            label: "Product",
-            avatarURL: nil,
-            channelAppearance: ChannelAppearance(icon: "RocketIcon", color: "violet")
+            label: "product",
+            avatarURL: nil
         ))))
     }
 
@@ -148,7 +145,7 @@ import Testing
         #expect(segments.contains(.reference(.init(
             id: "cht_gone",
             kind: .channel,
-            label: "Onboarding Owner",
+            label: "onboarding-owner",
             avatarURL: nil
         ))))
         #expect(segments.contains(.reference(.init(
@@ -159,17 +156,10 @@ import Testing
         ))))
     }
 
-    @Test func channelTitlesReadTheStoredSlugAsWords() {
-        #expect(ReferenceLabel.channelTitle("onboarding-owner") == "Onboarding Owner")
-        #expect(ReferenceLabel.channelTitle("product") == "Product")
-        #expect(ReferenceLabel.channelTitle("Product") == "Product")
-        #expect(ReferenceLabel.channelTitle("#GTM-notes") == "GTM Notes")
-    }
-
-    @Test func displayLabelsDropTheSigilAndTitleChannelsOnly() {
+    @Test func displayLabelsDropTheSigilAndKeepTheStoredName() {
         #expect(ReferenceLabel.display("@Ada Lovelace", kind: .human) == "Ada Lovelace")
         #expect(ReferenceLabel.display("Blippy", kind: .agent) == "Blippy")
-        #expect(ReferenceLabel.display("#onboarding-owner", kind: .channel) == "Onboarding Owner")
+        #expect(ReferenceLabel.display("#onboarding-owner", kind: .channel) == "onboarding-owner")
     }
 
     @Test func richParserResolvesAgentAndHumanReferencesByImmutableID() {

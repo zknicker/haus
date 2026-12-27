@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
+import { createTestServer } from './server.fixture.ts';
 
 let harness: HausServerHarness;
 let owner: HausClient;
@@ -15,7 +16,7 @@ afterAll(async () => {
 });
 
 test('claim inspection pages its inline chain without including unrelated chat messages or creating a Chat', async () => {
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Reply history',
         slug: 'reply-history',
     });
@@ -49,13 +50,10 @@ test('claim inspection pages its inline chain without including unrelated chat m
     });
     expect(older.messages.map(({ id }) => id)).toEqual([root.message.id]);
     expect(older.nextBeforeSequence).toBeNull();
-    const children =
-        await harness.sql`select id from chats where server_id=${server.id} and parent_chat_id is not null`;
-    expect(children).toHaveLength(0);
 });
 
 test('inline reply excerpts fit the API limit when the parent contains supplementary Unicode', async () => {
-    const server = await owner.trpc.server.create.mutate({
+    const server = await createTestServer(owner, {
         displayName: 'Unicode replies',
         slug: 'unicode-replies',
     });

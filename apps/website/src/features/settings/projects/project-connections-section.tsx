@@ -18,7 +18,7 @@ export function ProjectConnectionsSection({
 }) {
     const { server } = useServerContext();
     const connections = useConnections(project.serverId);
-    const change = useProjectConnection(project.serverId, project.chatId);
+    const change = useProjectConnection(project.serverId, project.id);
     if (!(connections.data || connections.error)) {
         return null;
     }
@@ -79,10 +79,10 @@ export function ProjectConnectionList({
                             </ItemCard.Content>
                             <ItemCard.Action>
                                 <Switch
-                                    aria-label={`Use ${connection.name} in #${project.name}`}
+                                    aria-label={`Use ${connection.name} in ${project.name}`}
                                     isDisabled={!canEdit}
                                     isSelected={connection.grants.some(
-                                        (grant) => grant.projectId === project.chatId
+                                        (grant) => grant.projectId === project.id
                                     )}
                                     onChange={(enabled) => onChange(connection.id, enabled)}
                                 >

@@ -1,4 +1,5 @@
 import Foundation
+import HausAppModel
 import HausModels
 import HausTransport
 import HausUI
@@ -75,8 +76,8 @@ extension HausStore {
     }
 
     /// The words Server refused a send with, when they are meant for the
-    /// reader: a Project lane refusal says what was refused and
-    /// where the work goes instead.
+    /// reader: a lane refusal says what was refused and where the work goes
+    /// instead.
     static func refusal(_ error: any Error) -> String? {
         guard let error = error as? TRPCError, error.chatLaneRefusalCode != nil else { return nil }
         return error.message
@@ -89,6 +90,39 @@ extension HausStore {
               let retry = OptimisticMessageRow.beginRetry(nonce: nonce, in: &pendingMessagesByChatID)
         else { return }
         _ = await deliver(retry.row)
+    }
+
+    /// Add and send on a refused row: brings whoever it mentions into the
+    /// channel, then sends it again. When the Server refuses the add, nothing
+    /// is sent and the row says why.
+    func addMentionedAndSend(messageID: String) async {
+        guard let nonce = pendingNonce(messageID: messageID),
+              let row = pendingMessagesByChatID.values.lazy.flatMap({ $0 }).first(where: { $0.nonce == nonce })
+        else { return }
+        let blocks = parsedBody(id: row.id, content: row.content, chatID: row.chatID).richBlocks
+        if let outsiders = mentionedOutsiders(row, blocks: blocks) {
+            do {
+                try await channels.add(outsiders, to: row.chatID)
+            } catch {
+                failSend(
+                    nonce: nonce,
+                    reason: error.localizedDescription,
+                    refusal: (error as? ServerRefusal)?.message ?? row.sendState.refusal
+                )
+                return
+            }
+        }
+        await retryFailedSend(messageID: messageID)
+    }
+
+    /// Who a refused row mentions that isn't in its channel; nil when nobody
+    /// is, or when the reader isn't in it either.
+    func mentionedOutsiders(_ row: PendingChatMessage, blocks: [RichMessageBlock]) -> ChannelMemberIDs? {
+        guard row.sendState.refusal != nil, let channel = chatsByID[row.chatID],
+              channel.canPost(userID: members?.viewerUserID)
+        else { return nil }
+        let outsiders = channel.outsiders(among: ChannelMemberIDs(mentionedIn: blocks))
+        return outsiders.isEmpty ? nil : outsiders
     }
 
     /// Delete on a failed row removes it and its staged files.

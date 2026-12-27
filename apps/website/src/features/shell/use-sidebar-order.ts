@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+    newcomersIn,
     orderSidebarIds,
     type SidebarOrderKind,
     sidebarOrderKey,
@@ -10,7 +11,10 @@ import {
 // WARNING: the stored order is read once; mount the caller keyed by the Server.
 export function useSidebarOrder(kind: SidebarOrderKind, serverId: string, ids: readonly string[]) {
     const [storedIds, setStoredIds] = React.useState(() => storedSidebarOrder(kind, serverId));
-    const orderedIds = React.useMemo(() => orderSidebarIds(ids, storedIds), [ids, storedIds]);
+    const orderedIds = React.useMemo(
+        () => orderSidebarIds(ids, storedIds, newcomersIn[kind]),
+        [ids, kind, storedIds]
+    );
     const saveOrder = React.useCallback(
         (nextIds: readonly string[]) => {
             setStoredIds([...nextIds]);

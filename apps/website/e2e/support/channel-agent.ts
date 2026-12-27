@@ -43,6 +43,11 @@ export async function createChannelAgent(input: {
         runtimeId: 'codex',
         serverId: input.serverId,
     });
+    await owner.chat.addChannelMembers.mutate({
+        agentIds: [created.agent.id],
+        chatId,
+        serverId: input.serverId,
+    });
     await owner.agent.setCrewDefaults.mutate({
         agentId: created.agent.id,
         crewComputerId: agentComputerId,

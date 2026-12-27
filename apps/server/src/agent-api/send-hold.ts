@@ -5,6 +5,7 @@ import {
     recordHeldThrough,
 } from '../agent-delivery/cursors.ts';
 import { readMessageAttachments } from '../attachments/message-attachments.ts';
+import type { MessageCauseRef } from '../automations/message-cause.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatMessagesTable } from '../postgres/schema.ts';
@@ -14,6 +15,7 @@ import {
     unseenAttention,
 } from './freshness-attention.ts';
 import { serveHeldMessages } from './inbox.ts';
+import { messagesWithAskedIn } from './message-asked-in.ts';
 import { messageSelection, toAgentMessages } from './message-view.ts';
 import { clearAgentDraft, readDraft, requireDraft, saveDraft } from './send-draft-state.ts';
 import { AgentSendModeError, requireContent, validateMode } from './send-mode-validation.ts';
@@ -26,6 +28,8 @@ export { AgentSendModeError, clearAgentDraft };
 
 export interface AgentSendModeInput {
     attachmentIds: string[];
+    cause?: MessageCauseRef;
+    completesReply: boolean;
     content?: string;
     continueAnyway: boolean;
     nonce: string;
@@ -47,6 +51,8 @@ export async function prepareAgentSend(
             kind: 'send' as const,
             outgoing: {
                 attachmentIds: committed.attachmentIds,
+                cause: input.cause,
+                completesReply: input.completesReply,
                 content: input.content ?? committed.content,
                 ...(input.replyToMessageId !== undefined
                     ? { replyToMessageId: input.replyToMessageId }
@@ -59,9 +65,11 @@ export async function prepareAgentSend(
     const generation = await readAgentSessionGeneration(db, runner.agentId);
     const draft = await readDraft(db, runner, chatId, generation);
     const outgoing = input.sendDraft
-        ? requireDraft(draft)
+        ? resumeDraft(requireDraft(draft), input)
         : {
               attachmentIds: input.attachmentIds,
+              cause: input.cause,
+              completesReply: input.completesReply,
               content: requireContent(input.content),
               ...(input.replyToMessageId ? { replyToMessageId: input.replyToMessageId } : {}),
               reholdCount: draft?.reholdCount ?? 0,
@@ -91,6 +99,14 @@ export async function prepareAgentSend(
             reholdCount,
             state: 'held' as const,
         },
+    };
+}
+
+function resumeDraft(draft: ReturnType<typeof requireDraft>, input: AgentSendModeInput) {
+    return {
+        ...draft,
+        cause: input.cause?.attribution === 'explicit' ? input.cause : draft.cause,
+        completesReply: input.completesReply || draft.completesReply,
     };
 }
 
@@ -153,7 +169,11 @@ async function resolveHold(db: HausDatabase, runner: ResolvedRunner, chatId: str
         serverId: runner.serverId,
     });
     return {
-        messages: await toAgentMessages(db, runner.serverId, rows),
+        messages: await messagesWithAskedIn(
+            db,
+            runner,
+            await toAgentMessages(db, runner.serverId, rows)
+        ),
         total: count?.total ?? rows.length,
     };
 }

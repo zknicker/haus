@@ -3,8 +3,8 @@ import HausAppModel
 import HausModels
 import HausUI
 
-/// The Search tab's local lists: Captains, the other members, and the Tasks
-/// the Server's Task lists already authorized for the viewer.
+/// The Search tab's local lists: Captains, the other members, the Projects,
+/// and the Tasks the Server's Task lists already authorized for the viewer.
 extension HausStore {
     var searchPaletteContent: SearchPaletteContent {
         let captains = agents.map { agent in
@@ -19,13 +19,24 @@ extension HausStore {
         return SearchPaletteContent(
             captains: captains,
             people: searchPeople,
+            projects: projects.activeProjects?.map { project in
+                SearchProject(
+                    id: project.id,
+                    key: project.key.rawValue,
+                    name: project.name,
+                    appearance: ProjectAppearance(project)
+                )
+            },
             tasks: searchTasks(captainsByID: captainsByID)
         )
     }
 
-    /// `task.listActive`, which the palette's Recent and Tasks scope read.
+    /// `task.listActive`, which the palette's Recent and Tasks scope read, and
+    /// `project.list`.
     func loadSearchPalette() async {
-        await tasks.refreshActiveTasks()
+        async let activeTasks: Void = tasks.refreshActiveTasks()
+        async let projectList: Void = projects.load()
+        _ = await (activeTasks, projectList)
     }
 
     private var searchPeople: [SearchPerson] {
