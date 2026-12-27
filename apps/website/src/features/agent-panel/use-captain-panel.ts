@@ -6,7 +6,7 @@ import {
     showAgentPanel,
     useStoredAgentPanelState,
 } from './agent-panel-store.ts';
-import { setLiveOpen } from './live/live-state.ts';
+import { setLiveOpen, setBrowserOpen } from './live/live-state.ts';
 import { panelTakesOverBelow } from './panel-widths.ts';
 
 export function useCaptainPanel(panelKey: string) {
@@ -18,6 +18,7 @@ export function useCaptainPanel(panelKey: string) {
         open,
         showView: (next: AgentPanelView) => showAgentPanel(panelKey, next),
         toggle: () => {
+            setBrowserOpen(panelKey, false);
             setLiveOpen(panelKey, false);
             setAgentPanelOpen(panelKey, !open);
         },

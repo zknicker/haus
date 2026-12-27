@@ -1,9 +1,12 @@
 import { Sidebar } from '@heroui-pro/react';
-import { Button, Tooltip } from '@heroui/react';
+import { Button, Link, Tooltip } from '@heroui/react';
 import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useHasAgents } from '../../hooks/members/use-agents.ts';
+import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
+import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
+import { tasksRoute } from '../servers/server-routes.ts';
 import { CapySection } from './capy-section.tsx';
 import { OpenTaskNavigationRow } from './capy-sidebar-rows.tsx';
 import { toggleFoldedTask, useFoldedTasks } from './folded-tasks.ts';
@@ -27,7 +30,12 @@ export const TaskSection = React.memo(function TaskSection({
 
     return (
         <CapySection
-            actions={<NewTaskButton serverId={serverId} slug={slug} />}
+            actions={
+                <>
+                    <AllTasksLink slug={slug} />
+                    <NewTaskButton serverId={serverId} slug={slug} />
+                </>
+            }
             id="tasks"
             label="Tasks"
         >
@@ -66,5 +74,20 @@ function NewTaskButton({ serverId, slug }: { serverId: string; slug: string }) {
             </Button>
             <Tooltip.Content>New task</Tooltip.Content>
         </Tooltip>
+    );
+}
+
+function AllTasksLink({ slug }: { slug: string }) {
+    const href = tasksRoute(slug);
+    const ref = usePressNavigationWith(useSidebarNavigate(), href);
+    return (
+        <Link
+            aria-label="All tasks"
+            className="text-muted hover:text-foreground text-xs no-underline"
+            href={href}
+            ref={ref}
+        >
+            All
+        </Link>
     );
 }

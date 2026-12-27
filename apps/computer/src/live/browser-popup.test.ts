@@ -26,20 +26,33 @@ async function watch(tab: Awaited<ReturnType<typeof openTab>>, origin: string) {
     const { signal } = controller;
     const socket = await screenSocket(new WebSocket(tab.webSocketDebuggerUrl), signal);
     const origins: string[] = [];
-    let next = Promise.withResolvers<string>();
+    let next = Promise.withResolvers<void>();
+    let failure: string | undefined;
+    let size = { width: 0, height: 0 };
+    async function until(check: () => boolean) {
+        while (!check()) {
+            if (failure) {
+                throw new Error(failure);
+            }
+            await next.promise;
+            next = Promise.withResolvers<void>();
+        }
+    }
     const source = streamPage(
         {
             signal,
             fail(reason) {
                 if (!signal.aborted) {
-                    next.resolve(reason);
+                    failure = reason;
+                    next.resolve();
                 }
             },
             frame(frame) {
                 if (frame.origin && origins.at(-1) !== frame.origin) {
                     origins.push(frame.origin);
-                    next.resolve(frame.origin);
                 }
+                size = { width: frame.width, height: frame.height };
+                next.resolve();
             },
         },
         { socket, origin, valid: () => true, targetId: tab.id },
@@ -54,12 +67,12 @@ async function watch(tab: Awaited<ReturnType<typeof openTab>>, origin: string) {
             source.input({ ...point, buttons: 1, phase: 'down' });
             source.input({ ...point, buttons: 0, phase: 'up' });
         },
-        async expectOrigin(expected: string) {
-            if (origins.at(-1) !== expected) {
-                expect(await next.promise).toBe(expected);
-            }
-            next = Promise.withResolvers<string>();
-        },
+        expectOrigin: (expected: string) => until(() => origins.at(-1) === expected),
+        size: () => size,
+        resize: source.resize,
+        restore: source.restore,
+        expectSize: (expected: { width: number; height: number }) =>
+            until(() => size.width === expected.width && size.height === expected.height),
     };
 }
 
@@ -91,6 +104,12 @@ test.each(applications.slice(0, 1))(
             {
                 using live = await watch(tab, site.url.origin);
                 await live.expectOrigin(site.url.origin);
+                const original = live.size();
+                const panel = { width: 567, height: 456, scale: 1 };
+                live.resize(panel);
+                await live.expectSize(panel);
+                live.restore();
+                await live.expectSize(original);
                 await openTab(port, unrelated.url);
                 live.click();
                 await live.expectOrigin(login.url.origin);
@@ -98,11 +117,16 @@ test.each(applications.slice(0, 1))(
             }
             using reopened = await watch(tab, site.url.origin);
             await reopened.expectOrigin(login.url.origin);
+            const viewer = { width: 543, height: 702, scale: 2 };
+            reopened.resize(viewer);
+            await reopened.expectSize(viewer);
             reopened.input({ kind: 'text', text: 'hello' });
             reopened.click();
             await reopened.expectOrigin(site.url.origin);
+            await reopened.expectSize(viewer);
             reopened.click();
             await reopened.expectOrigin(login.url.origin);
+            await reopened.expectSize(viewer);
             expect(reopened.origins).not.toContain(unrelated.url.origin);
         } finally {
             await disconnectBrowserService();

@@ -1,15 +1,13 @@
 import type { LiveSurface } from '@haus/api';
-import { Button, Toolbar } from '@heroui/react';
-import { BrowserIcon, ComputerIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button, Kbd, Toolbar, Tooltip } from '@heroui/react';
 import * as React from 'react';
-import { Icon } from '../../../components/ui/icon.tsx';
 import { TooltipGroup } from '../../../components/ui/tooltip-group.tsx';
-import { cn } from '../../../lib/utils.ts';
 import { LiveSetupDialog } from '../../computers/live-setup-dialog.tsx';
-import { LiveDialog, LiveDialogBar, LiveExpandButton } from './live-dialog.tsx';
+import { LiveDialog, LiveExpandButton } from './live-dialog.tsx';
+import { useLiveResize } from './live-size.ts';
 import { LiveStage } from './live-stage.tsx';
 import type { LiveTarget } from './live-state.ts';
-import { LiveCloseButton, DesktopAction, ScreenStatus } from './live-viewer-controls.tsx';
+import { LiveCloseButton, DesktopInvitation, LiveViewMenu } from './live-viewer-controls.tsx';
 import { useLiveScreen } from './use-live-screen.ts';
 
 interface View {
@@ -42,26 +40,25 @@ export function LivePanel({ target, onClose }: { target: LiveTarget; onClose: ()
     }
     if (!view) {
         return (
-            <div className="flex flex-col gap-3 p-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="font-semibold">{target.name}</h2>
-                    <LiveCloseButton onClose={onClose} />
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    <DesktopAction
-                        target={target}
-                        onView={() => setView({ surface: 'desktop', takeOnOpen: false })}
-                        onSetup={() => setSetup(true)}
-                    />
+            <LiveDialog label={'Live view of ' + target.name} large={false} onCancel={onClose}>
+                <div className="live-dialog-bar">
                     <Button
                         onPress={() => setView({ surface: 'browser', takeOnOpen: false })}
                         size="sm"
                         variant="ghost"
                     >
-                        Browser tab
+                        View browser tab
                     </Button>
+                    <div className="ms-auto">
+                        <LiveCloseButton onClose={onClose} />
+                    </div>
                 </div>
-            </div>
+                <DesktopInvitation
+                    target={target}
+                    onSwitch={() => setView({ surface: 'desktop', takeOnOpen: false })}
+                    onSetup={() => setSetup(true)}
+                />
+            </LiveDialog>
         );
     }
     return (
@@ -102,6 +99,7 @@ function Viewer({
     onExpandedChange: (expanded: boolean) => void;
 }) {
     const { canvas, control, ready, error, origin, send } = useLiveScreen(target, surface);
+    useLiveResize(canvas, send, control && surface === 'browser' ? 'control' : null);
     const pendingTake = React.useRef(takeOnOpen);
     React.useEffect(() => {
         if (ready && pendingTake.current) {
@@ -109,13 +107,11 @@ function Viewer({
             send({ kind: 'take' });
         }
     }, [ready, send]);
-    const large = expanded || control;
     const keyboard = React.useRef<HTMLTextAreaElement>(null);
     const giveBack = () => send({ kind: 'return' });
     function leaveView() {
         if (control) {
             send({ kind: 'switch' });
-            onExpandedChange(true);
         }
     }
     function switchView() {
@@ -124,13 +120,13 @@ function Viewer({
     }
     React.useEffect(() => {
         if (control) {
-            keyboard.current?.focus();
+            keyboard.current?.focus({ preventScroll: !expanded });
         }
-    }, [control]);
+    }, [control, expanded]);
     return (
         <LiveDialog
             label={'Live view of ' + target.name}
-            large={large}
+            large={expanded}
             onCancel={() => {
                 if (control) {
                     giveBack();
@@ -141,65 +137,61 @@ function Viewer({
                 }
             }}
         >
-            <LiveDialogBar icon={ComputerIcon} title={target.name}>
-                {control ? (
-                    <Button onPress={giveBack} size="sm">
-                        Give back to Agent
-                    </Button>
-                ) : (
-                    <TooltipGroup placement="bottom">
-                        <Toolbar aria-label="Live view controls">
-                            {ready || expanded ? (
-                                <LiveExpandButton expanded={expanded} onChange={onExpandedChange} />
-                            ) : null}
-                            <LiveCloseButton onClose={onClose} />
-                        </Toolbar>
-                    </TooltipGroup>
-                )}
-            </LiveDialogBar>
-            <ScreenStatus
-                control={control}
-                ready={ready}
-                origin={origin}
-                surface={surface}
-                waiting={target.phase === 'request'}
-            />
+            <div className="live-dialog-bar" data-window-drag-region="">
+                <LiveViewMenu
+                    target={target}
+                    surface={surface}
+                    origin={origin}
+                    control={control}
+                    onSwitch={switchView}
+                    onSetup={() => {
+                        leaveView();
+                        onSetup();
+                    }}
+                />
+                <TooltipGroup placement="bottom">
+                    <Toolbar aria-label="Live view controls" className="ms-auto">
+                        <LiveExpandButton expanded={expanded} onChange={onExpandedChange} />
+                        {control ? null : <LiveCloseButton onClose={onClose} />}
+                    </Toolbar>
+                </TooltipGroup>
+            </div>
             <LiveStage
                 canvas={canvas}
-                className={cn(
-                    'rounded-lg',
-                    large ? 'flex-1' : ready ? 'flex flex-col' : 'aspect-video'
-                )}
+                className="bg-surface-secondary border-separator flex-1 rounded-xl border"
                 control={control}
                 error={error}
                 inputLabel="Control the remote screen. Shift Escape to give back control."
                 keyboard={keyboard}
                 ready={ready}
                 send={send}
+                onGiveBack={giveBack}
             />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                {surface === 'desktop' ? (
-                    <Button onPress={switchView} size="sm" variant="ghost">
-                        <Icon icon={BrowserIcon} size={16} />
-                        {control ? 'Control browser tab' : 'View browser tab'}
-                    </Button>
-                ) : target.desktop ? (
-                    <DesktopAction
-                        target={target}
-                        control={control}
-                        onView={switchView}
-                        onSetup={() => {
-                            leaveView();
-                            onSetup();
-                        }}
-                    />
-                ) : null}
+            <div className="flex shrink-0 items-center justify-between gap-3">
+                <div className="text-muted flex min-w-0 items-center gap-2 text-sm" role="status">
+                    {ready ? <span className="bg-success size-1.5 shrink-0 rounded-full" /> : null}
+                    <span className="truncate">{target.name}</span>
+                    {control || (ready && target.phase === 'request') ? (
+                        <span className="text-foreground shrink-0">
+                            <span aria-hidden="true" className="text-muted me-2">
+                                ·
+                            </span>
+                            {control ? 'You have control' : 'Waiting for you'}
+                        </span>
+                    ) : null}
+                </div>
                 {control ? (
-                    <span className="text-muted ms-auto hidden text-sm pointer-fine:inline">
-                        Shift + Esc to give back control
-                    </span>
+                    <Tooltip>
+                        <Button size="sm" onPress={giveBack} aria-keyshortcuts="Shift+Escape">
+                            Give back to Agent
+                        </Button>
+                        <Tooltip.Content placement="top">
+                            Give back control
+                            <Kbd>Shift + Esc</Kbd>
+                        </Tooltip.Content>
+                    </Tooltip>
                 ) : error ? (
-                    <div className="ms-auto flex gap-2">
+                    <div className="flex shrink-0 gap-2">
                         <Button onPress={onSetup} size="sm" variant="ghost">
                             Check setup
                         </Button>
@@ -208,12 +200,7 @@ function Viewer({
                         </Button>
                     </div>
                 ) : (
-                    <Button
-                        className="ms-auto self-start"
-                        isDisabled={!ready}
-                        onPress={() => send({ kind: 'take' })}
-                        size="sm"
-                    >
+                    <Button isDisabled={!ready} onPress={() => send({ kind: 'take' })} size="sm">
                         Take over
                     </Button>
                 )}

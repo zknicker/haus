@@ -43,7 +43,6 @@ export function TaskConversation({
     captainId,
     chatId,
     createdBy,
-    header,
     origin,
     parentTask,
     taskId,
@@ -59,7 +58,6 @@ export function TaskConversation({
     captainId: string | null;
     chatId: string;
     createdBy: TaskActor;
-    header?: React.ReactNode;
     origin: TaskOriginRecord | null;
     parentTask: Task['parentTask'];
     taskId: string;
@@ -156,7 +154,6 @@ export function TaskConversation({
                     </>
                 }
                 hasOlderHistory={messages.hasOlderHistory}
-                header={header}
                 hasTransientTimelineContent={pendingMessages.length > 0 || Boolean(orchestration)}
                 historyLoaded={reading.historyLoaded}
                 isFetchingOlderHistory={messages.isFetchingOlderHistory}

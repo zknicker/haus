@@ -62,10 +62,10 @@ export function LinkedIssue({ code }: { code: NonNullable<ReturnType<typeof task
 export function TaskStarterMark({ starter }: { starter: TaskStarter }) {
     return (
         <span
-            aria-label={`Started by ${starter.label}`}
+            aria-label={`Created by ${starter.label}`}
             className="flex shrink-0"
             role="img"
-            title={`Started by ${starter.label}`}
+            title={`Created by ${starter.label}`}
         >
             <EntityAvatar name={starter.label} size={32} src={starter.avatarUrl} />
         </span>

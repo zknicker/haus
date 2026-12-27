@@ -23,6 +23,12 @@ function registerBrowserWorkspace({
             WebContentsView,
             browserSession,
             page,
+            agentSession: (profile) => {
+                if (typeof profile !== 'string' || !/^[a-f0-9]{64}$/u.test(profile)) {
+                    throw new Error('Missing browser profile.');
+                }
+                return session.fromPartition('persist:haus-agent-' + profile);
+            },
             skoolSession: (id) => {
                 const isolated = session.fromPartition(`haus-skool-login-${id}`);
                 isolated.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -48,6 +54,7 @@ function registerBrowserWorkspace({
         }
         return workspace;
     };
+    ipcMain.handle('desktop:browser:agent', (event, input) => forSender(event).agent(input));
     ipcMain.handle('desktop:browser:command', (event, command) =>
         forSender(event).command(command)
     );

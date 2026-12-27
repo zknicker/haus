@@ -3,7 +3,7 @@ import * as React from 'react';
 import { useDevServers } from '../../../hooks/dev-servers/use-dev-servers.ts';
 import { useViewportBelow } from '../../../hooks/use-viewport-below.ts';
 import { agentPanelKey } from '../agent-panel-model.ts';
-import { setLiveOpen } from '../live/live-state.ts';
+import { setLiveOpen, setBrowserOpen } from '../live/live-state.ts';
 import { createPanelStore } from '../panel-store.ts';
 import { panelTakesOverBelow } from '../panel-widths.ts';
 import {
@@ -29,6 +29,7 @@ export function useTaskPanel({ id: taskId, serverId, shortId }: TaskPanelTask) {
         coversChat: useViewportBelow(panelTakesOverBelow),
     });
     const write = (open: boolean, view: TaskPanelView) => {
+        setBrowserOpen(key, false);
         setLiveOpen(key, false);
         panels.write(key, { open, seenPorts: seenPorts(stored, runningPorts), view });
     };

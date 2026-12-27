@@ -23,8 +23,21 @@ export const onLive = memberProcedure
                 computerId,
                 surface: activity.surface,
             });
+            const host = ctx.computerConnections.appBrowsers.find(
+                input.serverId,
+                input.agentId,
+                ctx.userId
+            );
+            const preview =
+                host?.sessionId === ctx.sessionId && host.previewId === activity.invocationId;
             yield allowed
-                ? { ...allowed, ...input, surface: activity.surface, phase: activity.phase }
+                ? {
+                      ...allowed,
+                      ...input,
+                      ...(preview ? { preview: true } : {}),
+                      surface: activity.surface,
+                      phase: activity.phase,
+                  }
                 : null;
         }
     });

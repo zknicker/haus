@@ -7,7 +7,7 @@ import { AgentPanelShortcut } from './agent-panel-shortcut.tsx';
 import { CaptainPanel } from './captain/captain-panel.tsx';
 import { LiveListener } from './live/live-listener.tsx';
 import { LivePanel } from './live/live-panel.tsx';
-import { setLiveOpen, useLivePanel } from './live/live-state.ts';
+import { setLiveOpen, useLivePanel, useBrowserOpen } from './live/live-state.ts';
 import type { PanelSize } from './panel-widths.ts';
 import { useCaptainPanel } from './use-captain-panel.ts';
 
@@ -47,14 +47,17 @@ export function AgentSidePanel({
     subject: AgentPanelSubject;
 }) {
     const panelKey = agentPanelKey(subject);
+    const browser = useBrowserOpen(panelKey);
     const live = useLivePanel(panelKey);
     const { shown, focusedPane } = usePanePresence();
     const active = shown && focusedPane;
     return (
         <>
             <AgentPanelShortcut onToggle={onToggle} />
-            {active ? <LiveListener serverId={server.id} subject={subject} /> : null}
-            {active && live?.opened && live.target.serverId === server.id ? (
+            {active ? <LiveListener server={server} subject={subject} /> : null}
+            {active && browser ? null : active &&
+              live?.opened &&
+              live.target.serverId === server.id ? (
                 <AgentPanelFrame label="Live view" size="work">
                     <LivePanel
                         key={live.target.computerId + live.target.agentId}

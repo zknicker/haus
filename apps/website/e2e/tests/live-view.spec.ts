@@ -4,7 +4,7 @@ import { createHomedAgent } from '../support/project.ts';
 import { attachComputer, captainRow, createTestServer, runPsql } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
-test('Live starts read-only, relays input during takeover and stays reachable in a narrow chat', async ({
+test('A browser handoff opens read-only beside chat and stays reachable in a narrow chat', async ({
     page,
 }) => {
     const { client, server, session } = await createTestServer(page, {
@@ -56,7 +56,6 @@ test('Live starts read-only, relays input during takeover and stays reachable in
         };
         computer.send(JSON.stringify({ ...activity, phase: 'request' }));
         const button = (name: string) => page.getByRole('button', { name, exact: true });
-        await button('Open Live').click();
         await expect(button('Take over')).toBeEnabled();
         await expect(page.getByText('https://example.com', { exact: true })).toBeVisible();
         await page.getByLabel('Live screen', { exact: true }).click();
@@ -75,7 +74,13 @@ test('Live starts read-only, relays input during takeover and stays reachable in
         await button('Show in panel').click();
         await button('Close live view').click();
         await page.setViewportSize({ width: 390, height: 840 });
+        computer.send(JSON.stringify({ ...activity, phase: 'idle' }));
+        await expect(button('Open Live')).toHaveCount(0);
+        computer.send(JSON.stringify({ ...activity, phase: 'request' }));
         await button('Open Live').click();
+        await button('Take over').click();
+        await expect(page.getByLabel(/Control the remote screen/)).toBeFocused();
+        await page.keyboard.press('Shift+Escape');
         await expect(button('Take over')).toBeEnabled();
         computer.close();
         await expect(page.getByLabel('Live screen', { exact: true })).toHaveCount(0);

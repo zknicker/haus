@@ -15,6 +15,7 @@ function exposeDesktopBridge({ contextBridge, ipcRenderer, argv = process.argv }
         pickRepoFolder: () => ipcRenderer.invoke('desktop:repo-folder:pick'),
         localComputerId: (serverId) =>
             ipcRenderer.invoke('desktop:repo-folder:local-computer', serverId),
+        agentBrowser: (input) => ipcRenderer.invoke('desktop:browser:agent', input),
         browserCommand: (command) => ipcRenderer.invoke('desktop:browser:command', command),
         browserSnapshot: () => ipcRenderer.invoke('desktop:browser:snapshot'),
         browserCapture: (id) => ipcRenderer.invoke('desktop:browser:capture', id),

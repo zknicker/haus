@@ -6,7 +6,7 @@ import { useIssueList } from '../../../hooks/issues/use-issue-list.ts';
 import { captainIssueFilters } from '../../../hooks/members/captain-panel-reads.ts';
 import { useCaptainCrew } from '../../../hooks/tasks/use-captain-crew.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { taskRoute } from '../../servers/server-routes.ts';
+import { taskRoute, tasksRoute } from '../../servers/server-routes.ts';
 import { TaskActivityGlyph } from '../../tasks/task-activity-glyph.tsx';
 import { taskPullRequest } from '../../tasks/task-progress.ts';
 import { taskAge } from '../../tasks/tasks-page-model.ts';
@@ -36,9 +36,18 @@ export function CaptainCrew({ agent, server }: { agent: Agent; server: ServerDet
     }
 
     return (
-        <CaptainListGroup collapse={collapse} count={crew.length} title="Crew">
+        <CaptainListGroup
+            collapse={collapse}
+            count={crew.length}
+            title="Tasks"
+            action={{
+                label: 'All tasks',
+                onPress: () =>
+                    navigate(`${tasksRoute(server.slug)}?captain=${encodeURIComponent(agent.id)}`),
+            }}
+        >
             <CaptainListRows
-                label="Crew"
+                label="Tasks"
                 onAction={(id) => {
                     const task = crew.find((candidate) => candidate.id === id);
                     if (task) {

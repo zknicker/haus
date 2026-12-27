@@ -1,20 +1,20 @@
-import { Badge, buttonVariants, Tooltip } from '@heroui/react';
+import { Badge, Button, Dropdown, Kbd, Label, Tooltip } from '@heroui/react';
 import {
     Activity03Icon,
     CheckListIcon,
     Folder01Icon,
+    GridViewIcon,
     InboxIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import type { IconSvgElement } from '@hugeicons/react';
 import * as React from 'react';
-import { Link } from 'react-aria-components';
-import { useLocation } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
-import { TooltipGroup, TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
 import { isMacPlatform } from '../../hooks/browser/browser-shortcut-keys.ts';
 import { useOpenDecisionCount } from '../../hooks/decisions/use-open-decisions.ts';
+import { useOptionalDesktopPanes } from '../../hooks/desktop-panes/desktop-panes-context.ts';
+import { opensPlace } from '../../hooks/desktop-panes/open-gesture.ts';
+import { useFocusedPathname } from '../../hooks/desktop-panes/use-focused-pane.ts';
 import { useSidebarNavigate } from '../../hooks/shell/sidebar-navigate.tsx';
-import { usePressNavigationWith } from '../../hooks/shell/use-press-navigation.ts';
 import { hausTrpc } from '../../lib/haus-server.tsx';
 import { queryPolicy } from '../../lib/query-policy.ts';
 import { preloadServerSection, serverRouteModules } from '../../routes/app/server-route-modules.ts';
@@ -25,61 +25,81 @@ import {
     issuesRoute,
     tasksRoute,
 } from '../servers/server-routes.ts';
-import { ShortcutChord } from '../settings/shortcuts/shortcut-chord.tsx';
-import { type NavSection, sectionChord } from '../shortcuts/section-shortcuts.ts';
+import { type NavSection, sectionShortcutText } from '../shortcuts/section-shortcuts.ts';
 
 export function CapySidebarNav({ serverId, slug }: { serverId: string; slug: string }) {
-    const { pathname } = useLocation();
+    const pathname = useFocusedPathname();
     const current = (route: string) => pathname === route || pathname.startsWith(route + '/');
     const preloadActivity = usePreloadActivity(serverId);
     const decisionCount = useOpenDecisionCount(serverId) ?? 0;
+    const decisions =
+        decisionCount > 0
+            ? `, ${decisionCount} ${decisionCount === 1 ? 'Decision' : 'Decisions'}`
+            : '';
     return (
-        <nav aria-label="Sections" className="capy-sidebar-nav">
-            <TooltipGroup placement="bottom">
-                <NavLink
-                    badge={decisionCount}
-                    href={inboxRoute(slug)}
-                    icon={InboxIcon}
-                    isCurrent={current(inboxRoute(slug))}
-                    label="Inbox"
-                    linkLabel={
-                        decisionCount > 0
-                            ? `Inbox, ${decisionCount} ${decisionCount === 1 ? 'Decision' : 'Decisions'}`
-                            : 'Inbox'
-                    }
-                    onPreload={serverRouteModules.inbox.preload}
-                    section="inbox"
-                />
-                <NavLink
-                    href={issuesRoute(slug)}
-                    icon={CheckListIcon}
-                    isCurrent={pathname === tasksRoute(slug) || current(issuesRoute(slug))}
-                    label="Work"
-                    onPreload={preloadIssues}
-                    section="issues"
-                />
-                <NavLink
-                    href={driveRoute(slug)}
-                    icon={Folder01Icon}
-                    isCurrent={current(driveRoute(slug))}
-                    label="Drive"
-                    onPreload={preloadDrive}
-                    section="drive"
-                />
-                <NavLink
-                    href={activityRoute(slug)}
-                    icon={Activity03Icon}
-                    isCurrent={current(activityRoute(slug))}
-                    label="Activity"
-                    onPreload={preloadActivity}
-                    section="activity"
-                />
-            </TooltipGroup>
-        </nav>
+        <Dropdown>
+            <Tooltip>
+                <Button
+                    aria-label={`Sections${decisions}`}
+                    className="text-muted aria-expanded:text-foreground overflow-visible"
+                    isIconOnly
+                    size="sm"
+                    variant="ghost"
+                >
+                    <Badge.Anchor>
+                        <Icon icon={GridViewIcon} size={18} />
+                        {decisionCount > 0 ? (
+                            <Badge className="tabular-nums" color="accent" size="sm">
+                                {decisionCount}
+                            </Badge>
+                        ) : null}
+                    </Badge.Anchor>
+                </Button>
+                <Tooltip.Content>Sections</Tooltip.Content>
+            </Tooltip>
+            <Dropdown.Popover placement="top end">
+                <Dropdown.Menu aria-label="Sections" className="min-w-64">
+                    <NavLink
+                        badge={decisionCount}
+                        href={inboxRoute(slug)}
+                        icon={InboxIcon}
+                        isCurrent={current(inboxRoute(slug))}
+                        label="Inbox"
+                        linkLabel={`Inbox${decisions}`}
+                        onPreload={serverRouteModules.inbox.preload}
+                        section="inbox"
+                    />
+                    <NavLink
+                        href={issuesRoute(slug)}
+                        icon={CheckListIcon}
+                        isCurrent={pathname === tasksRoute(slug) || current(issuesRoute(slug))}
+                        label="Work"
+                        onPreload={preloadIssues}
+                        section="issues"
+                    />
+                    <NavLink
+                        href={driveRoute(slug)}
+                        icon={Folder01Icon}
+                        isCurrent={current(driveRoute(slug))}
+                        label="Drive"
+                        onPreload={preloadDrive}
+                        section="drive"
+                    />
+                    <NavLink
+                        href={activityRoute(slug)}
+                        icon={Activity03Icon}
+                        isCurrent={current(activityRoute(slug))}
+                        label="Activity"
+                        onPreload={preloadActivity}
+                        section="activity"
+                    />
+                </Dropdown.Menu>
+            </Dropdown.Popover>
+        </Dropdown>
     );
 }
 
-const NavLink = React.memo(function NavLink({
+function NavLink({
     badge = 0,
     href,
     icon,
@@ -98,41 +118,36 @@ const NavLink = React.memo(function NavLink({
     onPreload: () => void;
     section: NavSection;
 }) {
-    const pressRef = usePressNavigationWith(useSidebarNavigate(), href, preload);
+    const panes = useOptionalDesktopPanes();
+    const navigate = useSidebarNavigate();
+    const current = isCurrent ? 'page' : undefined;
     return (
-        <Tooltip>
-            <Link
-                aria-current={isCurrent ? 'page' : undefined}
-                aria-label={linkLabel}
-                className={navLinkClass}
-                href={href}
-                onFocus={preload}
-                onHoverStart={preload}
-                ref={pressRef}
-            >
-                <Badge.Anchor>
-                    <Icon aria-hidden="true" icon={icon} />
-                    {badge > 0 ? (
-                        <Badge className="tabular-nums" color="accent" size="sm">
-                            {badge}
-                        </Badge>
-                    ) : null}
-                </Badge.Anchor>
-            </Link>
-            <TooltipGroupContent>
-                {label}
-                <SectionShortcutKeys section={section} />
-            </TooltipGroupContent>
-        </Tooltip>
+        <Dropdown.Item
+            aria-label={linkLabel}
+            className={isCurrent ? 'bg-default' : undefined}
+            href={panes ? undefined : href}
+            id={section}
+            onAction={panes ? () => navigate(href) : undefined}
+            onFocus={preload}
+            onHoverStart={preload}
+            render={(props) =>
+                'href' in props ? (
+                    <a {...props} aria-current={current}>
+                        {props.children}
+                    </a>
+                ) : (
+                    <div {...props} {...opensPlace} aria-current={current} />
+                )
+            }
+            textValue={label}
+        >
+            <Icon icon={icon} size={16} />
+            <Label>{label}</Label>
+            {badge > 0 ? <span className="text-muted text-xs tabular-nums">{badge}</span> : null}
+            <Kbd slot="keyboard">{sectionShortcutText(section, isMacPlatform())}</Kbd>
+        </Dropdown.Item>
     );
-});
-
-function SectionShortcutKeys({ section }: { section: NavSection }) {
-    const [isMac] = React.useState(isMacPlatform);
-    return <ShortcutChord chord={sectionChord(section)} isMac={isMac} />;
 }
-
-const navLinkClass = `${buttonVariants({ isIconOnly: true, size: 'sm', variant: 'ghost' })} capy-sidebar-nav__item`;
 
 function usePreloadActivity(serverId: string) {
     const utils = hausTrpc.useUtils();

@@ -6,7 +6,6 @@ import {
     openChannel,
     openSection,
     runPsql,
-    sectionLink,
 } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
@@ -107,7 +106,7 @@ test('a human messages in #all with only the hosted Server online', async ({ pag
     await expect(page.getByText('First durable human message', { exact: true })).toBeVisible();
     await expect(page.getByText('Second durable human message', { exact: true })).toBeVisible();
 
-    await sectionLink(page, 'Search').click();
+    await openSection(page, 'Search');
     await page.getByPlaceholder('Search or run a command').fill('First durable');
     await page.getByText('See all results').click();
     await expect(

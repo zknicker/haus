@@ -1232,7 +1232,9 @@
      */
     .capy-section-header__actions {
         display: flex;
-        width: var(--sidebar-row-slot);
+        min-width: var(--sidebar-row-slot);
+        align-items: center;
+        gap: var(--spacing);
         justify-content: center;
         margin-inline-end: var(--sidebar-mark-inset);
         opacity: 0;
@@ -1705,45 +1707,6 @@
         text-align: start;
     }
 
-    /*
-     * The four sections under Search (features/capy-shell/capy-sidebar-nav.tsx):
-     * equal boxes across the sidebar, on the rows' inset and corner. Resting
-     * glyphs are muted; hover and the current section take the rows' fill.
-     */
-    .capy-sidebar-nav {
-        display: grid;
-        flex-shrink: 0;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: calc(var(--spacing) * 0.5);
-        padding-inline: calc(var(--spacing-compact) * 3);
-    }
-
-    .button.capy-sidebar-nav__item {
-        --button-fg: var(--chrome-glyph-ink);
-        width: auto;
-        height: var(--chrome-field-height);
-        border-radius: calc(var(--radius) * 1.5 + var(--sidebar-mark-inset));
-        overflow: visible;
-    }
-
-    @media (hover: hover) {
-        .button.capy-sidebar-nav__item:hover {
-            --button-fg: var(--foreground);
-        }
-    }
-
-    .button.capy-sidebar-nav__item[aria-current="page"] {
-        --button-bg: var(--default);
-        --button-fg: var(--foreground);
-    }
-
-    .button.capy-sidebar-nav__item svg:not([data-slot="spinner"] svg) {
-        width: var(--chrome-glyph-size);
-        height: var(--chrome-glyph-size);
-        margin: 0;
-    }
-
-    /* The sidebar's foot, on the rows' inset: you, then an update or an offline device when there is one. */
     .sidebar__footer:has(> .capy-sidebar-footer) {
         padding-inline: calc(var(--spacing-compact) * 3);
     }
@@ -4511,84 +4474,6 @@
 
     .chat-column {
         padding-inline: max(calc(var(--spacing) * 5), var(--chat-column-margin));
-    }
-
-    /*
-     * The line under a Task's title (features/tasks/task-place-line.tsx): where
-     * its Agent works at the start, what it has made at the end. When the facts
-     * run out of room the last ones wrap out of sight whole, so the repo and
-     * branch always read.
-     */
-    .task-place-line,
-    .task-panel__bar {
-        display: flex;
-        min-width: 0;
-        height: 2.25rem;
-        flex-shrink: 0;
-        align-items: center;
-        border-block-end: 1px solid var(--separator);
-    }
-
-    /* The panel's tabs stand on the same line, so the two rules meet. */
-    .task-panel__bar {
-        gap: calc(var(--spacing) * 1);
-        padding-inline: calc(var(--spacing) * 2);
-    }
-
-    .task-place-line {
-        gap: calc(var(--spacing) * 3);
-        padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 2);
-        color: var(--muted);
-        font-size: var(--text-sm);
-    }
-
-    .task-place-line__facts {
-        display: flex;
-        min-width: 0;
-        height: 1.25rem;
-        flex: 1 1 0;
-        flex-wrap: wrap;
-        gap: 0 calc(var(--spacing) * 3.5);
-        overflow: hidden;
-        container-type: inline-size;
-        line-height: 1.25rem;
-    }
-
-    .task-place-line__fact {
-        display: flex;
-        min-width: 0;
-        max-width: 46cqi;
-        align-items: center;
-        gap: calc(var(--spacing) * 1.5);
-
-        > dt {
-            flex-shrink: 0;
-        }
-
-        > dd {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-    }
-
-    .task-place-line__work {
-        display: flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: calc(var(--spacing) * 1);
-    }
-
-    .task-place-line__button {
-        --button-fg: var(--muted);
-        gap: calc(var(--spacing) * 1.5);
-        padding-inline: calc(var(--spacing) * 2);
-        font-weight: 400;
-        font-variant-numeric: tabular-nums;
-
-        &:hover {
-            --button-fg: var(--foreground);
-        }
     }
 
     /*
