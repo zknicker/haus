@@ -74,6 +74,7 @@ test.describe('an idle App stays silent', () => {
         const traffic = await openIdleApp(page, 'idle-hide-show');
         await openChannel(page, 'all');
         await expect(composer(page)).toBeVisible();
+        await expect(composer(page)).toBeFocused();
         await page.getByRole('button', { name: 'Account', exact: true }).focus();
         const focusTab = await openFocusTab(page);
         await traffic.settled();
