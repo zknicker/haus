@@ -50,6 +50,7 @@ test('an invocation is sent with its clamped timeout, answered, acknowledged, an
         operation: { command: 'ls drive', kind: 'bash' },
         runId: 'run_happy',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs: 600_000,
         type: 'invoke',
     });

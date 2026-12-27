@@ -48,6 +48,7 @@ test('settles each Agent reply only after its matching Computer and Agent prove 
     const workspace = office.requestWorkspace(computerId, {
         agentId,
         operation: { includeHidden: false, kind: 'list', path: '' },
+        startRepo: null,
     });
     const workspaceRequestId = requestId(frames);
     expect(office.acceptWorkspace(computerId, workspaceResult(workspaceRequestId))).toBe(true);
@@ -72,6 +73,7 @@ test('times out bounded replies, leaves imports unbounded, and rejects late repl
         office.requestWorkspace(computerId, {
             agentId,
             operation: { includeHidden: false, kind: 'list', path: '' },
+            startRepo: null,
         })
     ).rejects.toThrow('The Computer did not answer the workspace request.');
 
@@ -111,6 +113,7 @@ test('disconnect and send failures clean up only the affected Computer', async (
         throwingOffice.requestWorkspace(computerId, {
             agentId,
             operation: { includeHidden: false, kind: 'list', path: '' },
+            startRepo: null,
         })
     ).rejects.toThrow('socket closed');
 });

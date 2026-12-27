@@ -129,6 +129,7 @@ export const agentWorkspaceRequestSchema = z
                 .strict(),
         ]),
         requestId: idSchema,
+        startRepo: z.string().min(1).nullable(),
         type: z.literal('agent-workspace-request'),
     })
     .strict();

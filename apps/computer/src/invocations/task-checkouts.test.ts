@@ -117,6 +117,7 @@ async function startComputer(dataRoot: string, { lost } = { lost: 0 }) {
             operation,
             runId: 'run_1',
             sessionGeneration: 1,
+            startRepo: null,
             timeoutMs: 30_000,
             type: 'invoke',
         });

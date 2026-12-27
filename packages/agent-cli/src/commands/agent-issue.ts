@@ -40,9 +40,9 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
     {
         examples: [
             'haus issue create --title "Rotate the signing key" --priority high',
-            'printf "Steps to reproduce" | haus issue create --title "Login loops" --assignee me',
-            'printf "The MCP server drops pagination" | haus issue create --project TECH --assignee @forge --title "Fix MCP pagination"',
-            'printf "Ada asks whether refunds retry" | haus issue create --project TECH --assignee @forge --title "Do refunds retry?" --target "#product" --from 1a2b3c4d',
+            'haus issue create --title "Login loops" --assignee me <<< "Steps to reproduce"',
+            'haus issue create --project TECH --assignee @forge --title "Fix MCP pagination" <<< "The MCP server drops pagination"',
+            'haus issue create --project TECH --assignee @forge --title "Do refunds retry?" --target "#product" --from 1a2b3c4d <<< "Ada asks whether refunds retry"',
         ],
         flags: [
             titleFlag,
@@ -160,8 +160,8 @@ export const ISSUE_SUBCOMMANDS: SubCommand[] = [
     },
     {
         examples: [
-            'printf "Fixed in the last deploy." | haus issue comment GEN-12',
-            'printf "Agreed." | haus issue comment GEN-12 --reply-to icm_abc',
+            'haus issue comment GEN-12 <<< "Fixed in the last deploy."',
+            'haus issue comment GEN-12 --reply-to icm_abc <<< "Agreed."',
         ],
         flags: [
             {

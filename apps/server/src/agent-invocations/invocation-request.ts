@@ -183,6 +183,7 @@ export function createInvocationRequests(deps: {
             operation: gated.operation,
             requestedAt,
             startBoundMs,
+            startRepo: agent.startRepo,
             timeoutMs,
         });
         if (show) {

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+    boolean,
     check,
     foreignKey,
     integer,
@@ -19,6 +20,7 @@ export const taskStartDraftsTable = pgTable(
         issue: text('issue'),
         machine: text('machine'),
         model: text('model'),
+        noRepo: boolean('no_repo').notNull().default(false),
         originMessageId: text('origin_message_id'),
         repo: text('repo'),
         repoRef: text('repo_ref'),
@@ -53,7 +55,7 @@ export const taskStartDraftsTable = pgTable(
         }).onDelete('cascade'),
         check(
             'task_start_drafts_shape',
-            sql`${table.sessionGeneration} > 0 and (${table.repoRef} is null or ${table.repo} is not null)`
+            sql`${table.sessionGeneration} > 0 and (${table.repoRef} is null or ${table.repo} is not null) and not (${table.noRepo} and ${table.repo} is not null)`
         ),
     ]
 );

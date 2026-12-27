@@ -125,6 +125,23 @@ describe('run tools', () => {
         expect(server.requests).toEqual([]);
     });
 
+    test('a relative path in a haus flag is read from the workdir its shell call names', async () => {
+        const { run, server } = await startedRun();
+        const upload = run.tools.shell(
+            'toolu_workdir',
+            {
+                command: ['bash', '-lc', 'haus attachment upload --path README.md'],
+                workdir: 'packages/app',
+            },
+            live()
+        );
+        expect(await server.frame('invocation-request')).toMatchObject({
+            operation: { kind: 'file-read', path: 'packages/app/README.md' },
+        });
+        server.answer({ outcome: 'offline', runId: 'run_1', seq: 0, toolCallId: 'toolu_workdir' });
+        await upload;
+    });
+
     test('browser and desktop run as top-level tools and relay invocations directly to the machine', async () => {
         const { run, server } = await startedRun();
         const refusal =

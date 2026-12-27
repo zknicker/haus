@@ -9,6 +9,7 @@ import { onTaskCreatedProcedure } from './on-created.ts';
 import { onTaskFollowUpdatedProcedure } from './on-follow-updated.ts';
 import { onTaskTurnSettledProcedure } from './on-turn-settled.ts';
 import { onTaskUpdatedProcedure } from './on-updated.ts';
+import { retryTaskCheckoutProcedure } from './retry-checkout.ts';
 import { setTaskFollowProcedure } from './set-follow.ts';
 import { startTaskProcedure } from './start.ts';
 import { unarchiveTaskProcedure } from './unarchive.ts';
@@ -25,6 +26,7 @@ export const taskRouter = createRouter({
     onFollowUpdated: onTaskFollowUpdatedProcedure,
     onTurnSettled: onTaskTurnSettledProcedure,
     onUpdated: onTaskUpdatedProcedure,
+    retryCheckout: retryTaskCheckoutProcedure,
     setFollow: setTaskFollowProcedure,
     start: startTaskProcedure,
     unarchive: unarchiveTaskProcedure,

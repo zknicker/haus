@@ -58,12 +58,20 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
     }
     const before = existing ? await readMarker(path) : null;
     const branch = before?.branch ?? (await sessionBranch(input));
-    await runGit(['fetch', '--quiet', 'origin'], {
+    const fetchFailure = await runGit(['fetch', '--quiet', 'origin'], {
         action: `fetch ${input.repository} into ${input.folder}`,
         credentials: input.git,
         cwd: input.folder,
         signal: input.signal,
-    });
+    }).then(
+        () => null,
+        (error: unknown) => {
+            if (existing && error instanceof RepoCheckoutError && !input.signal?.aborted) {
+                return error.message;
+            }
+            throw error;
+        }
+    );
     const added = await addWorktree({
         branch,
         credentials: input.git,
@@ -82,6 +90,7 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
     await markSessionGeneration(path, input.sessionGeneration);
     return {
         branch,
+        fetchFailure,
         from: moved?.from ?? added.start,
         path,
         reused: !added.created,
@@ -91,7 +100,10 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
 }
 export type AgentCheckoutReceipt = Awaited<ReturnType<typeof checkoutAgentWorktree>>;
 
-export function agentCheckoutText(receipt: AgentCheckoutReceipt, setup: string | null = null) {
+export function agentCheckoutText(
+    receipt: AgentCheckoutReceipt,
+    { setup = null, startsThere = false }: { setup?: string | null; startsThere?: boolean } = {}
+) {
     const days = agentWorktreeIdleMs / 86_400_000;
     const goes =
         receipt.session === 'task'
@@ -100,7 +112,10 @@ export function agentCheckoutText(receipt: AgentCheckoutReceipt, setup: string |
     const rules = repoRulesText(receipt.rules);
     return [
         `${receipt.reused ? 'Reused' : 'Made'} the worktree ${receipt.path} on ${receipt.branch}, from ${receipt.from}.`,
-        `Run \`cd ${receipt.path}\` to work there. Once nothing in it is uncommitted or unpushed, ${goes}`,
+        `${startsThere ? 'It is your working directory.' : `Run \`cd ${receipt.path}\` to work there.`} Once nothing in it is uncommitted or unpushed, ${goes}`,
+        ...(receipt.fetchFailure === null
+            ? []
+            : [`It has what was fetched before. ${receipt.fetchFailure}`]),
         ...(setup === null ? [] : [setup]),
         ...(rules === null ? [] : ['', rules]),
     ].join('\n');

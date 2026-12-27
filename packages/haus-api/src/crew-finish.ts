@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { turnFailureReasonMaxChars } from './agent-turn-summary.ts';
 import { idSchema } from './chat-contract-primitives.ts';
 import { issueCodeSchema } from './issue.ts';
 import { taskShortIdSchema } from './task-short-id.ts';
@@ -37,6 +38,8 @@ export const crewFinishSchema = z.discriminatedUnion('ending', [
             latestMessage: z.string().max(crewFinishPreviewMaxChars).optional(),
             latestMessageTruncated: z.boolean().optional(),
             messageCount: z.number().int().nonnegative().optional(),
+            /** Why the Task could not begin, when its starting repo did not open. */
+            reason: z.string().min(1).max(turnFailureReasonMaxChars).optional(),
         })
         .strict(),
     z

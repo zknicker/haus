@@ -29,7 +29,7 @@ export interface TaskStartRequest {
     machine?: string;
     model?: string;
     origin: { chatId: string; messageId: string } | null;
-    repo?: { name: string; ref: string | null };
+    repo?: { name: string; ref: string | null } | null;
     requestId?: string;
     title?: string;
 }

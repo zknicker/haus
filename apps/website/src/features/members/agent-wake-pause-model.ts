@@ -68,6 +68,7 @@ export function failureCountPhrase(count: number) {
 
 const codeSentences: Record<AgentTurnFailureCode, (runtime: string) => string> = {
     'authentication-required': (runtime) => `Couldn't sign in to ${runtime}.`,
+    'checkout-failed': () => "The repo couldn't be opened.",
     'compaction-failed': () => 'The conversation got too long to compact.',
     'configuration-invalid': () => "The Captain's model settings aren't valid.",
     'context-too-large': () => 'The conversation got too long for the model.',
@@ -87,6 +88,7 @@ const codeSentences: Record<AgentTurnFailureCode, (runtime: string) => string> =
 
 const kindSentences: Record<FailureKind, (runtime: string) => string> = {
     authentication: (runtime) => `Couldn't sign in to ${runtime}.`,
+    checkout: () => "The repo couldn't be opened.",
     configuration: () => "The Captain's model settings aren't valid.",
     input: () => "The model couldn't accept the Captain's input.",
     'rate-limit': () => 'The provider kept hitting its rate limit.',

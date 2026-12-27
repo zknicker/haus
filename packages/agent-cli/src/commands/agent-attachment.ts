@@ -10,10 +10,12 @@ import { AgentCliError } from '../agent-error.ts';
 import type { ParsedArgs } from '../parse.ts';
 import type { SubCommand } from '../subcommand.ts';
 
+const DEFAULT_ATTACHMENT_DIR = '~/attachments';
 const MAX_ATTACHMENT_BYTES = 50 * 1024 * 1024;
 
 interface AttachmentDeps {
     client: AgentApiRequester;
+    mkdir(dirPath: string): Promise<unknown>;
     readFile(filePath: string): Promise<Buffer>;
     stat(filePath: string): Promise<{ isFile(): boolean; size: number }>;
     write(text: string): void;
@@ -39,7 +41,13 @@ export const ATTACHMENT_SUBCOMMANDS: SubCommand[] = [
     },
     {
         examples: ['haus attachment view att_1a2b3c --output ./report.pdf'],
-        flags: [{ description: 'Saved file path', name: '--output', valueName: '<path>' }],
+        flags: [
+            {
+                description: `Saved file path; in ${DEFAULT_ATTACHMENT_DIR} when omitted`,
+                name: '--output',
+                valueName: '<path>',
+            },
+        ],
         name: 'view',
         positionals: ['<id>'],
         run: (args) => runAttachmentView(args, defaultDeps()),
@@ -101,7 +109,10 @@ export async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps) 
         `/api/agent/attachments/${encodeURIComponent(id)}`,
         agentAttachmentViewResponseSchema
     );
-    const outputPath = args.values['--output'] ?? `./${response.attachment.filename}`;
+    const outputPath =
+        args.values['--output'] ??
+        path.join(DEFAULT_ATTACHMENT_DIR, path.basename(response.attachment.filename));
+    await deps.mkdir(path.dirname(outputPath));
     await deps.writeFile(outputPath, Buffer.from(response.attachment.dataBase64, 'base64'));
     deps.write(`Saved attachment to ${outputPath}.\n`);
     return 0;
@@ -110,6 +121,7 @@ export async function runAttachmentView(args: ParsedArgs, deps: AttachmentDeps) 
 function defaultDeps() {
     return {
         client: createAgentApiClient(),
+        mkdir: (dirPath) => fs.mkdir(dirPath, { recursive: true }),
         readFile: (filePath) => fs.readFile(filePath),
         stat: (filePath) => fs.stat(filePath),
         write: (text) => process.stdout.write(text),

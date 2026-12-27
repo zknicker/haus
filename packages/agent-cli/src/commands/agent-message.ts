@@ -87,8 +87,8 @@ export const MESSAGE_SUBCOMMANDS: SubCommand[] = [
     },
     {
         examples: [
-            'haus message react --message-id 1a2b3c4d --emoji <emoji>',
-            'haus message react --message-id 1a2b3c4d --emoji <emoji> --remove',
+            'haus message react --message-id 1a2b3c4d --emoji "<emoji>"',
+            'haus message react --message-id 1a2b3c4d --emoji "<emoji>" --remove',
         ],
         flags: [
             { name: '--message-id', valueName: '<id>', description: 'Message to react to' },

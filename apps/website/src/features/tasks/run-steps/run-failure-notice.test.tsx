@@ -27,6 +27,23 @@ test('a run that needs a model connection says which provider is disconnected an
     assert.equal(unplaced.description, 'Claude is disconnected.');
 });
 
+test('a starting repo that did not open names the repo and the reason', () => {
+    const reason = 'Could not clone acme/app: the Haus GitHub App needs access. Ask an Admin.';
+    assert.deepEqual(
+        describeRunFailure({
+            failure: {
+                detail: `Haus could not open acme/app. ${reason}`,
+                reason: 'Haus could not open acme/app',
+                step: null,
+            },
+            failureKind: 'checkout',
+            machineLabel: null,
+            modelId: 'gpt-5.6-sol',
+        }),
+        { description: reason, kind: 'checkout', title: 'Haus could not open acme/app' }
+    );
+});
+
 test('any other failure says what happened and where it stopped', () => {
     assert.deepEqual(
         describeRunFailure({

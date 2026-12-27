@@ -4,6 +4,7 @@ const timestampSchema = z.iso.datetime({ offset: true });
 
 export const agentTurnFailureKindSchema = z.enum([
     'authentication',
+    'checkout',
     'configuration',
     'input',
     'rate-limit',
@@ -23,6 +24,7 @@ export const agentTurnFailureKindSchema = z.enum([
  */
 export const agentTurnFailureCodeSchema = z.enum([
     'authentication-required',
+    'checkout-failed',
     'compaction-failed',
     'configuration-invalid',
     'context-too-large',

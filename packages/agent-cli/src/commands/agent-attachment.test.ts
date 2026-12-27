@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import type { AgentApiRequest, AgentApiRequester } from '../agent-api-client.ts';
 import type { ParsedArgs } from '../parse.ts';
-import { runAttachmentUpload } from './agent-attachment.ts';
+import { runAttachmentUpload, runAttachmentView } from './agent-attachment.ts';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]);
 
@@ -11,23 +11,35 @@ function args(values: Record<string, string>) {
 
 function deps(data: Buffer) {
     const requests: AgentApiRequest[] = [];
+    const folders: string[] = [];
+    const saved: string[] = [];
     const client: AgentApiRequester = {
         request: <T>(_route: string, _schema: unknown, input?: AgentApiRequest) => {
             requests.push(input ?? {});
             return Promise.resolve({
-                attachment: { filename: 'image.png', id: 'att_1a2b3c' },
+                attachment: {
+                    dataBase64: data.toString('base64'),
+                    filename: 'image.png',
+                    id: 'att_1a2b3c',
+                },
             } as T);
         },
     };
     return {
         deps: {
             client,
+            mkdir: (path: string) => Promise.resolve(folders.push(path)),
             readFile: () => Promise.resolve(data),
             stat: () => Promise.resolve({ isFile: () => true, size: data.byteLength }),
             write: () => undefined,
-            writeFile: () => Promise.resolve(),
+            writeFile: (path: string) => {
+                saved.push(path);
+                return Promise.resolve();
+            },
         },
+        folders,
         requests,
+        saved,
     };
 }
 
@@ -54,4 +66,13 @@ test('a blank --mime-type falls back to detection', async () => {
     const { deps: uploadDeps, requests } = deps(PNG);
     await runAttachmentUpload(args({ '--mime-type': ' ', '--path': 'image.png' }), uploadDeps);
     expect(sentMediaType(requests)).toBe('image/png');
+});
+
+test('a download goes to the home folder unless --output names another place', async () => {
+    const view = deps(PNG);
+    const viewArgs = { ...args({}), positionals: ['att_1a2b3c'] };
+    await runAttachmentView(viewArgs, view.deps);
+    await runAttachmentView({ ...viewArgs, values: { '--output': 'art/logo.png' } }, view.deps);
+    expect(view.saved).toEqual(['~/attachments/image.png', 'art/logo.png']);
+    expect(view.folders).toEqual(['~/attachments', 'art']);
 });

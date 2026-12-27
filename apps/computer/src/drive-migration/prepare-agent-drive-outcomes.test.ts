@@ -197,6 +197,7 @@ test('pages in workbench/ move into Drive and their card paths still read', asyn
             agentId,
             operation: { includeHidden: false, kind: 'read', path: 'workbench/pricing-plan.html' },
             requestId: 'req_card',
+            startRepo: null,
             type: 'agent-workspace-request',
         },
         serverId: 'srv_drive',

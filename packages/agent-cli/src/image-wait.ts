@@ -7,7 +7,7 @@ import type { ImageGenerateDeps } from './image-generate.ts';
 import { renderImageGenerationReady } from './image-render.ts';
 import type { ParsedArgs } from './parse.ts';
 
-export const DEFAULT_IMAGE_OUT_DIR = 'generated-images';
+export const DEFAULT_IMAGE_OUT_DIR = '~/generated-images';
 export const IMAGE_POLL_INTERVAL_MS = 1500;
 export const IMAGE_WAIT_TIMEOUT_MS = 5 * 60_000;
 

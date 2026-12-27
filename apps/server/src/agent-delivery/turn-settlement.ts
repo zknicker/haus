@@ -93,7 +93,12 @@ export async function settleRun(tx: HausDatabase, run: SettlingRun) {
     if (tidyCause) {
         await queueMemoryTidy(tx, { agentId: summary.agentId, cause: tidyCause, serverId });
     }
-    const crewFinish = await settleCrewTurn(tx, { ...taskRun, status: summary.status, steerer });
+    const crewFinish = await settleCrewTurn(tx, {
+        ...taskRun,
+        failureReason: summary.failureReason,
+        status: summary.status,
+        steerer,
+    });
     const turnFailed = settled.gaveUp ? await prepareTurnFailedEvent(tx, taskRun, steerer) : null;
     const told = turnFailed && steerer?.kind === 'user' ? [steerer.userId] : [];
     const runEvents = [...claimEvents, ...(await prepareLastTextEvents(tx, lastText, told))];

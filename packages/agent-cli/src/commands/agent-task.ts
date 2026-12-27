@@ -22,7 +22,7 @@ const idPositional = '<id>';
 export const TASK_SUBCOMMANDS: SubCommand[] = [
     {
         examples: [
-            'echo "Rotate the exposed key and revoke the old one." | haus task start --title "Rotate the signing key"',
+            'haus task start --title "Rotate the signing key" <<< "Rotate the exposed key and revoke the old one."',
             'haus task start --target "#security" --from 1a2b3c4d --issue SEC-12',
             'haus task start --send-draft --target "#security"',
         ],
@@ -60,10 +60,11 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
                 valueName: '<code>',
             },
             {
-                description: 'A Server repo the Task checks out before anything else',
+                description: 'The Server repo the Task starts in; from a Task, defaults to its own',
                 name: '--repo',
                 valueName: '<owner/name>',
             },
+            { description: 'Start it with no repo', name: '--no-repo' },
             {
                 description: 'The ref it checks --repo out at',
                 name: '--ref',
@@ -87,7 +88,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         ],
         name: 'start',
         notes: [
-            'Starts crew in your home Project. From a Task, send a brief and inherit its Machine and declared repo. Only Captains can start from an Issue. The Task receives its Issue. Stdin adds a note to its chat and is required without an Issue or for a backlog Issue.',
+            'Starts crew in your home Project. From a Task, send a brief; the child runs on your Machine and starts in your repo and ref unless you name another. Only Captains can start from an Issue. The Task receives its Issue. Stdin adds a note to its chat and is required without an Issue or for a backlog Issue.',
             '--issue assigns the Issue to the new Task and moves it to in_progress. An Issue someone else holds returns ISSUE_TAKEN.',
             'The receipt prints its short id and where people see it. Pass --request-id to make a retry safe.',
             'A start held by newer messages in --target is saved for 10 minutes with its flags and request id; --send-draft starts it and passes the hold again.',
@@ -95,7 +96,7 @@ export const TASK_SUBCOMMANDS: SubCommand[] = [
         positionals: [],
         run: (args) => runTaskStart(args, defaultDeps()),
         summary: 'Start a crew Task from an Issue or a brief',
-        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name>] [--ref <ref>] [--attach-drive <path>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] [< brief]',
+        usage: 'haus task start [--title <text>] [--target <chat>] [--from <messageId>] [--repo <owner/name> | --no-repo] [--ref <ref>] [--attach-drive <path>] [--machine <name>] [--model <id>] [--issue <code>] [--request-id <id>] [--send-draft] [< brief]',
     },
     TASK_SEND_SUBCOMMAND,
     {

@@ -34,7 +34,7 @@ export const TRIGGER_SUBCOMMANDS: SubCommand[] = [
         summary: 'Edit your trigger without replacing its anchor or history',
         usage: 'haus trigger update --id <id> [--title <text>] [--instruction <text>] [(--repo <owner/name> | --org <login>) (--event <name> | --events-json <json>) [filters]]',
         examples: [
-            'haus trigger update --id trg_123 --org acme --event workflow_run --branch @default --exclude-repo acme/archived-* --conclusion failure',
+            'haus trigger update --id trg_123 --org acme --event workflow_run --branch @default --exclude-repo "acme/archived-*" --conclusion failure',
         ],
         notes: [
             'GitHub filters replace the entire GitHub configuration. Include --org or --repo and all desired groups.',

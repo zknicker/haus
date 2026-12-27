@@ -22,6 +22,7 @@ describe('workspace hidden-file contracts', () => {
             agentId: 'agt_1234567890123456',
             operation: { includeHidden: true, kind: 'list', path: '.drafts' },
             requestId: 'req_1234567890123456',
+            startRepo: null,
             type: 'agent-workspace-request',
         });
         const read = agentWorkspaceReadInputSchema.parse({

@@ -1,6 +1,6 @@
 import type { InvocationOperation, InvokeCommand, InvokeResult } from '@haus/api';
 import { withAgentUse } from '../repos/agent-use.ts';
-import { invocationEnvironment } from './environment.ts';
+import { invocationCwd, invocationEnvironment } from './environment.ts';
 import {
     type InvocationPayloads,
     type OperationContext,
@@ -28,12 +28,13 @@ export async function executeInvocation(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let result: OperationResult;
     try {
-        const { cwd, env } = await invocationEnvironment(
-            input.agentsRoot,
-            command,
-            operation.kind === 'bash' ? operation.cwd : undefined
-        );
+        const env = await invocationEnvironment(input.agentsRoot, command);
         result = await withAgentUse(command.agentId, async () => {
+            const cwd = invocationCwd(
+                input.agentsRoot,
+                command,
+                operation.kind === 'bash' ? operation.cwd : undefined
+            );
             if (!input.start()) {
                 return notStartedResult;
             }
@@ -50,6 +51,7 @@ export async function executeInvocation(
                 runId: command.runId,
                 sessionGeneration: command.sessionGeneration,
                 signal: input.controller.signal,
+                startRepo: command.startRepo,
                 timeoutMs: command.timeoutMs,
             });
             await recordWorktreeUse(input.agentsRoot, operation, {

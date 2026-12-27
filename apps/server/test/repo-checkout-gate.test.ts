@@ -3,6 +3,7 @@ import {
     connectComputer,
     type FrameClient,
     type InvocationHarness,
+    invocationRequest,
     startInvocationHarness,
 } from './agent-invocations.fixture.ts';
 import {
@@ -80,6 +81,7 @@ test("a Task's checkout carries its short id and title, so its branch is haus/<s
         projectId: project?.id ?? '',
         serverId: setup.serverId,
     });
+    await setup.harness.sql`update tasks set repo = 'haus/haus' where id = ${task.taskId}`;
     checkout('run_task', 'toolu_task', 'haus/haus', task.agentId);
 
     const invoke = await computer.next(frameOfType('invoke', { runId: 'run_task' }));
@@ -87,6 +89,11 @@ test("a Task's checkout carries its short id and title, so its branch is haus/<s
     expect(invoke.operation).toMatchObject({
         session: { kind: 'task', shortId: task.shortId, title: 'Seeded Task' },
     });
+    expect(invoke.startRepo).toBe('haus/haus');
+
+    runner.send(invocationRequest(setup.agentId, 'run_captain', 'toolu_captain'));
+    const captains = await computer.next(frameOfType('invoke', { runId: 'run_captain' }));
+    expect(captains.startRepo).toBeNull();
 });
 
 test('with no folder the Computer clones into its Repos folder, and the clone it reports becomes its Haus clone', async () => {

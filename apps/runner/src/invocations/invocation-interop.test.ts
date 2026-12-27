@@ -172,6 +172,7 @@ async function invokeOf(server: ServerStandIn) {
         operation: request.operation,
         runId: request.runId,
         sessionGeneration: request.sessionGeneration,
+        startRepo: null,
         timeoutMs: request.timeoutMs,
         type: 'invoke',
     });
@@ -185,6 +186,7 @@ function invoke(operation: InvocationOperation, timeoutMs: number) {
         operation,
         runId: 'run_1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs,
         type: 'invoke',
     } satisfies InvokeCommand;

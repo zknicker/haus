@@ -10,6 +10,7 @@ import type {
 } from '@haus/api';
 import { agentWorkspaceRequestSchema } from '@haus/api';
 import { legacyWorkbenchPath } from './legacy-workbench-path.ts';
+import { agentStartFolder } from './repos/start-folder.ts';
 import {
     isVisibleWorkspaceEntry,
     normalizeWorkspacePath,
@@ -20,6 +21,7 @@ import {
 import { looksBinary } from './workspace-visibility.ts';
 
 const imageExtensions = new Set(['.bmp', '.gif', '.jpeg', '.jpg', '.png', '.svg', '.webp']);
+const savedImages = '~/generated-images/';
 const imageMaxBytes = 16 * 1024 * 1024;
 const textSourceMaxBytes = 64 * 1024 * 1024;
 const textPreviewMaxBytes = 512 * 1024;
@@ -121,15 +123,25 @@ export async function runAgentWorkspaceRequest(input: {
             'agents',
             input.request.agentId
         );
-        const workspaceRoot = await fs.realpath(path.join(agentRoot, 'workspace'));
+        const { operation } = input.request;
+        const image = operation.kind === 'read' && operation.path.startsWith(savedImages);
+        const workspaceRoot = await fs.realpath(
+            image
+                ? path.join(agentRoot, 'home', 'generated-images')
+                : agentStartFolder(input.dataRoot, {
+                      agentId: input.request.agentId,
+                      serverId: input.serverId,
+                      startRepo: input.request.startRepo,
+                  })
+        );
         const result =
-            input.request.operation.kind === 'list'
+            operation.kind === 'list'
                 ? {
                       kind: 'list' as const,
                       value: await listWorkspaceFiles(
                           workspaceRoot,
-                          input.request.operation.path,
-                          input.request.operation.includeHidden
+                          operation.path,
+                          operation.includeHidden
                       ),
                   }
                 : {
@@ -139,9 +151,9 @@ export async function runAgentWorkspaceRequest(input: {
                           await legacyWorkbenchPath(
                               agentRoot,
                               workspaceRoot,
-                              input.request.operation.path
+                              image ? operation.path.slice(savedImages.length) : operation.path
                           ),
-                          input.request.operation.includeHidden
+                          operation.includeHidden
                       ),
                   };
         return {

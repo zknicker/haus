@@ -69,6 +69,7 @@ export function createRunTools(input: {
                 argv: route.argv,
                 authority,
                 computer: command.computer,
+                cwd: command.cwd,
                 invocations,
                 proxy,
                 signal,
@@ -272,7 +273,7 @@ const hausNotAlone = {
             text: [
                 'Error: haus must run as its own command, not inside a pipeline, list, substitution, or redirection, and with literal arguments.',
                 'Code: HAUS_NOT_ALONE',
-                'Next action: run `haus` as its own command.',
+                'Next action: run `haus` as its own command. Give it text on stdin with a quoted heredoc or <<< "text".',
             ].join('\n'),
             type: 'text',
         },

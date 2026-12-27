@@ -8,6 +8,8 @@ import {
 import { agentTurnRejectedItemSchema } from './agent-turn-rejected-item.ts';
 import { idSchema } from './chat.ts';
 
+export const turnFailureReasonMaxChars = 500;
+
 const timestampSchema = z.iso.datetime({ offset: true });
 
 /**
@@ -37,6 +39,8 @@ export const agentTurnSummarySchema = z
         failureCode: agentTurnFailureCodeSchema.optional(),
         failureFingerprint: agentTurnFailureFingerprintSchema.optional(),
         failureKind: agentTurnFailureKindSchema.optional(),
+        /** Why a Task's starting repo could not be opened, for the agent that started the Task. */
+        failureReason: z.string().min(1).max(turnFailureReasonMaxChars).optional(),
         /**
          * The MEMORY.md this turn read is over the warning size and the one this session read
          * before it was not; the Server may queue a memory tidy.

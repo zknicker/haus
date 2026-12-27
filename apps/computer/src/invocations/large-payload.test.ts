@@ -288,6 +288,7 @@ function invokeFrame(invocationId: string, operation: InvocationOperation, timeo
         operation,
         runId: 'run-1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs,
         type: 'invoke',
     };

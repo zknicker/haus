@@ -92,6 +92,7 @@ export function TaskConversation({
         messages: entries,
         model: agent?.model ?? null,
         serverId: server.id,
+        taskId,
     });
     const visibleSequence = useVisibleChatSequenceSource();
     const { revealMessage } = useChatMessageNavigation({

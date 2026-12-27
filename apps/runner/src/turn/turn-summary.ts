@@ -1,6 +1,6 @@
 import type { AgentStartCommand, AgentTurnSummary } from '@haus/api';
 import type { RunTurnResult } from './run-turn.ts';
-import { turnFailureFields } from './turn-failure.ts';
+import { StartingCheckoutError, turnFailureFields } from './turn-failure.ts';
 
 export interface TurnFacts {
     readonly compacted?: true;
@@ -27,6 +27,7 @@ export function turnSummary(input: {
     visibleMessages: AgentTurnSummary['visibleMessages'];
 }) {
     const { result, sendCount, start } = input;
+    const began = !(result.failure instanceof StartingCheckoutError);
     const summary: AgentTurnSummary = {
         activity: input.activity,
         agentId: start.agentId,
@@ -35,7 +36,7 @@ export function turnSummary(input: {
         ...(result.memoryCrossedWarning ? { memoryCrossedWarning: true } : {}),
         messageCount: sendCount,
         modelId: start.modelId,
-        outputProduced: sendCount > 0 || input.dispatched,
+        outputProduced: sendCount > 0 || (began && input.dispatched),
         runId: start.runId,
         runtimeId: start.runtimeId,
         startedAt: input.startedAt,

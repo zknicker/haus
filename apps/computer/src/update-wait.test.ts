@@ -193,6 +193,7 @@ function bash(invocationId: string, command: string, extra: { background?: true 
         operation: { ...extra, command, kind: 'bash' },
         runId: 'run-1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs: 60_000,
         type: 'invoke',
     };

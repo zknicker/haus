@@ -39,7 +39,11 @@ export async function resolveTaskStartRequest(
         ...(input.machine === undefined ? {} : { machine: input.machine }),
         ...(input.model === undefined ? {} : { model: input.model }),
         origin,
-        ...(input.repo === undefined ? {} : { repo: { name: input.repo, ref: input.ref ?? null } }),
+        ...(input.repo === undefined
+            ? {}
+            : {
+                  repo: input.repo === null ? null : { name: input.repo, ref: input.ref ?? null },
+              }),
         ...(input.requestId === undefined ? {} : { requestId: input.requestId }),
         ...(input.title === undefined ? {} : { title: input.title }),
     };

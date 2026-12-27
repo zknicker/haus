@@ -102,3 +102,11 @@ test('keeps the note within its reviewed size budget', () => {
     expect(renderCodex().length).toBeLessThanOrEqual(2883);
     expect(renderAntigravityTaskNote(task).length).toBeLessThanOrEqual(2845);
 });
+
+test('a Task started in a repo is told its tools start in that worktree', () => {
+    const inRepo = renderClaudeTaskNote({ ...task, repo: { name: 'haus/haus', ref: null } });
+    expect(inRepo).toContain('each call starting in your worktree of haus/haus there.');
+    expect(renderClaudeTaskNote(task)).toContain(
+        'each call starting in your working directory there.'
+    );
+});

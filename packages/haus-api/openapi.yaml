@@ -3319,9 +3319,11 @@ components:
           maxLength: 200
           description: The ref the Task checks `repo` out at. Needs `repo`.
         repo:
-          type: string
+          type: [string, 'null']
           pattern: '^[\w.-]+/[\w.-]+$'
-          description: A Server repo, `owner/name`, the Task checks out before anything else.
+          description: >-
+            A Server repo, `owner/name`, the Task starts in. Null starts it with no repo. A Task's
+            child that leaves it out starts in its parent's repo and ref.
         requestId:
           type: string
           minLength: 1

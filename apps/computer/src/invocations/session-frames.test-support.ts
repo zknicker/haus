@@ -52,6 +52,7 @@ export function invokeFrame(
         operation,
         runId: 'run-1',
         sessionGeneration,
+        startRepo: null,
         timeoutMs: 30_000,
         type: 'invoke',
     };

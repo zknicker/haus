@@ -61,7 +61,7 @@ export class AgentReplyOffice {
     }
     requestWorkspace(
         computerId: string,
-        input: { agentId: string; operation: AgentWorkspaceRequest['operation'] }
+        input: Pick<AgentWorkspaceRequest, 'agentId' | 'operation' | 'startRepo'>
     ) {
         const reply: WorkspaceReply = {
             agentId: input.agentId,

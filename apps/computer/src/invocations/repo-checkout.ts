@@ -16,6 +16,10 @@ import {
 
 const replyMarginMs = 5000;
 
+function isSameRepo(left: string | null, right: string) {
+    return left?.toLowerCase() === right.toLowerCase();
+}
+
 export function createRepoCheckoutRunner(
     agentsRoot: string,
     setups: Pick<CheckoutSetups, 'setUp'>
@@ -80,7 +84,15 @@ export function createRepoCheckoutRunner(
                           waitMs: startedAt + context.timeoutMs - replyMarginMs - Date.now(),
                       })
                     : null;
-            return withClone(textResult('completed', agentCheckoutText(receipt, setup)));
+            return withClone(
+                textResult(
+                    'completed',
+                    agentCheckoutText(receipt, {
+                        setup,
+                        startsThere: isSameRepo(context.startRepo, repository),
+                    })
+                )
+            );
         } catch (cause) {
             const stopped = stoppedOutcome(context.signal);
             if (stopped) {

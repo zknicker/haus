@@ -24,6 +24,7 @@ export async function saveTaskStartDraft(
         issue: start.issue ?? null,
         machine: start.machine ?? null,
         model: start.model ?? null,
+        noRepo: start.repo === null,
         originMessageId: start.origin?.messageId ?? null,
         repo: start.repo?.name ?? null,
         repoRef: start.repo?.ref ?? null,
@@ -68,6 +69,7 @@ export async function requireTaskStartDraft(db: HausDatabase, key: TaskStartDraf
         origin: draft.originMessageId
             ? { chatId: draft.chatId, messageId: draft.originMessageId }
             : null,
+        ...(draft.noRepo ? { repo: null } : {}),
         ...(draft.repo === null ? {} : { repo: { name: draft.repo, ref: draft.repoRef } }),
         requestId: draft.requestId,
         ...(draft.title === null ? {} : { title: draft.title }),

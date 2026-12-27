@@ -2,6 +2,7 @@ import { composeTaskCheckout, composeTaskReplay, taskCheckoutCommand } from '@ha
 import { type AgentStartCommand, type RunnerSessionPolicy, taskReplaySchema } from '@haus/api';
 import type { RunAuthority, RunTools } from '../run-context.ts';
 import { agentGet, readDriveText } from './agent-drive.ts';
+import { StartingCheckoutError } from './turn-failure.ts';
 
 const maxPreloadedDriveFiles = 5;
 const maxPreloadedFileChars = 8_000;
@@ -100,11 +101,14 @@ async function checkOut(input: TaskOpeningInput, repo: { name: string; ref: stri
         { command: taskCheckoutCommand({ ref: repo.ref, repo: repo.name }) },
         input.signal
     );
+    const output = outcome.content
+        .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+        .join('\n');
+    if (outcome.isError) {
+        throw new StartingCheckoutError(repo.name, output);
+    }
     return composeTaskCheckout({
-        failed: outcome.isError,
-        output: outcome.content
-            .flatMap((part) => (part.type === 'text' ? [part.text] : []))
-            .join('\n'),
+        output,
         ref: repo.ref,
         repo: repo.name,
     });

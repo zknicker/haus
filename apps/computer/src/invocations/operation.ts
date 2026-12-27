@@ -36,6 +36,7 @@ export interface OperationContext {
     runId: string;
     sessionGeneration: number;
     signal: AbortSignal;
+    startRepo: string | null;
     timeoutMs: number;
 }
 

@@ -12,8 +12,8 @@ const sendResponseSchema = z.looseObject({ task: taskRowSchema });
 
 export const TASK_SEND_SUBCOMMAND: SubCommand = {
     examples: [
-        'haus task send k3mq7xta < follow-up.md',
-        'haus task send k3mq7xta --delivery interrupt < stop-and-check.md',
+        'haus task send k3mq7xta <<< "Keep the old column names."',
+        'haus task send k3mq7xta --delivery interrupt <<< "Stop: the key is still live."',
     ],
     flags: [
         {
@@ -47,7 +47,7 @@ export async function runTaskSend(args: ParsedArgs, deps: TaskDeps) {
     const body = (await deps.readStdin()).trim();
     if (!body) {
         throw new AgentCliError('INVALID_ARG', 'Give the message on stdin.', {
-            nextAction: 'haus task send k3mq7xta < follow-up.md',
+            nextAction: 'haus task send k3mq7xta <<< "Keep the old column names."',
         });
     }
     const { task } = await deps.client.request('/api/agent/tasks/send', sendResponseSchema, {

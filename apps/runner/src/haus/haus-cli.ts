@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { InvocationClient } from '../invocations/invocation-client.ts';
 import { invocationText, invocationToolOutcome } from '../invocations/invocation-text.ts';
@@ -23,6 +23,7 @@ export async function runHausCommand(input: {
     argv: readonly string[];
     authority: RunAuthority;
     computer?: string;
+    cwd?: string;
     invocations: InvocationClient;
     proxy: HausProxy;
     signal: AbortSignal;
@@ -129,7 +130,11 @@ async function spawnAgentCli(input: {
 async function readMachineFile(path: MachinePath, workdir: string, input: MachineFileCall) {
     const answer = await input.invocations.invoke(
         input.toolCallId,
-        { kind: 'file-read', maxBytes: machineFileReadMaxBytes, path: path.machinePath },
+        {
+            kind: 'file-read',
+            maxBytes: machineFileReadMaxBytes,
+            path: fromCwd(path.machinePath, input.cwd),
+        },
         { computer: input.computer, signal: input.signal }
     );
     if (answer.frame.outcome !== 'completed') {
@@ -152,7 +157,7 @@ async function writeMachineFiles(
         const machinePath = machinePathOf(relative(workdir, file), paths);
         const answer = await input.invocations.writeFile(
             input.toolCallId,
-            { bytes: await readFile(file), mode: 0o600, path: machinePath },
+            { bytes: await readFile(file), mode: 0o600, path: fromCwd(machinePath, input.cwd) },
             { computer: input.computer, signal: input.signal }
         );
         if (answer.frame.outcome !== 'completed') {
@@ -163,8 +168,13 @@ async function writeMachineFiles(
     return notes;
 }
 
+function fromCwd(path: string, cwd: string | undefined) {
+    return cwd === undefined || isAbsolute(path) || path.startsWith('~') ? path : join(cwd, path);
+}
+
 interface MachineFileCall {
     readonly computer?: string;
+    readonly cwd?: string;
     readonly invocations: InvocationClient;
     readonly signal: AbortSignal;
     readonly toolCallId: string;

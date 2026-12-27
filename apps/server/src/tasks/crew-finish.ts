@@ -14,6 +14,7 @@ import { type TaskRun, taskReporterId } from './task-steerer.ts';
 export async function settleCrewTurn(
     tx: HausDatabase,
     input: TaskRun & {
+        failureReason?: string | undefined;
         status: 'completed' | 'failed' | 'interrupted';
         steerer: TaskActor | null;
     }
@@ -60,6 +61,7 @@ export async function settleCrewTurn(
                   latestMessageTruncated: output.latestMessageTruncated,
               }),
         messageCount: output.messageCount,
+        ...(input.failureReason ? { reason: input.failureReason } : {}),
         taskShortId: task.shortId,
         title: task.title,
     };

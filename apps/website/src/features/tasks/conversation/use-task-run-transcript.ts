@@ -15,8 +15,10 @@ export function useTaskRunTranscript(input: {
     messages: readonly ChatMessageLayout[] | undefined;
     model: string | null;
     serverId: string;
+    taskId: string;
 }) {
-    const { activeRunId, agentId, computerId, hasOlderHistory, messages, model, serverId } = input;
+    const { activeRunId, agentId, computerId, hasOlderHistory, messages, model, serverId, taskId } =
+        input;
     const { runs, ...turnsRead } = useTaskRuns({ activeRunId, agentId, serverId });
     const placement = React.useMemo(
         () => placeTaskRuns({ hasOlderHistory, messages: messages ?? [], runs }),
@@ -37,12 +39,12 @@ export function useTaskRunTranscript(input: {
                   outlines,
                   placement,
                   serverId,
-                  task: { computerId, model },
+                  task: { computerId, id: taskId, model },
                   turnBreaks,
               }
             : null;
         return next;
-    }, [agentId, computerId, model, outlines, placement, serverId, turnBreaks]);
+    }, [agentId, computerId, model, outlines, placement, serverId, taskId, turnBreaks]);
     return { historyLoaded: landed && Boolean(messages), isPending: !landed, transcript };
 }
 

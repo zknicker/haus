@@ -31,6 +31,7 @@ test('a call from an Agent with no folder here runs in its own workspace, with H
         operation: { command: 'pwd -P; printf "%s" "$HOME"', kind: 'bash' },
         runId: 'run-1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs: 30_000,
         type: 'invoke',
     });

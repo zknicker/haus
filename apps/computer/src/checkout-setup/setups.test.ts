@@ -161,6 +161,7 @@ async function checkouts(fixture: { dataRoot: string; folder: string }, setups: 
             },
             runId: `run_${invocationId}`,
             sessionGeneration: call.sessionGeneration ?? 1,
+            startRepo: null,
             timeoutMs: call.timeoutMs ?? 30_000,
             type: 'invoke',
         });

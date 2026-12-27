@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { StartingCheckoutError } from './turn-failure.ts';
 import { turnFacts, turnSummary } from './turn-summary.ts';
 
 const base = {
@@ -83,4 +84,19 @@ test('a turn names a compaction and a memory warning crossing, and a tidy its ow
     });
     expect(turn({ ...completed, ...turnFacts(false, false) })).not.toHaveProperty('compacted');
     expect(turn({ ...completed, summary: 'Merged two notes.' }).summary).toBe('Merged two notes.');
+});
+
+test('a turn whose starting repo did not open produced no output, so Retry has its work again', () => {
+    expect(
+        turnSummary({
+            ...base,
+            dispatched: true,
+            result: {
+                failure: new StartingCheckoutError('ada/tide', 'The branch is gone.'),
+                status: 'failed',
+                tokenUsage: null,
+            },
+            sendCount: 0,
+        })
+    ).toMatchObject({ failureReason: 'The branch is gone.', outputProduced: false });
 });

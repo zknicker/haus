@@ -234,6 +234,8 @@ export const invokeCommandSchema = z
         operation: invocationOperationSchema,
         runId: idSchema,
         sessionGeneration: z.number().int().positive(),
+        /** The repo a Task started in. Its operations start in that repo's worktree. */
+        startRepo: z.string().min(1).nullable(),
         timeoutMs: z.number().int().positive().max(invocationTimeoutMs.max),
         type: z.literal('invoke'),
     })

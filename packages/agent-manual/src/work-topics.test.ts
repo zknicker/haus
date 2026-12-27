@@ -15,7 +15,7 @@ test('the tasks topic says a Task is crew with its own chat', () => {
 test('a home Project Task starts with an active Issue or a request on stdin', () => {
     const body = getManualTopic('tasks')?.body ?? '';
     expect(body).toContain(
-        '`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> < brief.md`'
+        '`haus task start --title "Rotate the signing key" --target "#security" --from <messageId> <<< "Rotate the exposed key."`'
     );
     expect(body).toContain(
         '`haus task start --issue GEN-12 --target "#security" --from <messageId>`'
@@ -47,7 +47,7 @@ test('the Captain hears the turns it asked for and how work ends, and task send 
         'Its Captain, its parent Task or a Captain @mentioned in it sends to it'
     );
     expect(body).toContain('`TASK_SEND_NOT_CAPTAIN`');
-    expect(body).toContain('`haus task send k3mq7xta < follow-up.md`');
+    expect(body).toContain('`haus task send k3mq7xta <<< "Keep the old column names."`');
     expect(body).toContain('`--delivery steer` (the default)');
     expect(body).toContain('A send to an archived Task brings it back.');
     expect(body).not.toContain('`haus message send --target task:k3mq7xta`');
