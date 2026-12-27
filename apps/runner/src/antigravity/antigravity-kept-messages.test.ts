@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test';
+import { composeInboxNotice } from '@haus/agent-prompt';
 import { drainCleanups, live } from '../runner-test-server.ts';
 import type { RuntimeSession } from '../turn/runtime-driver.ts';
 import {
@@ -17,6 +18,22 @@ afterEach(drainCleanups);
 const steer = 'Also check the zebra shelf.';
 const settings = { compactAtTokens: 50_000 };
 const tools = { bash: () => ran('ok') };
+
+function notice(id: string) {
+    const text = composeInboxNotice([
+        {
+            chatId: 'cht_1',
+            content: 'hi',
+            createdAt: '2026-12-27T10:00:00Z',
+            id,
+            senderHandle: 'zach',
+            senderType: 'human',
+            sequence: 1,
+            target: 'captain:forge',
+        },
+    ]);
+    return text ?? '';
+}
 
 function steered() {
     const session = Promise.withResolvers<RuntimeSession>();
@@ -63,6 +80,38 @@ for (const during of ['the compaction', 'the next step']) {
             expect(events.at(-1)?.type).toBe('turn-finish');
         });
     }
+}
+
+for (const during of ['the compaction', 'the next step']) {
+    test(`a second notice for one chat, sent during ${during}, reaches Gemini once`, async () => {
+        const [first, second] = [notice('msg_aaaaaaaa1'), notice('msg_bbbbbbbb1')];
+        const { send, turn } = steered();
+        const rig = await antigravityRig({
+            answer: inTurn(
+                async () => {
+                    await send(first);
+                    return calls('bash', { command: 'read' });
+                },
+                () => calls('bash', { command: 'more' }, 60_000),
+                async () => {
+                    await (during === 'the compaction' && send(second));
+                    return says('SUMMARY', 60_500);
+                },
+                async () => {
+                    await (during === 'the next step' && send(second));
+                    return calls('bash', { command: 'two' }, 2000);
+                },
+                () => says('Done.', 2100)
+            ),
+            settings,
+            tools,
+        });
+        await turn(await rig.open(), 'Read a lot.');
+        const last = textsOf(rig.gemini.requests.at(-1)).join('\n');
+        expect(second.slice(0, 100)).toBe(first.slice(0, 100));
+        expect(last.split('latest msg=bbbbbbbb')).toHaveLength(2);
+        expect(last).not.toContain('<haus-');
+    });
 }
 
 test('a message sent before the compaction comes back when the summary cut it', async () => {

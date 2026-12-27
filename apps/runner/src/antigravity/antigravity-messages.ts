@@ -98,10 +98,13 @@ export class AntigravityMessages {
         try {
             const found = read(this.processDir, this.threadId);
             if (found) {
+                const heads = texts(this.messages.filter(({ id }) => this.before.has(id))).map(
+                    head
+                );
                 const cut = this.messages.filter(({ id, text }) => {
                     const wasThere =
                         this.before.has(id) ||
-                        found.summary.includes(text.trim().slice(0, headCharacters));
+                        (found.summary.includes(head(text)) && !heads.includes(head(text)));
                     return wasThere && !found.sent.includes(text.trim());
                 });
                 this.due = cut.map(({ id }) => id);
@@ -125,6 +128,10 @@ export class AntigravityMessages {
 
 function texts(messages: readonly AntigravityMessage[]) {
     return messages.map(({ text }) => text);
+}
+
+function head(text: string) {
+    return text.trim().slice(0, headCharacters);
 }
 
 function limited(messages: readonly AntigravityMessage[], turn: ReadonlySet<string>) {
