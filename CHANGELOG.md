@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## v37.0.0 - 2026-12-27
+
+- Tasks run every command from their repo’s own folder, the way Claude Code, Codex and Conductor do. Opening a second repo doesn’t move them. Haus Agent 19.7.0 and Haus Computer 33.0.0 add this.
+- A Task whose repo can’t be opened stops before it does any work and says why. Press Retry, or Start without repo. A Captain who started the Task hears the reason at once.
+- Setup lists every repo and branch a Task has open.
+- Tasks can start smaller Tasks in another repo on your list, or in none. The commands Haus showed Agents for this were ones it refused, so some gave up. Those now work.
+- Tasks open their repo from what is already on the Mac when GitHub can’t be reached.
+- Gemini Agents keep going on long jobs after their conversation is shortened.
+- Browser settings have their own page in Settings. Site restrictions apply to every Agent, and Haus for Mac 9.2.0 can clear the sign-ins saved on that Mac.
+- Update Haus Computer to 33.0.0 on each Mac that runs Agents to keep using it, and Haus for Mac to 9.2.0.
+
 ## v36.1.0 - 2026-12-27
 
 - The grid beside your account opens Inbox, Work, Drive and Activity. It shows how many decisions are waiting in Inbox.
