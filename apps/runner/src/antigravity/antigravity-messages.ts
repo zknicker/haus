@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import * as z from 'zod';
-import { lastSummary } from './antigravity-summary.ts';
+import { loggedSummary, sentSummary } from './antigravity-summary.ts';
 
 const mostBytes = 64_000;
 
@@ -51,21 +51,29 @@ export class AntigravityMessages {
         return message;
     }
 
-    compacted() {
-        const summary = lastSummary(this.processDir, this.threadId);
-        if (summary === null) {
-            return null;
-        }
-        const cut = this.messages.filter(({ text }) => !summary.includes(text.trim()));
-        this.due = cut.map(({ id }) => id);
-        this.save();
-        return summary;
+    compactedInTurn() {
+        const { processDir, threadId } = this;
+        const summary = sentSummary(processDir, threadId) ?? loggedSummary(processDir, threadId);
+        return this.keptIn(summary);
+    }
+
+    compactedWhileIdle() {
+        return this.keptIn(loggedSummary(this.processDir, this.threadId));
     }
 
     gaveBack(messages: readonly AntigravityMessage[]) {
         const given = new Set(messages.map(({ id }) => id));
         this.due = this.due.filter((id) => !given.has(id));
         this.save();
+    }
+
+    private keptIn(summary: string | null) {
+        if (summary !== null) {
+            const cut = this.messages.filter(({ text }) => !summary.includes(text.trim()));
+            this.due = cut.map(({ id }) => id);
+            this.save();
+        }
+        return summary;
     }
 
     private save() {

@@ -39,6 +39,7 @@ export class AntigravityTurn {
     private readonly tools = new AbortController();
     private aborting = false;
     private finished = false;
+    private hasCompacted = false;
     private hasGoneOn = false;
     private losesNotes = false;
     private losesStanding = false;
@@ -215,12 +216,14 @@ export class AntigravityTurn {
             }
             this.events.push(event);
             if (event.type === 'tool-result' && event.toolName === compactionToolName) {
-                this.compacted(this.deps.thread.messages.compacted());
+                this.hasCompacted = true;
             }
         }
     }
 
-    private compacted(summary: string | null) {
+    private readSummary() {
+        const summary = this.hasCompacted ? this.deps.thread.messages.compactedInTurn() : null;
+        this.hasCompacted = false;
         if (summary !== null) {
             this.mustRestate = true;
             this.losesNotes = !keepsNotes(summary);
@@ -229,6 +232,7 @@ export class AntigravityTurn {
     }
 
     private missedWords() {
+        this.readSummary();
         return this.mustRestate && !this.hasGoneOn && this.cut.ofTurn.length > 0;
     }
 
@@ -247,6 +251,7 @@ export class AntigravityTurn {
     }
 
     private async restate() {
+        this.readSummary();
         if (!this.mustRestate) {
             return;
         }
@@ -283,6 +288,7 @@ export class AntigravityTurn {
             return;
         }
         this.finished = true;
+        this.readSummary();
         this.stopListening();
         this.prompts.close();
         this.events.push(last);

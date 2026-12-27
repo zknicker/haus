@@ -1,16 +1,33 @@
+import { Database } from 'bun:sqlite';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as z from 'zod';
 
-const cutNote =
-    'The checkpoint summary has been truncated due to hitting max length. Please see the conversation log file for the full conversation.';
-
+const opening = '<CONTEXT_SUMMARY>';
+const notesCutOff = /<truncated \d+ bytes>\s+# Conversation Logs/u;
 const stepSchema = z.object({ content: z.string().optional(), type: z.string() });
+const callSchema = z.object({ data: z.instanceof(Uint8Array) }).nullable();
 
-export function lastSummary(processDir: string, threadId: string) {
+export function sentSummary(processDir: string, threadId: string) {
+    const path = join(sessionsDir(processDir), 'conversations', `${threadId}.db`);
+    if (!existsSync(path)) {
+        return null;
+    }
+    const session = new Database(path, { readonly: true });
+    try {
+        const row = session.query('select data from gen_metadata order by idx desc limit 1').get();
+        const sent = Buffer.from(callSchema.parse(row)?.data ?? []).toString();
+        const start = sent.lastIndexOf(opening);
+        return start < 0 ? null : sent.slice(start, sent.indexOf('</CONTEXT_SUMMARY>', start));
+    } finally {
+        session.close();
+    }
+}
+
+export function loggedSummary(processDir: string, threadId: string) {
     const log = join(
-        processDir,
-        'antigravity/profile/antigravity-cli/brain',
+        sessionsDir(processDir),
+        'brain',
         threadId,
         '.system_generated/logs/transcript_full.jsonl'
     );
@@ -24,5 +41,9 @@ export function lastSummary(processDir: string, threadId: string) {
 }
 
 export function keepsNotes(summary: string) {
-    return !summary.trimEnd().endsWith(cutNote);
+    return !notesCutOff.test(summary);
+}
+
+function sessionsDir(processDir: string) {
+    return join(processDir, 'antigravity/profile/antigravity-cli');
 }
