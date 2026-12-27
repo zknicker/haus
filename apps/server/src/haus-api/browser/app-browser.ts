@@ -21,12 +21,22 @@ export const hostBrowser = memberProcedure.input(subject).subscription(async fun
     input,
     signal,
 }) {
-    await requireMemberAgent(ctx.hausDb, ctx.member, input);
-    const rule = await browserRoute(ctx.hausDb, input);
-    yield* ctx.computerConnections.appBrowsers.share(
-        { ...input, userId: ctx.userId, sessionId: ctx.sessionId, domains: rule?.domains ?? [] },
-        signal
-    );
+    do {
+        await requireMemberAgent(ctx.hausDb, ctx.member, input);
+        const rule = await browserRoute(ctx.hausDb, input);
+        const refresh = yield* ctx.computerConnections.appBrowsers.share(
+            {
+                ...input,
+                userId: ctx.userId,
+                sessionId: ctx.sessionId,
+                domains: rule?.domains ?? [],
+            },
+            signal
+        );
+        if (!refresh) {
+            return;
+        }
+    } while (!signal?.aborted);
 });
 export const answerBrowser = memberProcedure
     .input(

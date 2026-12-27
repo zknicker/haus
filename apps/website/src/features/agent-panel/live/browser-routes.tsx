@@ -1,5 +1,7 @@
-import { Button, Input, Label, TextField, toast } from '@heroui/react';
+import { Button, Input, Label, Modal, TextField, toast } from '@heroui/react';
+import { BrowserIcon, Settings02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
+import { Icon } from '../../../components/ui/icon.tsx';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
 import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
 import { queryPolicy } from '../../../lib/query-policy.ts';
@@ -14,36 +16,179 @@ interface Rule {
     computerId: string;
     domains: string[];
 }
-export function BrowserRoutes({ agentId, server }: { agentId: string; server: ServerDetail }) {
-    const subject = { agentId, serverId: server.id };
-    const devices = useComputers(server.id);
-    const current = hausTrpc.browser.readRoute.useQuery(subject, queryPolicy.syncedSnapshot);
-    const [editing, setEditing] = React.useState(false);
-    const rule = current.data;
-    const assigned = devices.data?.find((device) => device.id === rule?.computerId);
-    if (current.isError) {
-        return <p role="alert">Couldn’t load site restrictions.</p>;
-    }
-    if (rule === undefined) {
-        return null;
-    }
-    if (editing) {
-        return <RouteForm subject={subject} initial={rule} close={() => setEditing(false)} />;
-    }
+interface SettingsProps {
+    agentId: string;
+    server: ServerDetail;
+    toolbar?: boolean;
+    clear?: () => Promise<void>;
+}
+
+export function BrowserRoutes(props: SettingsProps) {
+    const [open, setOpen] = React.useState(false);
     return (
-        <div className="flex flex-col items-center gap-2">
-            {rule ? (
-                <p className="text-muted text-center text-sm wrap-anywhere">
-                    {assigned ? computerLabel(assigned) : 'Assigned device'} only ·{' '}
-                    {rule.domains.join(', ')}
+        <>
+            <Button
+                aria-label="Browser settings"
+                isIconOnly={props.toolbar}
+                size="sm"
+                variant="ghost"
+                className={props.toolbar ? undefined : 'self-start'}
+                onPress={() => setOpen(true)}
+            >
+                <Icon icon={props.toolbar ? Settings02Icon : BrowserIcon} size={16} />
+                {props.toolbar ? null : 'Browser settings'}
+            </Button>
+            <Modal.Backdrop isOpen={open} onOpenChange={setOpen}>
+                <Modal.Container size="md" scroll="inside">
+                    <Modal.Dialog>
+                        <Modal.CloseTrigger />
+                        <Modal.Header>
+                            <Modal.Heading>Browser settings</Modal.Heading>
+                        </Modal.Header>
+                        <Modal.Body>
+                            <BrowserPreferences {...props} close={() => setOpen(false)} />
+                        </Modal.Body>
+                    </Modal.Dialog>
+                </Modal.Container>
+            </Modal.Backdrop>
+        </>
+    );
+}
+
+function BrowserPreferences({
+    agentId,
+    server,
+    clear,
+    close,
+}: SettingsProps & { close: () => void }) {
+    const subject = { agentId, serverId: server.id };
+    const current = hausTrpc.browser.readRoute.useQuery(subject, {
+        ...queryPolicy.syncedSnapshot,
+        refetchOnMount: 'always',
+    });
+    const [editing, setEditing] = React.useState(false);
+    function finishEditing() {
+        setEditing(false);
+        close();
+    }
+    const rule = current.data;
+    const canEdit = server.role === 'admin' || server.role === 'owner';
+    return (
+        <div className="flex flex-col gap-4 pb-2">
+            <section className="flex flex-col gap-1">
+                <h3 className="text-sm font-medium">Browsing together</h3>
+                <p className="text-muted text-sm">
+                    When you ask to see a page, it opens beside chat. Your Agent uses Chrome for
+                    independent research.
                 </p>
-            ) : null}
-            {server.role === 'admin' || server.role === 'owner' ? (
-                <Button variant="ghost" size="sm" onPress={() => setEditing(true)}>
-                    Site restrictions
-                </Button>
+            </section>
+            <section className="flex flex-col gap-2">
+                <h3 className="text-sm font-medium">Site restrictions</h3>
+                {current.isError ? (
+                    <p role="alert">Couldn’t load site restrictions.</p>
+                ) : rule === undefined ? (
+                    <p role="status">Loading…</p>
+                ) : editing ? (
+                    <RouteForm subject={subject} initial={rule} close={finishEditing} />
+                ) : (
+                    <>
+                        {rule ? (
+                            <SavedRule rule={rule} serverId={server.id} />
+                        ) : (
+                            <p className="text-muted text-sm">
+                                No sites require a specific device for this Agent.
+                            </p>
+                        )}
+                        {canEdit ? (
+                            <Button
+                                size="sm"
+                                variant="secondary"
+                                className="self-start"
+                                onPress={() => setEditing(true)}
+                            >
+                                {rule ? 'Edit restriction' : 'Add restriction'}
+                            </Button>
+                        ) : null}
+                    </>
+                )}
+            </section>
+            {!editing ? (
+                <section className="flex flex-col gap-2">
+                    <h3 className="text-sm font-medium">Saved sign-ins</h3>
+                    <p className="text-muted text-sm">
+                        Haus keeps your sign-ins for this Agent on this device, separate from your
+                        other tabs.
+                    </p>
+                    {clear ? (
+                        <ClearSignIns clear={clear} close={close} />
+                    ) : (
+                        <p className="text-muted text-sm">
+                            Clear them from the settings in the Haus browser tab.
+                        </p>
+                    )}
+                </section>
             ) : null}
         </div>
+    );
+}
+
+function SavedRule({ rule, serverId }: { rule: Rule; serverId: string }) {
+    const devices = useComputers(serverId);
+    const assigned = devices.data?.find((device) => device.id === rule.computerId);
+    return (
+        <p className="text-muted text-sm wrap-anywhere">
+            {assigned ? computerLabel(assigned) : 'Assigned device'} only ·{' '}
+            {rule.domains.join(', ')}
+        </p>
+    );
+}
+
+function ClearSignIns({ clear, close }: { clear: () => Promise<void>; close: () => void }) {
+    const [confirm, setConfirm] = React.useState(false);
+    const [pending, setPending] = React.useState(false);
+    async function remove() {
+        setPending(true);
+        try {
+            await clear();
+            toast.success('Browser data cleared');
+            close();
+        } catch {
+            toast.danger('Couldn’t clear browser data');
+        } finally {
+            setPending(false);
+        }
+    }
+    return confirm ? (
+        <div className="flex flex-col gap-2">
+            <p className="text-sm">Close this tab and delete its cookies and site data?</p>
+            <div className="flex gap-2">
+                <Button
+                    variant="danger"
+                    isPending={pending}
+                    size="sm"
+                    onPress={() => void remove()}
+                >
+                    Clear browser data
+                </Button>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    isDisabled={pending}
+                    onPress={() => setConfirm(false)}
+                >
+                    Cancel
+                </Button>
+            </div>
+        </div>
+    ) : (
+        <Button
+            variant="secondary"
+            className="self-start"
+            size="sm"
+            onPress={() => setConfirm(true)}
+        >
+            Clear sign-ins
+        </Button>
     );
 }
 
@@ -69,9 +214,9 @@ function RouteForm({
     });
     const domains = sites.split(/[\s,]+/u).filter(Boolean);
     return (
-        <div className="bg-surface flex w-full flex-col gap-3 rounded-xl p-4">
+        <div className="flex w-full flex-col gap-3">
             <TextField value={sites} onChange={setSites}>
-                <Label>Sites that require a device</Label>
+                <Label>Sites that require this device</Label>
                 <Input placeholder="etsy.com, example.com" />
             </TextField>
             <BrowserChoice
@@ -85,8 +230,8 @@ function RouteForm({
                 }))}
             />
             <p className="text-muted text-sm">
-                For this Agent, Haus blocks these domains and their subdomains in shared tabs. All
-                Chrome commands use this device. If it’s offline, Chrome stays unavailable.
+                These sites and their subdomains open only on this device. All Chrome work for this
+                Agent also stays here. If the device is offline, Chrome is unavailable.
             </p>
             <div className="flex items-center gap-2">
                 {initial ? (

@@ -1,74 +1,56 @@
 import { Button, Toolbar } from '@heroui/react';
 import { BrowserIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
-import { Icon } from '../../../components/ui/icon.tsx';
 import { TooltipGroup } from '../../../components/ui/tooltip-group.tsx';
 import { useBrowserView } from '../../../hooks/browser/browser-views-context.ts';
-import { useTask } from '../../../hooks/tasks/use-task.ts';
+import { useAppForegrounded } from '../../../hooks/shell/use-app-foregrounded.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { BrowserPage } from '../../shell/browser-page.tsx';
-import type { AgentPanelSubject } from '../agent-panel-model.ts';
+import { AgentPanelFrame } from '../agent-panel-frame.tsx';
 import { BrowserRoutes } from './browser-routes.tsx';
 import { LiveDialog, LiveDialogBar, LiveExpandButton } from './live-dialog.tsx';
+import { setBrowserOpen, useBrowserOpen } from './live-state.ts';
 import { LiveCloseButton } from './live-viewer-controls.tsx';
 import { useSharedBrowser } from './use-shared-browser.ts';
 
-export function SharedBrowserPanel({
-    subject,
-    server,
-    onClose,
-}: {
-    subject: AgentPanelSubject;
+interface Props {
     server: ServerDetail;
-    onClose: () => void;
-}) {
-    const task = useTask(
-        server.id,
-        subject.kind === 'task' ? { shortId: subject.shortId } : undefined
+    agentId: string;
+    panelKey: string;
+}
+export function SharedBrowserPanel(props: Props) {
+    const opened = useBrowserOpen(props.panelKey);
+    const foreground = useAppForegrounded();
+    return opened || foreground ? <BrowserHost {...props} opened={opened} /> : null;
+}
+
+function BrowserHost({ agentId, server, panelKey, opened }: Props & { opened: boolean }) {
+    const shared = useSharedBrowser({ serverId: server.id, agentId }, opened, () =>
+        setBrowserOpen(panelKey, true)
     );
-    const agentId = subject.kind === 'captain' ? subject.agentId : task.data?.agentId;
-    const [shared, setShared] = React.useState(false);
-    if (agentId && shared) {
-        return <SharedTab key={agentId} agentId={agentId} serverId={server.id} onClose={onClose} />;
-    }
-    return (
-        <div className="flex min-h-0 flex-1 flex-col gap-3 p-3">
-            <LiveDialogBar title="Haus browser" icon={BrowserIcon}>
-                <div className="ms-auto">
-                    <LiveCloseButton onClose={onClose} />
-                </div>
-            </LiveDialogBar>
-            <div className="bg-surface-secondary flex min-h-0 flex-1 flex-col overflow-auto rounded-xl p-6">
-                <div className="m-auto flex w-full max-w-sm flex-col items-center gap-4">
-                    <Icon icon={BrowserIcon} size={28} />
-                    <div className="flex flex-col gap-1 text-center">
-                        <h2 className="text-base font-semibold">Browse together</h2>
-                        <p className="text-muted text-sm">
-                            Your Agent can read and control a new tab on this device for your
-                            requests in this chat. Closing the panel ends access and clears the
-                            tab’s sign-ins.
-                        </p>
-                    </div>
-                    <Button isDisabled={!agentId} onPress={() => setShared(true)}>
-                        Share a new tab
-                    </Button>
-                    {agentId ? <BrowserRoutes agentId={agentId} server={server} /> : null}
-                </div>
-            </div>
-        </div>
-    );
+    return opened ? (
+        <AgentPanelFrame label="Haus browser" size="work">
+            <SharedTab
+                shared={shared}
+                server={server}
+                agentId={agentId}
+                onClose={() => setBrowserOpen(panelKey, false)}
+            />
+        </AgentPanelFrame>
+    ) : null;
 }
 
 function SharedTab({
+    shared,
+    server,
     agentId,
-    serverId,
     onClose,
 }: {
+    shared: ReturnType<typeof useSharedBrowser>;
+    server: ServerDetail;
     agentId: string;
-    serverId: string;
     onClose: () => void;
 }) {
-    const shared = useSharedBrowser({ serverId, agentId });
     const tab = useBrowserView(shared.id);
     const [expanded, setExpanded] = React.useState(false);
     const origin = tab ? URL.parse(tab.url)?.origin : null;
@@ -90,6 +72,14 @@ function SharedTab({
                                 Close pop-up
                             </Button>
                         ) : null}
+                        {!expanded ? (
+                            <BrowserRoutes
+                                server={server}
+                                agentId={agentId}
+                                toolbar
+                                clear={shared.clear}
+                            />
+                        ) : null}
                         <LiveExpandButton expanded={expanded} onChange={setExpanded} />
                         <LiveCloseButton onClose={onClose} />
                     </Toolbar>
@@ -106,10 +96,18 @@ function SharedTab({
                     role="status"
                     className="bg-surface-secondary text-muted grid min-h-0 flex-1 place-content-center rounded-xl p-6 text-center text-sm"
                 >
-                    {shared.error ||
-                        (shared.id
-                            ? 'Ask your Agent to open a website in this chat.'
-                            : 'Connecting…')}
+                    {shared.error ? (
+                        <div className="flex flex-col items-center gap-2">
+                            {shared.error}
+                            <Button size="sm" onPress={shared.retry}>
+                                Reconnect
+                            </Button>
+                        </div>
+                    ) : shared.id ? (
+                        'Ask your Agent to show you a page. It will open here.'
+                    ) : (
+                        'Connecting…'
+                    )}
                 </div>
             )}
             {!shared.error ? (

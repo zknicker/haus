@@ -49,7 +49,10 @@ interface SessionArchiveTarget {
 interface RouterInput {
     appOrigin: string;
     clock: InvocationClock;
-    computers: Pick<ComputerConnections, 'hasAttachment' | 'isOnline' | 'send' | 'appBrowsers'>;
+    computers: Pick<
+        ComputerConnections,
+        'hasAttachment' | 'isOnline' | 'send' | 'appBrowsers' | 'requestBrowser'
+    >;
     db: HausDatabase;
     runner: Pick<RunnerLink, 'send' | 'understands'>;
 }

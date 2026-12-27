@@ -7,6 +7,7 @@ export interface LiveTarget {
     name: string;
     surface: LiveActivity['surface'];
     desktop: boolean;
+    preview?: boolean;
     phase: LiveActivity['phase'];
 }
 interface Panel {
@@ -53,10 +54,12 @@ export function setLiveTarget(key: string, target: LiveTarget | null, canPreview
             previous.target.serverId === target.serverId;
         const preview =
             canPreview &&
-            !shared.has(key) &&
             target.surface === 'browser' &&
-            target.phase === 'request' &&
-            (!keep || previous.target.phase !== 'request');
+            ((target.phase === 'request' && (!keep || previous.target.phase !== 'request')) ||
+                (target.preview && target.phase === 'work'));
+        if (preview) {
+            shared.delete(key);
+        }
         panels.set(key, { target, key, opened: preview || (keep && previous.opened) });
     } else if (!panels.delete(key)) {
         return;

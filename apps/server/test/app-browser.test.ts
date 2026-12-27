@@ -15,12 +15,12 @@ test('a person can share a Haus browser for their message without attaching a Co
     const subject = { agentId, serverId };
     const runner = connectRunner(harness, testRunnerToken);
     await runner.next(frameOfType('runner-hello-accepted'));
-    const ready = Promise.withResolvers<string>();
+    const ready = Promise.withResolvers<{ browserId: string; profile: string }>();
     const request = Promise.withResolvers<{ args: string[]; invocationId: string }>();
     const share = owner.trpc.browser.hostBrowser.subscribe(subject, {
         onData(data) {
             if (data.kind === 'ready') {
-                ready.resolve(data.browserId);
+                ready.resolve(data);
             }
             if (data.kind === 'invoke') {
                 request.resolve(data);
@@ -29,7 +29,7 @@ test('a person can share a Haus browser for their message without attaching a Co
         onError: ready.reject,
     });
     try {
-        const browserId = await ready.promise;
+        const { browserId, profile } = await ready.promise;
         const chatId = (await openCaptainChat(owner, subject)).id;
         await owner.trpc.chat.send.mutate({
             chatId,
@@ -41,11 +41,11 @@ test('a person can share a Haus browser for their message without attaching a Co
         await harness.sql`insert into agent_run_triggers (server_id, agent_id, run_id, chat_id, source, work_id)
  select server_id, ${agentId}, ${runId}, chat_id, 'human', id from chat_messages where chat_id=${chatId} and nonce='browser_page'`;
         const args = ['open', 'https://example.com'];
-        const send = (id: string, computer?: string) =>
+        const send = (id: string, computer?: string, command = args) =>
             runner.send({
                 ...invocationRequest(agentId, runId, id),
                 computer,
-                operation: { kind: 'browser', args },
+                operation: { kind: 'browser', args: command },
             });
         const result = (toolCallId: string) =>
             runner.next(frameOfType('invocation-result', { toolCallId }));
@@ -55,7 +55,14 @@ test('a person can share a Haus browser for their message without attaching a Co
             operation: { kind: 'browser', args },
         });
         expect(await result('unrelated')).toMatchObject({ outcome: 'offline' });
-        send('local');
+        send('inventory', undefined, ['browsers']);
+        expect(await result('inventory')).toMatchObject({
+            outcome: 'completed',
+            output: { text: expect.stringContaining('"Haus browser":"available"') },
+        });
+        send('background');
+        expect(await result('background')).toMatchObject({ outcome: 'offline' });
+        send('local', undefined, ['show', 'https://example.com']);
         const { invocationId, args: seen } = await request.promise;
         expect(seen).toEqual(args);
         const answer = {
@@ -82,18 +89,18 @@ test('a person can share a Haus browser for their message without attaching a Co
         runner.send(invocationRequest(agentId, runId, 'shell'));
         expect(await result('shell')).toMatchObject({ outcome: 'offline' });
 
-        const next = Promise.withResolvers<void>();
+        const next = Promise.withResolvers<string>();
         const again = owner.trpc.browser.hostBrowser.subscribe(subject, {
             onData: (data) => {
                 if (data.kind === 'ready') {
-                    next.resolve();
+                    next.resolve(data.profile);
                 }
             },
         });
-        await next.promise;
-        send('closed');
+        expect(await next.promise).toBe(profile);
+        send('closed', 'Haus browser', ['snapshot']);
         expect(await result('closed')).toMatchObject({ outcome: 'offline' });
-        send('retry');
+        send('retry', undefined, ['read']);
         expect(await result('retry')).toMatchObject({ outcome: 'offline' });
         again.unsubscribe();
         send('explicit', setup.computerId);
@@ -142,11 +149,12 @@ test('a protected domain stays on its device and never falls back to another Chr
         try {
             runner.send({
                 ...invocationRequest(agentId, 'run_pin', 'online'),
-                computer: 'Haus browser',
-                operation: { kind: 'browser', args: ['open', 'https://shop.etsy.com/'] },
+                operation: { kind: 'browser', args: ['show', 'https://shop.etsy.com/'] },
             });
             const sent = await assigned.next(frameOfType('invoke', { runId: 'run_pin' }));
-            expect(sent).toMatchObject({ operation: { kind: 'browser' } });
+            expect(sent).toMatchObject({
+                operation: { kind: 'browser', args: ['open', 'https://shop.etsy.com/'] },
+            });
         } finally {
             assigned.close();
         }

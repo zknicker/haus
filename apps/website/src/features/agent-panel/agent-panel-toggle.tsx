@@ -13,16 +13,25 @@ export function CaptainPanelToggle({ panelKey }: { panelKey: string }) {
     return <PanelToggle onToggle={toggle} open={open} panelKey={panelKey} />;
 }
 
-export function TaskPanelToggle({ task }: { task: TaskPanelTask }) {
+export function TaskPanelToggle({ task }: { task: TaskPanelTask & { agentId: string | null } }) {
     const { key, open, toggle } = useTaskPanel(task);
-    return <PanelToggle onToggle={toggle} open={open} panelKey={key} />;
+    return (
+        <PanelToggle
+            onToggle={toggle}
+            open={open}
+            panelKey={key}
+            hasAgent={Boolean(task.agentId)}
+        />
+    );
 }
 
 function PanelToggle({
     onToggle,
     open,
     panelKey,
+    hasAgent = true,
 }: {
+    hasAgent?: boolean;
     onToggle: () => void;
     open: boolean;
     panelKey: string;
@@ -31,7 +40,7 @@ function PanelToggle({
     const label = open ? 'Hide panel' : 'Show panel';
     return (
         <>
-            {getDesktopBridge()?.agentBrowser ? (
+            {hasAgent && getDesktopBridge()?.agentBrowser ? (
                 <Tooltip>
                     <Button
                         isIconOnly

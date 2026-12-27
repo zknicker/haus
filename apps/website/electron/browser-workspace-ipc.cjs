@@ -23,7 +23,12 @@ function registerBrowserWorkspace({
             WebContentsView,
             browserSession,
             page,
-            agentSession: (id) => session.fromPartition('haus-' + id),
+            agentSession: (profile) => {
+                if (typeof profile !== 'string' || !/^[a-f0-9]{64}$/u.test(profile)) {
+                    throw new Error('Missing browser profile.');
+                }
+                return session.fromPartition('persist:haus-agent-' + profile);
+            },
             skoolSession: (id) => {
                 const isolated = session.fromPartition(`haus-skool-login-${id}`);
                 isolated.setPermissionRequestHandler((_contents, _permission, callback) =>

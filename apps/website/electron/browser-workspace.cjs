@@ -13,7 +13,7 @@ const {
 const { createBrowserView } = require('./browser-workspace-view.cjs');
 const { waitForSkoolSession } = require('./skool-login.cjs');
 
-const { agentBrowser } = require('./agent-browser.cjs');
+const { connectAgentBrowser } = require('./agent-browser.cjs');
 const maxViews = 20;
 
 function createBrowserWorkspace(
@@ -229,11 +229,11 @@ function createBrowserWorkspace(
             if (input.kind === 'start' && !tab && !views.has(id)) {
                 shared.set(
                     id,
-                    agentBrowser({
+                    connectAgentBrowser({
                         window,
                         WebContentsView,
                         page,
-                        session: agentSession(id),
+                        getSession: () => agentSession(input.profile),
                         domains: input.domains,
                         show: (entry) => {
                             if (entry) {
@@ -247,6 +247,10 @@ function createBrowserWorkspace(
                     })
                 );
                 return;
+            }
+            if (input.kind === 'clear' && tab) {
+                shared.delete(id);
+                return tab.clear();
             }
             if (input.kind === 'dismiss-popup' && tab) {
                 return tab.dismissPopup();

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { EventEmitter, on } from 'node:events';
 import type { InvokeCommand, InvokeResult } from '@haus/api';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
@@ -12,7 +13,7 @@ interface Share {
 type Request =
     | { kind: 'invoke'; invocationId: string; args: string[] }
     | { kind: 'cancel'; invocationId: string }
-    | { kind: 'end' };
+    | { kind: 'end'; refresh: boolean };
 export interface BrowserReply {
     browserId: string;
     invocationId: string;
@@ -21,6 +22,7 @@ export interface BrowserReply {
 }
 interface Host extends Share {
     id: string;
+    previewId?: string;
     send: (request: Request) => void;
     pending: Map<string, (result: InvokeResult) => void>;
 }
@@ -43,10 +45,13 @@ export class AppBrowsers {
         }
         this.hosts.set(id, host);
         try {
-            yield { kind: 'ready' as const, browserId: id, domains: input.domains };
+            const profile = createHash('sha256')
+                .update(JSON.stringify([input.userId, input.serverId, input.agentId]))
+                .digest('hex');
+            yield { kind: 'ready' as const, browserId: id, profile, domains: input.domains };
             for await (const [request] of messages) {
                 if (request.kind === 'end') {
-                    return;
+                    return Boolean(request.refresh);
                 }
                 yield request as Exclude<Request, { kind: 'end' }>;
             }
@@ -65,7 +70,7 @@ export class AppBrowsers {
     revoke(serverId: string, agentId: string) {
         for (const host of this.hosts.values()) {
             if (host.serverId === serverId && host.agentId === agentId) {
-                this.disconnect(host);
+                this.disconnect(host, true);
             }
         }
     }
@@ -104,9 +109,9 @@ export class AppBrowsers {
         return true;
     }
 
-    private disconnect(host: Host) {
+    private disconnect(host: Host, refresh = false) {
         this.hosts.delete(host.id);
-        host.send({ kind: 'end' });
+        host.send({ kind: 'end', refresh });
         for (const [invocationId, finish] of host.pending) {
             finish({
                 type: 'invoke-result',
