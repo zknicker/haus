@@ -1965,6 +1965,14 @@ components:
         - type: object
           required: [sender]
           properties:
+            # On the newest answer to a question the Agent asked in a channel for someone:
+            # the message that person is still waiting on.
+            asked_in:
+              type: object
+              required: [message_id, target]
+              properties:
+                message_id: { type: string, minLength: 1 }
+                target: { type: string, minLength: 1 }
             sender:
               $ref: '#/components/schemas/AgentSender'
     AgentSearchResult:

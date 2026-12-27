@@ -2,6 +2,7 @@ import type { MessageCauseAttribution } from '@haus/api';
 import { and, eq } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import {
+    chatMessagesTable,
     messageCausesTable,
     reminderFiresTable,
     remindersTable,
@@ -40,6 +41,11 @@ export interface AttributedMessageCause {
     source: AskedMessageCause | ResolvedFireCause;
 }
 
+export interface MessageCauseRef {
+    attribution: MessageCauseAttribution;
+    id: string;
+}
+
 export class MessageCauseError extends Error {
     constructor(message: string) {
         super(message);
@@ -53,6 +59,37 @@ export function askedMessageCause(message: { chatId: string; id: string }) {
         askedMessageId: message.id,
         kind: 'message',
     } satisfies AskedMessageCause;
+}
+
+export function messageCauseRef({ attribution, source }: AttributedMessageCause) {
+    return {
+        attribution,
+        id: source.kind === 'message' ? source.askedMessageId : source.fireId,
+    } satisfies MessageCauseRef;
+}
+
+export async function readMessageCause(
+    db: HausDatabase,
+    input: { agentId: string; ref: MessageCauseRef; serverId: string }
+) {
+    const { agentId, ref, serverId } = input;
+    if (!ref.id.startsWith('msg_')) {
+        return {
+            attribution: ref.attribution,
+            source: await resolveMessageCause(db, { agentId, cause: ref.id, serverId }),
+        } satisfies AttributedMessageCause;
+    }
+    const [asked] = await db
+        .select({ chatId: chatMessagesTable.chatId, id: chatMessagesTable.id })
+        .from(chatMessagesTable)
+        .where(and(eq(chatMessagesTable.serverId, serverId), eq(chatMessagesTable.id, ref.id)))
+        .limit(1);
+    return asked
+        ? ({
+              attribution: ref.attribution,
+              source: askedMessageCause(asked),
+          } satisfies AttributedMessageCause)
+        : undefined;
 }
 
 export async function resolveMessageCause(

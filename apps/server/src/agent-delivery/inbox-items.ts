@@ -59,7 +59,8 @@ export async function buildInboxItems(
               rows,
           })
         : new Map<string, AgentTaskContext>();
-    const askedInByItem = await readAskedIn(db, rows);
+    const [first] = rows;
+    const askedInByMessage = first ? await readAskedIn(db, { ...first, messageIds }) : undefined;
     const targetByChatId = new Map<string, string>();
     for (const chatId of new Set(rows.map(chatOf))) {
         targetByChatId.set(
@@ -77,7 +78,7 @@ export async function buildInboxItems(
                 { ...row, content },
                 {
                     apiMessage: apiMessageById.get(row.dedupeKey),
-                    askedIn: askedInByItem.get(row.id),
+                    askedIn: askedInByMessage?.get(row.dedupeKey),
                     pullRequestNotice:
                         row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
                     sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,

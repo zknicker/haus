@@ -1,5 +1,4 @@
-import type { AgentAutomationEvent, AgentInboxItem } from '@haus/api';
-import { readAskedIn } from '../agent-delivery/asked-in.ts';
+import type { AgentAutomationEvent, HausAgentMessage } from '@haus/api';
 import { recordExactMessagesServed } from '../agent-delivery/cursors.ts';
 import { buildInboxItems } from '../agent-delivery/inbox-items.ts';
 import { chatOf, isNoticelessInboxSource } from '../agent-delivery/inbox-lanes.ts';
@@ -16,6 +15,7 @@ import {
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
+import { withAskedIn } from './message-asked-in.ts';
 import { resolveAgentMessage } from './message-read.ts';
 import { targetForChat } from './message-view.ts';
 
@@ -34,10 +34,8 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
             await listQueuedMessageItems(tx, runner.agentId, maxPulledMessages + 1 + held.size)
         ).filter((row) => !held.has(row.id));
         const selected = pending.slice(0, maxPulledMessages);
-        const askedInByItem = await readAskedIn(tx, selected);
         const messages: Array<{
-            askedIn?: AgentInboxItem['askedIn'];
-            message: Awaited<ReturnType<typeof resolveAgentMessage>>;
+            message: HausAgentMessage;
             target: string;
         }> = [];
         const automations: AgentAutomationEvent[] = [];
@@ -55,9 +53,7 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
                 });
                 continue;
             }
-            const askedIn = askedInByItem.get(row.id);
             messages.push({
-                ...(askedIn ? { askedIn } : {}),
                 message: await resolveAgentMessage(tx, runner, row.dedupeKey),
                 target,
             });
@@ -78,7 +74,11 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
             runId: runner.runId,
             serverId: runner.serverId,
         });
-        return { automations, messages, more: pending.length > maxPulledMessages };
+        return {
+            automations,
+            messages: await withAskedIn(tx, runner, messages),
+            more: pending.length > maxPulledMessages,
+        };
     });
 }
 

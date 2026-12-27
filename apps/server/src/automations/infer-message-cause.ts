@@ -1,8 +1,13 @@
-import { and, eq, isNotNull } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { findAgentMessage } from '../agent-api/message-read.ts';
-import { listWaitingAsks } from '../agent-delivery/asked-in.ts';
+import { listOpenAsks } from '../agent-delivery/asked-in.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentInboxTable, chatMessagesTable, chatsTable } from '../postgres/schema.ts';
+import {
+    agentInboxExactVisibilityTable,
+    agentInboxTable,
+    chatMessagesTable,
+    chatsTable,
+} from '../postgres/schema.ts';
 import {
     type AttributedMessageCause,
     askedMessageCause,
@@ -44,60 +49,74 @@ export async function resolveAgentMessageCause(
 }
 
 export async function inferMessageCause(db: HausDatabase, input: RunPost) {
-    const served = await db
-        .select({
-            chatId: agentInboxTable.chatId,
-            dedupeKey: agentInboxTable.dedupeKey,
-            id: agentInboxTable.id,
-        })
+    const shown = await listShownItems(db, input);
+    if (shown.every((item) => item.dedupeKey.startsWith('msg_'))) {
+        return await inferAskedMessage(
+            db,
+            input,
+            shown.map((item) => item.dedupeKey)
+        );
+    }
+    const [item] = shown;
+    return item && shown.length === 1 && item.chatId === input.chatId && isFire(item.dedupeKey)
+        ? await inferFire(db, input, item.dedupeKey)
+        : undefined;
+}
+
+async function listShownItems(db: HausDatabase, input: RunPost) {
+    const shownInPrompt = db
+        .select({ messageId: agentInboxExactVisibilityTable.messageId })
+        .from(agentInboxExactVisibilityTable)
+        .where(
+            and(
+                eq(agentInboxExactVisibilityTable.serverId, agentInboxTable.serverId),
+                eq(agentInboxExactVisibilityTable.agentId, agentInboxTable.agentId),
+                eq(agentInboxExactVisibilityTable.messageId, agentInboxTable.dedupeKey),
+                eq(agentInboxExactVisibilityTable.servedRunId, input.runId)
+            )
+        );
+    return await db
+        .select({ chatId: agentInboxTable.chatId, dedupeKey: agentInboxTable.dedupeKey })
         .from(agentInboxTable)
         .where(
             and(
                 eq(agentInboxTable.serverId, input.serverId),
                 eq(agentInboxTable.agentId, input.agentId),
                 eq(agentInboxTable.runId, input.runId),
-                isNotNull(agentInboxTable.servedAt)
+                or(isNotNull(agentInboxTable.servedAt), exists(shownInPrompt))
             )
         );
-    if (served.every((item) => item.dedupeKey.startsWith('msg_'))) {
-        return await inferAskedMessage(db, input, served);
-    }
-    const [item] = served;
-    return item && served.length === 1 && item.chatId === input.chatId && isFire(item.dedupeKey)
-        ? await inferFire(db, input, item.dedupeKey)
-        : undefined;
 }
 
-async function inferAskedMessage(
-    db: HausDatabase,
-    input: RunPost,
-    items: { dedupeKey: string; id: string }[]
-) {
-    if (items.length === 0 || !(await isChannel(db, input))) {
+async function inferAskedMessage(db: HausDatabase, input: RunPost, shownIds: string[]) {
+    if (shownIds.length === 0 || !(await isChannel(db, input))) {
         return undefined;
     }
-    const waiting = await listWaitingAsks(
-        db,
-        items.map((item) => item.id)
-    );
-    const askedByItem = new Map(waiting.map((ask) => [ask.item_id, ask.asked_message_id]));
-    const [messageId, ...others] = new Set(
-        items.map((item) => askedByItem.get(item.id) ?? item.dedupeKey)
-    );
-    if (!messageId || others.length > 0) {
-        return undefined;
-    }
-    const [asked] = await db
-        .select({ chatId: chatMessagesTable.chatId, id: chatMessagesTable.id })
+    const openAsks = await listOpenAsks(db, { ...input, messageIds: shownIds });
+    const askedByAnswer = new Map(openAsks.map((ask) => [ask.answer_id, ask.asked_message_id]));
+    const asked = await db
+        .select({
+            author: sql<string>`coalesce(${chatMessagesTable.authorUserId}, ${chatMessagesTable.authorAgentId})`,
+            chatId: chatMessagesTable.chatId,
+            id: chatMessagesTable.id,
+        })
         .from(chatMessagesTable)
         .where(
-            and(eq(chatMessagesTable.serverId, input.serverId), eq(chatMessagesTable.id, messageId))
+            and(
+                eq(chatMessagesTable.serverId, input.serverId),
+                inArray(
+                    chatMessagesTable.id,
+                    shownIds.map((id) => askedByAnswer.get(id) ?? id)
+                )
+            )
         )
-        .limit(1);
-    return asked
+        .orderBy(desc(chatMessagesTable.sequence));
+    const [latest] = asked;
+    return latest &&
+        asked.every(({ author, chatId }) => author === latest.author && chatId === latest.chatId)
         ? ({
               attribution: 'inferred',
-              source: askedMessageCause(asked),
+              source: askedMessageCause(latest),
           } satisfies AttributedMessageCause)
         : undefined;
 }

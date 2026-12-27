@@ -1,55 +1,56 @@
 import type { AgentInboxItem } from '@haus/api';
-import { inArray, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { targetForChat } from '../agent-api/message-view.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
-import { agentInboxTable } from '../postgres/schema.ts';
-import type * as store from './store.ts';
 
 type AskedIn = NonNullable<AgentInboxItem['askedIn']>;
 
-interface WaitingAsk {
-    asked_chat_id: string;
-    asked_message_id: string;
-    item_id: string;
+interface Answers {
+    agentId: string;
+    messageIds: readonly string[];
+    serverId: string;
 }
 
-export async function readAskedIn(
-    db: HausDatabase,
-    rows: Pick<store.InboxItemRow, 'dedupeKey' | 'id' | 'serverId'>[]
-) {
-    const askedIn = new Map<string, AskedIn>();
-    const items = rows.filter((row) => row.dedupeKey.startsWith('msg_'));
-    const serverId = items[0]?.serverId;
-    if (!serverId) {
-        return askedIn;
-    }
-    const waiting = await listWaitingAsks(
-        db,
-        items.map((item) => item.id)
-    );
-    const targets = new Map<string, string>();
-    for (const chatId of new Set(waiting.map((ask) => ask.asked_chat_id))) {
-        targets.set(chatId, await targetForChat(db, serverId, chatId));
-    }
-    for (const ask of waiting) {
-        const target = targets.get(ask.asked_chat_id);
-        if (target) {
-            askedIn.set(ask.item_id, { messageId: ask.asked_message_id, target });
+interface OpenAsk {
+    answer_id: string;
+    asked_chat_id: string;
+    asked_message_id: string;
+    waits: boolean;
+}
+
+export async function readAskedIn(db: HausDatabase, answers: Answers) {
+    const latestAnswer = new Map<string, OpenAsk>();
+    for (const ask of await listOpenAsks(db, answers)) {
+        if (ask.waits) {
+            latestAnswer.set(ask.asked_message_id, ask);
         }
+    }
+    const askedIn = new Map<string, AskedIn>();
+    for (const ask of latestAnswer.values()) {
+        askedIn.set(ask.answer_id, {
+            messageId: ask.asked_message_id,
+            target: await targetForChat(db, answers.serverId, ask.asked_chat_id),
+        });
     }
     return askedIn;
 }
 
-export async function listWaitingAsks(db: HausDatabase, itemIds: string[]) {
+export async function listOpenAsks(db: HausDatabase, { agentId, messageIds, serverId }: Answers) {
+    if (messageIds.length === 0) {
+        return [];
+    }
     return (await db.execute(sql`
-        select distinct on (${agentInboxTable.id})
-            ${agentInboxTable.id} as item_id,
+        select
+            answer.id as answer_id,
             asked.id as asked_message_id,
-            asked.chat_id as asked_chat_id
-        from ${agentInboxTable}
-        join chat_messages answer
-            on answer.server_id = ${agentInboxTable.serverId}
-            and answer.id = ${agentInboxTable.dedupeKey}
+            asked.chat_id as asked_chat_id,
+            coalesce(asked.author_user_id, asked.author_agent_id)
+                    is distinct from coalesce(answer.author_user_id, answer.author_agent_id)
+                and (
+                    asked.author_user_id is not null
+                    or (asked.author_agent_id is not null and asked.chat_id <> answer.chat_id)
+                ) as waits
+        from chat_messages answer
         join chats channel
             on channel.server_id = answer.server_id
             and channel.id = answer.chat_id
@@ -59,57 +60,34 @@ export async function listWaitingAsks(db: HausDatabase, itemIds: string[]) {
             and answers.message_id = answer.id
         join chat_messages question
             on question.server_id = answer.server_id
-            and question.id in (answer.reply_to_message_id, answers.asked_message_id)
-            and question.author_agent_id = ${agentInboxTable.agentId}
+            and question.id = coalesce(answer.reply_to_message_id, answers.asked_message_id)
+            and question.author_agent_id = ${agentId}
         join message_causes ask
             on ask.server_id = question.server_id
             and ask.message_id = question.id
         join chat_messages asked
             on asked.server_id = ask.server_id
             and asked.id = ask.asked_message_id
-            and asked.author_user_id is not null
-            and asked.author_user_id is distinct from answer.author_user_id
         join chats asked_chat
             on asked_chat.server_id = asked.server_id
             and asked_chat.id = asked.chat_id
             and asked_chat.deleted_at is null
-        where ${inArray(agentInboxTable.id, itemIds)}
+        where answer.server_id = ${serverId}
+            and answer.id in (${sql.join(
+                messageIds.map((id) => sql`${id}`),
+                sql`, `
+            )})
+            and answer.author_agent_id is distinct from ${agentId}
             and not exists (
                 select 1
                 from chat_messages own
                 where own.server_id = asked.server_id
                     and own.chat_id = asked.chat_id
                     and own.sequence > asked.sequence
-                    and own.author_agent_id = question.author_agent_id
-                    and (
-                        (own.completes_reply and own.reply_to_message_id = asked.id)
-                        or (asked_chat.kind = 'task' and ${answeredBefore})
-                    )
+                    and own.author_agent_id = ${agentId}
+                    and own.completes_reply
+                    and coalesce(own.reply_to_message_id, asked.id) = asked.id
             )
-        order by
-            ${agentInboxTable.id},
-            (question.id = answer.reply_to_message_id) desc nulls last
-    `)) as WaitingAsk[];
+        order by answer.created_at, answer.sequence
+    `)) as OpenAsk[];
 }
-
-const answeredBefore = sql`
-    exists (
-        select 1
-        from chat_messages earlier
-        where earlier.server_id = question.server_id
-            and earlier.chat_id = question.chat_id
-            and earlier.sequence > question.sequence
-            and earlier.author_agent_id is distinct from question.author_agent_id
-            and earlier.created_at < own.created_at
-            and (
-                earlier.reply_to_message_id = question.id
-                or exists (
-                    select 1
-                    from message_causes reason
-                    where reason.server_id = earlier.server_id
-                        and reason.message_id = earlier.id
-                        and reason.asked_message_id = question.id
-                )
-            )
-    )
-`;

@@ -22,6 +22,11 @@ export const TASK_SEND_SUBCOMMAND: SubCommand = {
             name: '--delivery',
             valueName: '<steer|interrupt|queue>',
         },
+        {
+            description:
+                'This message is the finished answer to what someone asked you in the Task',
+            name: '--done',
+        },
     ],
     name: 'send',
     notes: [
@@ -31,7 +36,7 @@ export const TASK_SEND_SUBCOMMAND: SubCommand = {
     positionals: ['<id>'],
     run: (args) => runTaskSend(args, defaultDeps()),
     summary: 'Message a crew Task and wake it',
-    usage: 'haus task send <id> [--delivery steer|interrupt|queue] < body',
+    usage: 'haus task send <id> [--delivery steer|interrupt|queue] [--done] < body',
 };
 
 export async function runTaskSend(args: ParsedArgs, deps: TaskDeps) {
@@ -46,7 +51,12 @@ export async function runTaskSend(args: ParsedArgs, deps: TaskDeps) {
         });
     }
     const { task } = await deps.client.request('/api/agent/tasks/send', sendResponseSchema, {
-        body: { body, delivery, task: positionalTask(args) },
+        body: {
+            body,
+            delivery,
+            done: Boolean(args.flags['--done']),
+            task: positionalTask(args),
+        },
         method: 'POST',
     });
     deps.write(`Sent to ${describeTask(task)} (${delivery}). It answers in its own chat.\n`);

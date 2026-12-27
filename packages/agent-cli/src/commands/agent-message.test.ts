@@ -70,32 +70,6 @@ test('message check drains and aggregates multiple pages in one invocation', asy
     expect(outputs[0]).toEndWith('No more new messages.\n');
 });
 
-test('message check names where a person waits under the answer that came for them', async () => {
-    const outputs: string[] = [];
-    const client: AgentApiRequester = {
-        request: async <T>(_route: string, schema: z.ZodType<T>) =>
-            schema.parse({
-                messages: [
-                    {
-                        askedIn: { messageId: 'msg_1a2b3c4d5e6f', target: 'captain:@orbit' },
-                        message: message('msg_answer', 1),
-                        target: '#retries',
-                    },
-                    { message: message('msg_other', 2), target: '#general' },
-                ],
-                more: false,
-            }) as T,
-    };
-    await runCheck(depsFor(client, outputs));
-
-    expect(outputs[0]?.split('\n').slice(1)).toEqual([
-        '  asked in captain:@orbit msg=1a2b3c4d, where the person is still waiting for the finished answer: `haus message send --target "captain:@orbit" --reply-to 1a2b3c4d --done`',
-        expect.stringContaining('[target=#general msg=other'),
-        'No more new messages.',
-        '',
-    ]);
-});
-
 test('message check stops after Raft’s 50-round drain cap', async () => {
     const outputs: string[] = [];
     let calls = 0;

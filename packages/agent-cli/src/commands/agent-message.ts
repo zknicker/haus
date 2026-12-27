@@ -1,4 +1,3 @@
-import { formatMessageAskedIn } from '@haus/agent-prompt';
 import {
     agentHistoryResponseSchema,
     agentMessageCheckResponseSchema,
@@ -127,10 +126,7 @@ export async function runCheck(deps: MessageDeps) {
             envelopes.push({
                 createdAt: row.message.created_at,
                 id: row.message.id,
-                line: [
-                    formatDeliveryEnvelope(row.target, row.message),
-                    ...(row.askedIn ? [formatMessageAskedIn(row.askedIn)] : []),
-                ].join('\n'),
+                line: formatDeliveryEnvelope(row.target, row.message),
             });
         }
         for (const event of response.automations) {

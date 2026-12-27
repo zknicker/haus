@@ -10,8 +10,7 @@ export function formatIssueAskedIn(askedIn: AskedIn) {
 }
 
 export function formatMessageAskedIn(askedIn: AskedIn) {
-    const done = isTask(askedIn.target) ? '' : ' --done';
-    return `  ${askedInPlace(askedIn)}, where the person is still waiting for the finished answer: \`${answerCommand(askedIn)}${done}\``;
+    return `  ${askedInPlace(askedIn)}, which is still waiting for the finished answer: \`${answerCommand(askedIn)} --done\``;
 }
 
 function askedInPlace({ messageId, target }: AskedIn) {

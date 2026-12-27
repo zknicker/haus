@@ -1372,6 +1372,10 @@ export interface components {
             timezone?: string;
         };
         AgentMessage: components["schemas"]["ChatMessage"] & {
+            asked_in?: {
+                message_id: string;
+                target: string;
+            };
             sender: components["schemas"]["AgentSender"];
         };
         AgentSearchResult: components["schemas"]["AgentMessage"] & {

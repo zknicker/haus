@@ -7,7 +7,11 @@ import {
 import { isActiveRun } from '../agent-delivery/run-end.ts';
 import { AttachmentAssociationError } from '../attachments/message-attachments.ts';
 import { resolveAgentMessageCause } from '../automations/infer-message-cause.ts';
-import { MessageCauseError } from '../automations/message-cause.ts';
+import {
+    messageCauseRef,
+    readMessageCause,
+    MessageCauseError,
+} from '../automations/message-cause.ts';
 import { ChatArchivedError } from '../chats/chat-access.ts';
 import { stripProviderReferenceMarkers } from '../chats/provider-reference-markers.ts';
 import { InvalidInlineReplyError } from '../chats/reply-context.ts';
@@ -71,16 +75,24 @@ export function registerAgentMessageSendRoute(
             const committed = await options.db.transaction(async (tx) => {
                 await lockServerRow(tx, runner.serverId);
                 const chatId = await resolveAgentSendTarget(tx, runner, input.target);
-                const cause = await resolveAgentMessageCause(tx, {
+                const resolved = await resolveAgentMessageCause(tx, {
                     ...runner,
                     cause: input.cause,
                     chatId,
                     from: input.from,
                 });
-                const prepared = await prepareAgentSend(tx, runner, chatId, input);
+                const prepared = await prepareAgentSend(tx, runner, chatId, {
+                    ...input,
+                    cause: resolved && messageCauseRef(resolved),
+                    completesReply: input.done,
+                });
                 if (prepared.kind === 'held') {
                     return { kind: 'held' as const, response: prepared.response };
                 }
+                const { completesReply } = prepared.outgoing;
+                const cause = prepared.outgoing.cause
+                    ? await readMessageCause(tx, { ...runner, ref: prepared.outgoing.cause })
+                    : undefined;
                 const result = await sendAgentMessage(
                     tx,
                     {
@@ -88,7 +100,7 @@ export function registerAgentMessageSendRoute(
                         attachmentIds: prepared.outgoing.attachmentIds,
                         ...(cause ? { cause } : {}),
                         chatId,
-                        completesReply: input.done,
+                        completesReply,
                         content: prepared.outgoing.content,
                         nonce: input.nonce,
                         progress: input.spoken && (await isActiveRun(tx, runner)),
@@ -106,14 +118,16 @@ export function registerAgentMessageSendRoute(
                     await clearAgentDraft(tx, runner, chatId);
                 }
                 const archive =
-                    input.done && prepared.outgoing.replyToMessageId && !result.receipt.idempotent
+                    completesReply &&
+                    prepared.outgoing.replyToMessageId &&
+                    !result.receipt.idempotent
                         ? await archiveAnsweredCrew(tx, options.agentDelivery, {
                               ...runner,
                               chatId,
                               messageId: result.receipt.messageId,
                           })
                         : null;
-                return { archive, chatId, kind: 'sent' as const, result };
+                return { archive, chatId, completesReply, kind: 'sent' as const, result };
             });
             if (committed.kind === 'held') {
                 void options.postCommitWork.run('chat.engagement.announce', () =>
@@ -121,12 +135,12 @@ export function registerAgentMessageSendRoute(
                 );
                 return committed.response;
             }
-            const { archive, chatId, result } = committed;
+            const { archive, chatId, completesReply, result } = committed;
             if (archive) {
                 publishRealtime(archive.events);
                 announceTaskSessions(options.taskSessions, archive.sessions);
             }
-            if (input.done) {
+            if (completesReply) {
                 endChatEngagement(runner, chatId);
             }
             await announceAgentSend(options, runner, {

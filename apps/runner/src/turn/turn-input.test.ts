@@ -100,7 +100,7 @@ test('an answer to a question asked for someone names where they wait, drained o
         target: 'captain:@blippy',
     };
     const line =
-        '  asked in captain:@blippy msg=0a1b2c3d, where the person is still waiting for the finished answer: `haus message send --target "captain:@blippy" --reply-to 0a1b2c3d --done`';
+        '  asked in captain:@blippy msg=0a1b2c3d, which is still waiting for the finished answer: `haus message send --target "captain:@blippy" --reply-to 0a1b2c3d --done`';
     const answered = (drainItemIds: string[]) =>
         composeTurnInput(
             start({ drainItemIds, inbox: [{ ...first, askedIn }], totalPending: 1 }),

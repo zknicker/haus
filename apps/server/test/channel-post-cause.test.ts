@@ -4,7 +4,17 @@ import { channelAskFixture } from './channel-ask.fixture.ts';
 import { captureTopic } from './realtime-capture.ts';
 
 const ask = channelAskFixture();
-const { channelOf, fixture, personAsks, personPosts, post, pull, readCause, startIdleRun } = ask;
+const {
+    channelOf,
+    fixture,
+    openRun,
+    personAsks,
+    personPosts,
+    post,
+    pull,
+    readCause,
+    startIdleRun,
+} = ask;
 
 test('a channel post from a run one message woke records that message', async () => {
     const channel = await channelOf('cause-one', ['forge', 'sentry']);
@@ -33,26 +43,52 @@ test('a channel post from a run one message woke records that message', async ()
     ]);
 });
 
-test('a run two messages woke records nothing, and neither does one that picks up a second', async () => {
+test('messages sent in a row by one person count as one ask, linked to the newest', async () => {
     const channel = await channelOf('cause-two', ['forge', 'sentry']);
     const run = await startIdleRun('forge');
     const first = await personAsks('forge', 'Check the retries.');
-    await personAsks('forge', 'And the timeouts.');
+    const second = await personAsks('forge', 'And the timeouts.');
     expect(await pull(run)).toHaveLength(2);
     const both = await post(run, { content: 'Retries and timeouts?', target: channel.target });
-    expect(await readCause(both.id)).toBeNull();
+    expect(await readCause(both.id)).toMatchObject({ asked_message_id: second.id });
     expect(await channelPostsOf(first)).toEqual([]);
 
     const later = await startIdleRun('forge');
     const only = await personAsks('forge', 'Check the queue depth.');
     await pull(later);
     const before = await post(later, { content: 'How deep is the queue?', target: channel.target });
-    await personAsks('forge', 'Also the dead letters.');
+    const added = await personAsks('forge', 'Also the dead letters.');
     await pull(later);
     const after = await post(later, { content: 'And dead letters?', target: channel.target });
 
     expect(await readCause(before.id)).toMatchObject({ asked_message_id: only.id });
-    expect(await readCause(after.id)).toBeNull();
+    expect(await readCause(after.id)).toMatchObject({ asked_message_id: added.id });
+});
+
+test('a run woken from two chats records nothing', async () => {
+    const channel = await channelOf('cause-chats', ['forge', 'sentry']);
+    const run = await startIdleRun('forge');
+    await personAsks('forge', 'Check the retries.');
+    await personPosts(channel.chatId, 'Who owns the cron?');
+    expect(await pull(run)).toHaveLength(2);
+    const posted = await post(run, { content: 'Looking at both.', target: channel.target });
+    expect(await readCause(posted.id)).toBeNull();
+});
+
+test('the message a run opened with counts, though the run never fetched it', async () => {
+    const channel = await channelOf('cause-opening', ['forge', 'sentry']);
+    await startIdleRun('forge');
+    const asked = await personAsks('forge', 'Is the nightly job safe to move?');
+    const { opening, run } = await openRun('forge');
+    expect(opening.map(({ id }) => id)).toEqual([asked.id]);
+    expect(await pull(run)).toEqual([]);
+
+    const question = await post(run, { content: 'What runs at night?', target: channel.target });
+    expect(await readCause(question.id)).toEqual({
+        asked_message_id: asked.id,
+        attribution: 'inferred',
+        kind: 'message',
+    });
 });
 
 test('reading the waking message again in the same run does not count it twice', async () => {

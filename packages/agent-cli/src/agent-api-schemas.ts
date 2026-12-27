@@ -53,6 +53,7 @@ const messageDecisionSchema = z.object({
 
 export const agentMessageSchema = z.object({
     agent_created: messageAgentCreatedSchema.nullable().optional(),
+    asked_in: z.object({ message_id: z.string().min(1), target: z.string().min(1) }).optional(),
     attachments: z.array(jsonObjectSchema),
     author: z.object({
         id: z.string().min(1),
@@ -143,9 +144,6 @@ export const agentMessageCheckResponseSchema = z.object({
     automations: z.array(agentAutomationEventResponseSchema).default([]),
     messages: z.array(
         z.object({
-            askedIn: z
-                .object({ messageId: z.string().min(1), target: z.string().min(1) })
-                .optional(),
             message: agentMessageSchema,
             target: z.string().min(1),
         })
