@@ -13,6 +13,7 @@ import {
     ran,
     says,
     systemPromptOf,
+    textsOf,
 } from './antigravity-stand-in.ts';
 
 afterEach(drainCleanups);
@@ -166,6 +167,35 @@ test('subagents work in their Agent’s process beside it, with the Haus prompt 
     expect(systemPromptOf(first)).toContain('<communication_style>');
     expect(systemPromptOf(second)).toContain('<communication_style>');
     expect(systemPromptOf(last)).toBe(systemPromptOf(second));
+});
+
+test('a subagent whose summary lost its notes gets the record of what it ran', async () => {
+    const rig = await antigravityRig({
+        answer: inTurn(
+            () => delegates(),
+            () => calls('bash', { command: 'find' }, 60_000),
+            () => says('A long note. '.repeat(3000), 60_500),
+            () => calls('bash', { command: 'look' }, 2000),
+            () => says('Found it.', 2100),
+            () => says('Done.')
+        ),
+        settings: { compactAtTokens: 50_000 },
+        tools: {
+            async subagent(callId, { prompt }) {
+                const child = await rig.open(undefined, {
+                    agentDir: join(rig.dir, 'agt_1', 'subagents', callId),
+                    agentId: `agt_1:sub:${callId}`,
+                    parent: { agentId: 'agt_1', kind: 'task' },
+                    tools: { ...rig.tools, bash: () => ran('ok') },
+                });
+                await ask(child, prompt);
+                await child.destroy();
+                return ran('Found it.');
+            },
+        },
+    });
+    await ask(await rig.open(), 'Delegate.');
+    expect(textsOf(rig.gemini.requests[4]).join('\n')).toContain('- bash {"command":"find"}\n');
 });
 
 const delegates = () => calls('subagent', { description: 'x', prompt: 'Find it.' });

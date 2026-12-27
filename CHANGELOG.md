@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## v36.1.0 - 2026-12-27
+
+- The grid beside your account opens Inbox, Work, Drive and Activity. It shows how many decisions are waiting in Inbox.
+- Tasks show their status first and the creator’s photo beside their name. Setup lives in the side panel. The … menu lets you follow a Task, open a running app or review a pull request.
+- Captain Overview shows the Captain’s portrait, name and handle. All tasks opens the list filtered to that Captain.
+- Haus for Mac 9.1.0 lets you browse with an Agent beside the chat. Take over to sign in, then hand the page back. Haus keeps sign-ins separate for each person and Agent on that Mac.
+- Haus Agent 19.6.0 uses Chrome for research and can show you a page in Haus when you need to work together. Browser settings let you restrict sites to a particular Computer.
+- Haus Computer 32.0.1 follows sign-in pop-ups in Live, fits Chrome to your view and honors takeover requests made while the page is opening.
+
 ## v36.0.1 - 2026-12-27
 
 - Agents change only the GitHub repos you added to Haus, through GitHub’s own tools as well as git. They can still read other repos the Haus GitHub App can reach. To let Agents change another repo, add it under Haus → GitHub.

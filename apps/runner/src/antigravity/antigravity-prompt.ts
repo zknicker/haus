@@ -1,4 +1,9 @@
-import { formatCutRequest, formatEarlierMessages, formatSummarized } from '@haus/agent-prompt';
+import {
+    formatCutRequest,
+    formatEarlierMessages,
+    formatSummarized,
+    type WorkRecord,
+} from '@haus/agent-prompt';
 import type { StandingContext, TurnRequest } from '../turn/runtime-driver.ts';
 import { turnText } from '../turn/runtime-driver.ts';
 
@@ -23,18 +28,22 @@ export function hasStanding(text: string, context: StandingContext | undefined) 
 
 export function restatedText(input: {
     readonly context: StandingContext | undefined;
+    readonly done: WorkRecord | null;
     readonly earlier: readonly string[];
     readonly ofTurn: readonly string[];
 }) {
     const blocks = standing(input.context).filter((block) => block !== null);
-    return blocks.length + input.earlier.length + input.ofTurn.length === 0
+    const entries = (input.done?.leftOut ?? 0) + (input.done?.lines.length ?? 0);
+    const done = entries > 0 ? input.done : null;
+    const isWhole = blocks.length + input.earlier.length + input.ofTurn.length === 0;
+    return isWhole && done === null
         ? null
-        : joined(...blocks, formatSummarized(input));
+        : joined(...blocks, formatSummarized({ ...input, done }));
 }
 
 export function cutRequestText(input: {
     readonly context: StandingContext | undefined;
-    readonly done: readonly string[];
+    readonly done: WorkRecord;
     readonly earlier: readonly string[];
     readonly ofTurn: readonly string[];
 }) {

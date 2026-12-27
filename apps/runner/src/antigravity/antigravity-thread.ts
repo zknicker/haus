@@ -102,7 +102,7 @@ export class AntigravityThread {
         this.hold.working();
         const usage = await this.runCompaction().finally(() => this.hold.idle());
         this.sample = null;
-        this.messages.compacted();
+        this.messages.compactedWhileIdle();
         const result: IdleCompactionResult = {
             costUsd: null,
             endedAt: new Date(),

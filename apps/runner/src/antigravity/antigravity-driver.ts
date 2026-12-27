@@ -45,13 +45,14 @@ export function createAntigravityHarness(options: {
         hold: AntigravityLoginHold,
         launch: RuntimeLaunch,
         threadId: string,
-        tools: McpToolSpecs
+        tools: McpToolSpecs,
+        processDir = launch.agentDir
     ) =>
         new AntigravityThread(client, hold, threadId, {
             compactAtTokens:
                 settings.compactAtTokens ?? antigravityModel(launch.modelId).compactAtTokens,
             effort: launch.reasoningEffort,
-            messages: new AntigravityMessages(launch.agentDir, threadId),
+            messages: new AntigravityMessages(launch.agentDir, threadId, processDir, options.log),
             minTokens,
             modelId: launch.modelId,
             tools,
@@ -89,7 +90,7 @@ export function createAntigravityHarness(options: {
     const openSubagent = async (
         launch: RuntimeLaunch,
         tools: McpToolSpecs,
-        { client, hold }: AntigravityThread
+        { client, hold, messages }: AntigravityThread
     ) => {
         const threadId = await openConversation(client, launch, undefined);
         const leave = () =>
@@ -102,7 +103,7 @@ export function createAntigravityHarness(options: {
             isStored: false,
             launch,
             park: leave,
-            thread: threadOf(client, hold, launch, threadId, tools),
+            thread: threadOf(client, hold, launch, threadId, tools, messages.processDir),
         });
     };
 

@@ -8,7 +8,12 @@ export {
 export { composeDriveConflictInput } from './inbox-drive-conflict-format.ts';
 export { composeProcessExitInput } from './inbox-process-exit-format.ts';
 export { carriedHistoryCut } from './carried-history.ts';
-export { formatCutRequest, formatEarlierMessages, formatSummarized } from './earlier-messages.ts';
+export {
+    formatCutRequest,
+    formatEarlierMessages,
+    formatSummarized,
+    type WorkRecord,
+} from './earlier-messages.ts';
 export { formatToolResultCut } from './tool-result-cut.ts';
 export { composeTurnCutInput } from './inbox-turn-cut-format.ts';
 export {

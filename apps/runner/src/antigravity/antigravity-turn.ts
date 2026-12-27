@@ -11,14 +11,14 @@ import {
     type RuntimeTokenUsage,
     type TurnEvent,
 } from '../turn/turn-event.ts';
-import { ProviderFailureError } from '../turn/turn-failure.ts';
 import type { AcpUpdate } from './acp-client.ts';
 import { AntigravityDone } from './antigravity-done.ts';
 import { AntigravityEvents } from './antigravity-events.ts';
+import { refusedTool } from './antigravity-failure.ts';
 import { isHausTool, isSearch } from './antigravity-home.ts';
-import { type AntigravityMessage, texts } from './antigravity-messages.ts';
 import { cutRequestText, hasStanding, openingText, restatedText } from './antigravity-prompt.ts';
 import { AntigravityPrompts } from './antigravity-prompts.ts';
+import { keepsNotes } from './antigravity-summary.ts';
 import type { AntigravityThread } from './antigravity-thread.ts';
 import { withinAntigravityLimit } from './antigravity-tool-limit.ts';
 import { runAntigravityTool } from './antigravity-tools.ts';
@@ -31,14 +31,15 @@ export class AntigravityTurn {
     readonly events = new EventQueue<TurnEvent>();
     private readonly done = new AntigravityDone();
     private readonly items: AntigravityEvents;
-    private readonly ofTurn: AntigravityMessage[] = [];
     private readonly prompts: AntigravityPrompts;
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new Set<string>();
     private readonly tools = new AbortController();
     private aborting = false;
     private finished = false;
+    private hasCompacted = false;
     private hasGoneOn = false;
+    private losesNotes = false;
     private losesStanding = false;
     private mustRestate = false;
     private refused: string | null = null;
@@ -70,8 +71,8 @@ export class AntigravityTurn {
         return this.deps.thread.client;
     }
 
-    private get cut() {
-        return this.deps.thread.messages.cutDuring(this.ofTurn);
+    private get messages() {
+        return this.deps.thread.messages;
     }
 
     get isSettled() {
@@ -103,12 +104,8 @@ export class AntigravityTurn {
         });
         void this.client.exited.then((error) => this.fail(error));
         signal.addEventListener('abort', this.onAbort, { once: true });
-        const { messages } = this.deps.thread;
-        const earlier = messages.cut;
-        messages.beginTurn();
-        const text = openingText(this.request, texts(earlier));
-        messages.gaveBack(earlier);
-        void this.say(text, [...earlier, this.received(this.request.prompt)]);
+        const earlier = this.messages.beginTurn(this.request.prompt);
+        void this.prompts.add(openingText(this.request, earlier));
     }
 
     async steer(text: string) {
@@ -116,22 +113,10 @@ export class AntigravityTurn {
             return idle;
         }
         this.steers.add(text);
-        await this.say(text, [this.received(text)], () => this.steers.delete(text));
+        if (await this.prompts.add(text, () => this.steers.delete(text))) {
+            this.messages.add(text);
+        }
         return delivered;
-    }
-
-    private received(text: string) {
-        const message = this.deps.thread.messages.add(text);
-        this.ofTurn.push(message);
-        return message;
-    }
-
-    private say(text: string, messages: readonly AntigravityMessage[], consumed?: () => void) {
-        this.deps.thread.messages.sending(text, {
-            hasStanding: hasStanding(text, this.request.context),
-            messages,
-        });
-        return this.prompts.add(text, consumed);
     }
 
     private allows(toolName: string, toolCallId: string) {
@@ -165,7 +150,8 @@ export class AntigravityTurn {
                 ...call,
                 signal: AbortSignal.any([call.signal, this.tools.signal]),
             });
-            this.done.ran(call.name, journaledInput(call.name, call.args), outcome.isError);
+            const limited = withinAntigravityLimit(outcome);
+            this.done.ran(call.name, journaledInput(call.name, call.args), limited);
             this.events.push({
                 ...facts,
                 ...(outcome.invocation ? { invocation: outcome.invocation } : {}),
@@ -173,7 +159,7 @@ export class AntigravityTurn {
                 output: toolOutputOf(outcome.content),
                 type: 'tool-result',
             });
-            return withinAntigravityLimit(outcome);
+            return limited;
         } catch (error) {
             this.events.push({ ...facts, error, type: 'tool-error' });
             throw error;
@@ -215,47 +201,61 @@ export class AntigravityTurn {
             if (event.type === 'step-finish') {
                 this.usage = addTokenUsage(this.usage, event.usage);
                 this.deps.thread.sampled(event.contextTokens ?? 0);
+                this.messages.stepped();
             }
             if (event.type === 'text-delta') {
                 this.done.wrote(event.text);
             }
             this.events.push(event);
             if (event.type === 'tool-result' && event.toolName === compactionToolName) {
-                this.mustRestate = true;
-                const { keepsStanding } = this.deps.thread.messages.compacted();
-                this.losesStanding = !keepsStanding;
+                this.hasCompacted = true;
+                this.messages.compacting();
             }
         }
     }
 
+    private readSummary() {
+        const found = this.hasCompacted ? this.messages.compactedInTurn() : null;
+        this.hasCompacted = false;
+        if (found) {
+            this.mustRestate = true;
+            this.losesNotes = !keepsNotes(found.summary);
+            this.losesStanding = !hasStanding(found.sent, this.request.context);
+        }
+    }
+
     private missedWords() {
-        return this.mustRestate && !this.hasGoneOn && this.cut.ofTurn.length > 0;
+        this.readSummary();
+        return this.mustRestate && !this.hasGoneOn && this.messages.cut.ofTurn.length > 0;
     }
 
     private goOn() {
-        const { all, earlier } = this.cut;
         this.hasGoneOn = true;
         this.mustRestate = false;
         const text = cutRequestText({
             context: this.request.context,
-            done: this.done.lines,
-            earlier,
-            ofTurn: texts(this.ofTurn),
+            done: this.done.record,
+            earlier: this.messages.cut.earlier,
+            ofTurn: this.messages.ofTurn,
         });
-        this.deps.thread.messages.gaveBack(all);
-        void this.say(text, [...all, ...this.ofTurn]);
+        this.messages.gaveBack();
+        void this.prompts.add(text);
     }
 
     private async restate() {
+        this.readSummary();
         if (!this.mustRestate) {
             return;
         }
         this.mustRestate = false;
-        const { all, earlier, ofTurn } = this.cut;
         const context = this.losesStanding ? this.request.context : undefined;
-        const text = restatedText({ context, earlier, ofTurn });
-        if (text !== null && (await this.say(text, all))) {
-            this.deps.thread.messages.gaveBack(all);
+        const text = restatedText({
+            context,
+            done: this.losesNotes ? this.done.record : null,
+            ...this.messages.cut,
+        });
+        if (text !== null && (await this.prompts.add(text))) {
+            this.messages.gaveBack();
         }
     }
 
@@ -284,13 +284,7 @@ export class AntigravityTurn {
         this.events.end();
         this.tools.abort();
         this.request.signal.removeEventListener('abort', this.onAbort);
+        this.readSummary();
         this.settled.resolve();
     }
-}
-
-function refusedTool(name: string) {
-    return new ProviderFailureError(`Gemini asked for ${name}, a tool Haus does not allow.`, {
-        failureCode: 'provider-error',
-        failureKind: 'unknown',
-    });
 }

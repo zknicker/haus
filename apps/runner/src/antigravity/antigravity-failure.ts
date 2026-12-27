@@ -65,3 +65,10 @@ function providerFailure(text: string) {
     };
     return new ProviderFailureError(text, fields);
 }
+
+export function refusedTool(name: string) {
+    return new ProviderFailureError(`Gemini asked for ${name}, a tool Haus does not allow.`, {
+        failureCode: 'provider-error',
+        failureKind: 'unknown',
+    });
+}

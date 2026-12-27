@@ -215,6 +215,12 @@ export function toolNamesOf(request: GeminiRequest | undefined) {
     );
 }
 
+export function textsOf(request: GeminiRequest | undefined) {
+    return (request?.body.contents ?? []).flatMap(({ parts }) =>
+        parts.map(({ text }) => text ?? '')
+    );
+}
+
 export function conversationOf(request: GeminiRequest | undefined) {
     return JSON.stringify(request?.body.contents);
 }

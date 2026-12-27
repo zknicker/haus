@@ -134,14 +134,24 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   takes a message in only at its next step, so one sent as the command ends arrives a step late.
 - **Haus reads a Gemini compaction from the context size.** Antigravity compacts without saying so, and
   the only trace is a size that falls by half or more from near the limit Haus set.
-- **Haus gives Gemini back only the messages a compaction cut.** Antigravity's summary shares 10,240
-  bytes among the last ten messages and cuts the end off longer ones, and Google can change that from
-  afar. The cut ones come back with the next tool call or at the start of the next turn, because
-  Antigravity compacts without a word and takes nothing in before its next step. In a real run the cut
-  took the instructions off a long message and Gemini stopped halfway. So only a turn that ends with
-  its own message cut goes on, once, with a list of what it already did and wrote. During a turn, a
-  message that left the summary earlier waits for the next turn. Gemini rereads files after a
-  compaction with or without this text: its thoughts say so before the text arrives.
+- **Haus reads what a Gemini compaction kept from Antigravity's own records.** The summary holds what people
+  wrote, then the model's notes on its work. How much fits is Google's to change from afar: with a Google
+  login, all messages of a session shared 81,920 bytes, while a stand-in without Google shares 10,240
+  among the last ten. The whole summary is then cut from its end at 0.45 characters per token of the
+  compaction limit. Once Haus guessed at this and sent back messages that were still there. At a test
+  limit of 80,000 tokens those copies pushed the notes out, and Gemini began its reading again after every
+  compaction. At the real 256,000 both fit. The session's database has the summary as it was sent, once the
+  next step has run. The transcript cuts it at about 49,000 characters, so only an idle compaction, which
+  no step follows, is read from there. After one, a message in the missing part comes back once too often.
+  A message sent while Gemini compacts stands after the summary or arrives a step later, so it is not cut.
+- **Haus gives Gemini back only what a compaction cut.** Cut messages come back with the next tool call or
+  at the start of the next turn, because Antigravity compacts without a word and takes nothing in before
+  its next step. A turn that ends with its own message cut goes on, once, because Gemini has stopped
+  halfway for want of the instructions at its end. When the notes were cut, Gemini gets Haus's record of
+  what the turn read, ran and wrote. When they were kept it gets none, because it goes on from them.
+- **Haus never sends Gemini a long tool result as a message.** Antigravity cuts a tool result but not a
+  message below 192,000 bytes, so other clients do this. Each such message would stay in the space the summary shares among
+  everything people wrote, and a few would cut the people's own words.
 - **Haus sends Gemini one message at a time and sends a refused one again.** Antigravity refuses a message
   while it waits for a permission. Haus answers those itself, but a message already on its way can
   cross the request, and the refusal can arrive before the request does.
