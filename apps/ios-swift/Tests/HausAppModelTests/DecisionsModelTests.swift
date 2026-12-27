@@ -111,7 +111,7 @@ struct DecisionsModelTests {
         """
         let json = """
         {"decision":\(decision),
-         "message":{"attachments":[],"author":{"kind":"agent","agentId":"agt_blippy"},
+         "message":{"attachments":[],"channelPosts":[],"author":{"kind":"agent","agentId":"agt_blippy"},
           "body":{"kind":"decision","decision":\(decision)},"chatId":"cht_shop","content":"@zach Ship it?",
           "createdAt":"2026-12-01T12:00:00Z","id":"msg_\(id)","nonce":"n-\(id)","sequence":1,"serverId":"srv_a"},
          "source":{"kind":"channel","chatId":"cht_shop","name":"shop"}}

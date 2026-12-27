@@ -31,7 +31,7 @@ enum AppModelFixtures {
             {"activity":"idle","agentId":"agt_task_\(id)","archivedAt":\(archivedAt),"captainId":null,
              "chatId":"chat_\(id)","computerId":"cmp_1","createdAt":"2026-11-03T00:00:00.000Z",
              "createdBy":{"kind":"user","userId":"user_1"},"description":"","followed":false,"id":"\(id)","model":"gpt-5",
-             "origin":null,"projectId":"chat_product","serverId":"\(serverID)",
+             "origin":null,"projectId":"project_product","serverId":"\(serverID)",
              "shortId":"k3mq7xta","title":"\(title)","titleCustom":false,
              "updatedAt":"2026-11-03T00:00:00Z","version":\(version)}
             """
@@ -41,8 +41,8 @@ enum AppModelFixtures {
     static func project(_ id: String, name: String = "product") -> Project {
         decode(
             """
-            {"archived":false,"chatId":"chat_\(id)","defaultMachine":null,"homeAgentIds":[],
-             "isHaus":false,"key":"PROD","keyEditable":true,"name":"\(name)","serverId":"srv_a",
+            {"archivedAt":null,"color":null,"defaultMachine":null,"description":null,"homeAgentIds":[],
+             "icon":null,"id":"\(id)","key":"PROD","keyEditable":true,"name":"\(name)","serverId":"srv_a",
              "taskKeyId":"key_\(id)"}
             """
         )

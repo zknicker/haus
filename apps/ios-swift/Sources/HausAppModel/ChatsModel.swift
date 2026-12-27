@@ -8,7 +8,7 @@ public enum ChatsChange: Equatable, Sendable {
     case receiptBackedCaptainChats
 }
 
-/// The Server's Chat list: Projects, `#all`, DMs, and Captain chats, with the
+/// The Server's Chat list: channels, DMs, and Captain chats, with the
 /// unread state the Inbox and dots read. Transcripts live in
 /// the shared `TranscriptStore` the composition root owns.
 @MainActor

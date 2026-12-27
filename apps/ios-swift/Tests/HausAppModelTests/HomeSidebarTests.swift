@@ -6,16 +6,17 @@ import Testing
 /// Home's list column follows the desktop sidebar's membership and order
 /// (`apps/website/src/features/capy-shell/sidebar-layout.ts`).
 struct HomeSidebarTests {
-    @Test func projectsLeadWithTheTeamRoomThenKeepTheChatListsOrder() {
+    @Test func channelsAreTheOnesTheReaderJoinedInTheChatListsOrder() {
         let chats = [
-            chat("chat_ops", kind: "channel"),
-            chat("chat_dm", kind: "dm", peerUserID: "user_ada"),
-            chat("chat_all", kind: "channel", isAll: true),
-            chat("chat_product", kind: "channel"),
-            chat("chat_captain", kind: "captain", peerAgentID: "agent_blippy"),
+            chat("chat_ops", kind: "channel", members: ["user_me"]),
+            chat("chat_dm", kind: "dm", peerUserID: "user_ada", members: ["user_me"]),
+            chat("chat_random", kind: "channel", members: ["user_ada"]),
+            chat("chat_product", kind: "channel", members: ["user_ada", "user_me"]),
+            chat("chat_captain", kind: "captain", peerAgentID: "agent_blippy", members: ["user_me"]),
         ]
 
-        #expect(HomeSidebar.projectChatIDs(chats) == ["chat_all", "chat_ops", "chat_product"])
+        #expect(HomeSidebar.channels(chats, viewerUserID: "user_me").map(\.id) == ["chat_ops", "chat_product"])
+        #expect(HomeSidebar.channels(chats, viewerUserID: nil).isEmpty)
     }
 
     @Test func peopleAreDMsWithAPersonNeverACaptain() {
@@ -59,17 +60,18 @@ struct HomeSidebarTests {
     private func chat(
         _ id: String,
         kind: String,
-        isAll: Bool = false,
         peerUserID: String? = nil,
-        peerAgentID: String? = nil
+        peerAgentID: String? = nil,
+        members: [String] = []
     ) -> ChatSummary {
         let user = peerUserID.map { #""\#($0)""# } ?? "null"
         let agent = peerAgentID.map { #""\#($0)""# } ?? "null"
+        let users = members.map { #""\#($0)""# }.joined(separator: ",")
         let json = """
-            {"archivedAt":null,"archivedByUserId":null,"captainChat":null,"color":null,
-             "createdAt":"2026-01-01T00:00:00Z","description":null,"icon":null,"id":"\(id)","isAll":\(isAll),
+            {"archivedAt":null,"archivedByAgentId":null,"archivedByUserId":null,"captainChat":null,
+             "createdAt":"2026-01-01T00:00:00Z","id":"\(id)",
              "kind":"\(kind)","lastActivityAt":null,"lastMessage":null,"lastMessageSequence":1,
-             "name":"\(id)","participantAgentIds":[],"participantUserIds":[],"peerAgentDisplayName":null,
+             "name":"\(id)","participantAgentIds":[],"participantUserIds":[\(users)],"peerAgentDisplayName":null,
              "peerAgentId":\(agent),"peerAgentRetired":false,"peerUserId":\(user),"serverId":"srv_a","unreadCount":0}
             """
         do {

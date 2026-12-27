@@ -36,7 +36,7 @@ struct HausRouterTests {
             (.dm(chatID: "chat_dm"), .home),
             (.channel(chatID: "chat_product"), .home),
             (.task(taskID: "task_1"), .tasks),
-            (.projectSettings(projectID: "chat_product"), .home),
+            (.projectSettings(projectID: "project_product"), .home),
         ]
     )
     func outsideResets(route: HausRoute, tab: HausTab) {

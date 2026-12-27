@@ -115,9 +115,12 @@ public struct MessageReveal: Hashable, Sendable {
 /// The one sheet the router may present.
 public enum HausSheet: Hashable, Identifiable, Sendable {
     case askAnything
+    case newChannel
     case newProject
     case newCaptain
-    case archivedProjects
+    case renameChannel(chatID: String)
+    case archivedChannels
+    /// A channel's members, or a Captain's or person's details.
     case chatDetails(HausConversation)
     case chatSearch(chatID: String?)
     /// A file the Task pane opens, over Task mode, which keeps its panes.

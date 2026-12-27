@@ -2,10 +2,9 @@ import Foundation
 import HausModels
 
 /// What Home lists, by the desktop sidebar's rules
-/// (`apps/website/src/features/capy-shell/sidebar-layout.ts`): the Projects
-/// with the team room `#all` first, then the Captains as loose rows and
-/// folders, then the active Tasks newest first, then the people the reader
-/// has a DM with.
+/// (`apps/website/src/features/capy-shell/sidebar-layout.ts`): the Captains as
+/// loose rows and folders, then the active Tasks newest first, then the
+/// channels the reader joined, then the people the reader has a DM with.
 public enum HomeSidebar {
     /// The Captains as the sidebar groups them (`captain-groups.ts`): the
     /// ones in no folder are loose rows, the rest rows under the folder they
@@ -40,10 +39,9 @@ public enum HomeSidebar {
         )
     }
 
-    /// `#all`, then every other Channel in the Chat list's order.
-    public static func projectChatIDs(_ chats: [ChatSummary]) -> [String] {
-        let channels = chats.filter { $0.kind == .channel }
-        return channels.filter(\.isAll).map(\.id) + channels.filter { !$0.isAll }.map(\.id)
+    /// The channels the reader joined, in the Chat list's order.
+    public static func channels(_ chats: [ChatSummary], viewerUserID: String?) -> [ChatSummary] {
+        chats.filter { $0.kind == .channel && $0.isMember(userID: viewerUserID) }
     }
 
     /// Active Tasks, newest first.
