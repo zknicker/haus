@@ -9,6 +9,7 @@ export const SCHEME_MESSAGE = 'Remote MCP and OAuth URLs must use HTTPS.';
 
 export interface SafeFetchOptions {
     allowPrivateNetworks: boolean;
+    siteDomain?: string;
     lookupHost?: (hostname: string) => Promise<string[]>;
 }
 
@@ -87,6 +88,15 @@ async function lookupDns(hostname: string) {
 }
 
 async function assertAllowedFetchTarget(url: URL, label: string, options: SafeFetchOptions) {
+    const domain = options.siteDomain;
+    if (
+        domain &&
+        (url.protocol !== 'https:' ||
+            url.port ||
+            (url.hostname !== domain && !url.hostname.endsWith('.' + domain)))
+    ) {
+        throw new Error('Icon request left the assigned site.');
+    }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
         throw new Error(`${label}: ${SCHEME_MESSAGE}`);
     }

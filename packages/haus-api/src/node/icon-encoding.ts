@@ -1,4 +1,4 @@
-import { mcpIconMaxBytes } from '@haus/api';
+import { mcpIconMaxBytes } from '../mcp.ts';
 
 export const iconMediaTypes = new Map<string, string>([
     ['image/jpeg', 'image/jpeg'],

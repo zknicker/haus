@@ -114,7 +114,7 @@ export async function reconcileComputerBrowser(root: string, runtime: EffectRunt
     await reconcileBrowserService(root, () => readBrowserConfig(root), runtime);
 }
 
-async function readBrowserConfig(root: string) {
+export async function readBrowserConfig(root: string) {
     try {
         return z
             .union([storedBrowserConfigSchema, oldBrowserConfigSchema])

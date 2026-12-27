@@ -1,7 +1,7 @@
 import { isIP } from 'node:net';
+import { isBlockedNetworkAddress } from '@haus/api/node/network-guard';
+import { BLOCKED_MESSAGE, SCHEME_MESSAGE, safeFetch } from '@haus/api/node/safe-remote-fetch';
 import { env } from '../config/env.ts';
-import { isBlockedNetworkAddress } from './network-guard.ts';
-import { BLOCKED_MESSAGE, SCHEME_MESSAGE, safeFetch } from './safe-remote-fetch.ts';
 
 const fetchOptions = { allowPrivateNetworks: env.HAUS_MCP_ALLOW_PRIVATE_NETWORKS };
 

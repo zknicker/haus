@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { safeFetch } from '@haus/api/node/safe-remote-fetch';
 import { reachableAddress, refusingAddress } from './safe-remote-fetch-test-addresses.ts';
-import { safeFetch } from './safe-remote-fetch.ts';
 
 const label = 'MCP and OAuth request';
 const connectionRefused = { code: expect.stringMatching(/^(?:ECONNREFUSED|ConnectionRefused)$/) };

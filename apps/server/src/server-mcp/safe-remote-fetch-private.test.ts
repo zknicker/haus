@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { BLOCKED_MESSAGE, safeFetch } from '@haus/api/node/safe-remote-fetch';
 import { createTestCertificates, opensslAvailable } from './safe-remote-fetch-test-certificates.ts';
-import { BLOCKED_MESSAGE, safeFetch } from './safe-remote-fetch.ts';
 
 const describeIfOpenssl = opensslAvailable ? describe : describe.skip;
 const label = 'MCP and OAuth request';

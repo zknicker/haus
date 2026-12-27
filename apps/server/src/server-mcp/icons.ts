@@ -1,9 +1,10 @@
 import { type McpIcon, mcpIconSchema } from '@haus/api';
+import { encodeFetchedIcon, iconMediaTypes, readDataUrl } from '@haus/api/node/icon-encoding';
+import { safeFetch } from '@haus/api/node/safe-remote-fetch';
 import type { EffectRuntime } from '@haus/effect';
 import * as z from 'zod';
 import { env } from '../config/env.ts';
 import { cacheAnonymousMcpIcons } from './icon-cache.ts';
-import { encodeFetchedIcon, iconMediaTypes, readDataUrl } from './icon-encoding.ts';
 import { iconRequestInit } from './icon-fetch.ts';
 import { loadRemoteIcon, type McpIconFetch } from './icon-loader.ts';
 import {
@@ -13,7 +14,6 @@ import {
     parsePageIconLinks,
     siteHomeUrl,
 } from './icon-page-links.ts';
-import { safeFetch } from './safe-remote-fetch.ts';
 
 export { iconRequestInit } from './icon-fetch.ts';
 export type { McpIconFetch } from './icon-loader.ts';

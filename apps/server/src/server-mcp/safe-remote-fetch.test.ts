@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BLOCKED_MESSAGE, SCHEME_MESSAGE, safeFetch } from './safe-remote-fetch.ts';
+import { BLOCKED_MESSAGE, SCHEME_MESSAGE, safeFetch } from '@haus/api/node/safe-remote-fetch';
 
 const label = 'MCP and OAuth request';
 const publicOnly = { allowPrivateNetworks: false };

@@ -13,7 +13,11 @@ async function chromeStatus(connections: Connections, id: string) {
         return 'offline';
     }
     try {
-        const { value } = await connections.requestBrowser(id, { kind: 'get' });
+        const result = await connections.requestBrowser(id, { kind: 'get' });
+        if (result.kind !== 'settings') {
+            return 'unknown';
+        }
+        const { value } = result;
         if (!value.enabled || !value.configured) {
             return 'disconnected';
         }

@@ -1,6 +1,6 @@
 import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
 import { Button, Dropdown, Input, Label, Separator, toast } from '@heroui/react';
-import { Cancel01Icon, Globe02Icon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Cancel01Icon, MoreHorizontalIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { AddButton } from '../../../components/ui/add-button.tsx';
 import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
@@ -13,6 +13,7 @@ import { computerLabel } from '../../computers/presentation.ts';
 import { SettingsEmptyRow } from '../layout/settings-empty.tsx';
 import { SettingsFact } from '../layout/settings-text.tsx';
 import { BrowserChoice } from './browser-choice.tsx';
+import { SiteIcon } from './site-icon.tsx';
 
 type Rule = HausOutputs['browser']['listSites'][number];
 interface Device {
@@ -77,6 +78,7 @@ export function SiteRestrictions({
                     <React.Fragment key={rule.domain}>
                         {index > 0 ? <Separator /> : null}
                         <SiteRow
+                            serverId={serverId}
                             rule={rule}
                             options={options}
                             canManage={canManage}
@@ -146,6 +148,7 @@ export function SiteRestrictions({
 }
 
 function SiteRow({
+    serverId,
     rule,
     options,
     canManage,
@@ -153,6 +156,7 @@ function SiteRow({
     change,
     remove,
 }: {
+    serverId: string;
     rule: Rule;
     options: Device[];
     canManage: boolean;
@@ -166,11 +170,10 @@ function SiteRow({
         <ItemCard className="flex-wrap">
             <ItemCard.Content className="min-w-36">
                 <ItemCard.Title className="flex min-w-0 items-center gap-2">
-                    <Icon
-                        icon={Globe02Icon}
-                        size={16}
-                        aria-hidden="true"
-                        className="text-muted shrink-0"
+                    <SiteIcon
+                        serverId={serverId}
+                        domain={rule.domain}
+                        computerId={rule.computerId}
                     />
                     <span className="truncate" title={rule.domain}>
                         {rule.domain}

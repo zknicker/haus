@@ -89,12 +89,38 @@ test('only an Owner or Admin can relay Browser settings to this Server Computer'
 
 test('members can see site restrictions but only operators can change them', async () => {
     const rule = { computerId, domain: 'etsy.com' };
+    const policy = message(socket);
     await owner.trpc.browser.setSite.mutate({ serverId, ...rule, previous: null });
+    expect(await policy).toMatchObject({ type: 'browser-policy' });
     const removal = { serverId, previous: computerId, domain: rule.domain, computerId: null };
     await expect(member.trpc.browser.setSite.mutate(removal)).rejects.toMatchObject({
         data: { code: 'FORBIDDEN' },
     });
     expect(await member.trpc.browser.listSites.query({ serverId })).toEqual([rule]);
+    const iconRequest = message(socket);
+    const pending = member.trpc.browser.siteIcon.query({ serverId, ...rule });
+    const request = await iconRequest;
+    expect(request).toMatchObject({
+        type: 'browser-request',
+        operation: { kind: 'favicon', domain: rule.domain },
+    });
+    const value =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
+    socket.send(
+        JSON.stringify({
+            type: 'browser-result',
+            requestId: (request as { requestId: string }).requestId,
+            result: { kind: 'favicon', value },
+        })
+    );
+    expect(await pending).toBe(value);
+    expect(
+        await owner.trpc.browser.siteIcon.query({
+            serverId,
+            ...rule,
+            computerId: 'cmp_wrongdevice00000',
+        })
+    ).toBeNull();
     await expect(
         owner.trpc.browser.setSite.mutate({
             serverId,
@@ -104,6 +130,7 @@ test('members can see site restrictions but only operators can change them', asy
         })
     ).rejects.toMatchObject({ data: { code: 'CONFLICT' } });
     expect(await owner.trpc.browser.setSite.mutate(removal)).toEqual([]);
+    expect(await member.trpc.browser.siteIcon.query({ serverId, ...rule })).toBeNull();
 });
 
 async function signIn(subject: string) {

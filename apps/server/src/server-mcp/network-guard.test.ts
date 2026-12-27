@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { isBlockedNetworkAddress } from './network-guard.ts';
+import { isBlockedNetworkAddress } from '@haus/api/node/network-guard';
 
 describe('blocked ranges', () => {
     test.each([

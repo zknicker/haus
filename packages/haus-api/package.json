@@ -10,6 +10,18 @@
         "./avatar": "./src/avatar.ts",
         "./avatar-generation": "./src/avatar-generation.ts",
         "./calls-sent-alone": "./src/calls-sent-alone.ts",
+        "./node/network-guard": {
+            "types": "./src/node/network-guard.ts",
+            "node": "./src/node/network-guard.ts"
+        },
+        "./node/safe-remote-fetch": {
+            "types": "./src/node/safe-remote-fetch.ts",
+            "node": "./src/node/safe-remote-fetch.ts"
+        },
+        "./node/icon-encoding": {
+            "types": "./src/node/icon-encoding.ts",
+            "node": "./src/node/icon-encoding.ts"
+        },
         "./node/config": {
             "types": "./src/node/config.ts",
             "node": "./src/node/config.ts"

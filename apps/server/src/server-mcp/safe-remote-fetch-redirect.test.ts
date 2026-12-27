@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { CrossOriginRedirectError, safeFetch } from '@haus/api/node/safe-remote-fetch';
 import { exchangeAuthorization } from '@modelcontextprotocol/client';
-import { CrossOriginRedirectError, safeFetch } from './safe-remote-fetch.ts';
 
 const allowLoopback = { allowPrivateNetworks: true };
 const label = 'MCP and OAuth request';

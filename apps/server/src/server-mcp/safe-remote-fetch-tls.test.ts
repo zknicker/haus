@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { safeFetch } from '@haus/api/node/safe-remote-fetch';
 import { reachableAddress, refusingAddress } from './safe-remote-fetch-test-addresses.ts';
 import { createTestCertificates, opensslAvailable } from './safe-remote-fetch-test-certificates.ts';
-import { safeFetch } from './safe-remote-fetch.ts';
 
 const describeIfOpenssl = opensslAvailable ? describe : describe.skip;
 const label = 'tls pinning proof';

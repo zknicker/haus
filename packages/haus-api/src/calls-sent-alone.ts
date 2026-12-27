@@ -4,6 +4,7 @@ export const callsSentAlone: ReadonlySet<string> = new Set([
     'agent.workspaceFiles',
     'artifact.thumbnail',
     'browser.get',
+    'browser.siteIcon',
     'computer.repoFolderStates',
     'computer.skillFile',
     'computerSecrets.connect',

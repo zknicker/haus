@@ -1,6 +1,7 @@
 import { type BrowserRequest, browserRequestSchema, browserResultSchema } from '@haus/api';
 import { type EffectRuntime, tracePromise } from '@haus/effect';
 import { getComputerBrowserSettings, saveComputerBrowserSettings } from './settings.ts';
+import { siteIcon } from './site-icon.ts';
 
 export function parseBrowserRequest(value: unknown) {
     const parsed = browserRequestSchema.safeParse(value);
@@ -59,15 +60,21 @@ async function runBrowserOperation(
     runtime: EffectRuntime<never>
 ) {
     const result =
-        request.operation.kind === 'get'
-            ? {
-                  kind: 'settings' as const,
-                  value: await getComputerBrowserSettings(root),
-              }
-            : {
-                  kind: 'settings' as const,
-                  value: await saveComputerBrowserSettings(root, request.operation.input, runtime),
-              };
+        request.operation.kind === 'favicon'
+            ? { kind: 'favicon' as const, value: await siteIcon(root, request.operation.domain) }
+            : request.operation.kind === 'get'
+              ? {
+                    kind: 'settings' as const,
+                    value: await getComputerBrowserSettings(root),
+                }
+              : {
+                    kind: 'settings' as const,
+                    value: await saveComputerBrowserSettings(
+                        root,
+                        request.operation.input,
+                        runtime
+                    ),
+                };
 
     return browserResultSchema.parse({
         requestId: request.requestId,

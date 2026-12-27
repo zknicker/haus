@@ -1,10 +1,18 @@
 import * as z from 'zod';
 import { idSchema } from './chat.ts';
+import { mcpIconDataUrlSchema } from './mcp.ts';
 import {
     agentRuntimeBrowserSettingsSchema,
     agentRuntimeSaveBrowserSettingsSchema,
 } from './runtime/contracts.ts';
 import { traceCarrierSchema } from './trace-context.ts';
+
+export const browserSiteDomainSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .max(253)
+    .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u);
 
 export const browserPolicySchema = z.strictObject({
     type: z.literal('browser-policy'),
@@ -19,6 +27,7 @@ export const browserRequestSchema = z
     .object({
         operation: z.discriminatedUnion('kind', [
             z.object({ kind: z.literal('get') }).strict(),
+            z.strictObject({ kind: z.literal('favicon'), domain: browserSiteDomainSchema }),
             z
                 .object({
                     input: agentRuntimeSaveBrowserSettingsSchema,
@@ -39,11 +48,16 @@ export const browserResultSchema = z
         error: z.string().trim().min(1).max(500).optional(),
         requestId: idSchema,
         result: z
-            .object({
-                kind: z.literal('settings'),
-                value: agentRuntimeBrowserSettingsSchema,
-            })
-            .strict()
+            .discriminatedUnion('kind', [
+                z.strictObject({
+                    kind: z.literal('settings'),
+                    value: agentRuntimeBrowserSettingsSchema,
+                }),
+                z.strictObject({
+                    kind: z.literal('favicon'),
+                    value: mcpIconDataUrlSchema.nullable(),
+                }),
+            ])
             .optional(),
         type: z.literal('browser-result'),
     })

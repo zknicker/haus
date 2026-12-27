@@ -1,4 +1,5 @@
-import { idSchema } from '@haus/api';
+import { browserSiteDomainSchema as domain, idSchema } from '@haus/api';
+import { readDataUrl } from '@haus/api/node/icon-encoding';
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 import * as z from 'zod';
@@ -15,12 +16,6 @@ import { requireServerMembership } from '../../servers/server-access.ts';
 import { memberProcedure } from '../server/procedure.ts';
 
 const subject = z.object({ agentId: idSchema, serverId: idSchema });
-const domain = z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(253)
-    .regex(/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/u);
 export const hostBrowser = memberProcedure.input(subject).subscription(async function* ({
     ctx,
     input,
@@ -71,6 +66,45 @@ export const listSites = memberProcedure.input(scope).query(async ({ ctx, input 
     await requireServerMembership(ctx.hausDb, ctx.member, input.serverId);
     return browserRoutes(ctx.hausDb, input.serverId);
 });
+
+export const siteIcon = memberProcedure
+    .input(scope.extend({ domain, computerId: idSchema }))
+    .query(async ({ ctx, input }) => {
+        const { serverId, computerId, domain } = input;
+        await requireServerMembership(ctx.hausDb, ctx.member, serverId);
+        const [rule] = await ctx.hausDb
+            .select({ computerId: browserRoutesTable.computerId })
+            .from(browserRoutesTable)
+            .innerJoin(
+                computersTable,
+                and(
+                    eq(computersTable.serverId, browserRoutesTable.serverId),
+                    eq(computersTable.id, browserRoutesTable.computerId)
+                )
+            )
+            .where(
+                and(
+                    eq(browserRoutesTable.serverId, serverId),
+                    eq(browserRoutesTable.domain, domain)
+                )
+            );
+        if (
+            !rule ||
+            rule.computerId !== computerId ||
+            !ctx.computerConnections.isOnline(computerId)
+        ) {
+            return null;
+        }
+        try {
+            const result = await ctx.computerConnections.requestBrowser(computerId, {
+                kind: 'favicon',
+                domain,
+            });
+            return result.kind === 'favicon' && result.value ? readDataUrl(result.value) : null;
+        } catch {
+            return null;
+        }
+    });
 
 export const setSite = memberProcedure
     .input(scope.extend({ domain, computerId: idSchema.nullable(), previous: idSchema.nullable() }))
