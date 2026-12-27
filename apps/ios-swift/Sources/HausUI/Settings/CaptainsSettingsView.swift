@@ -40,21 +40,36 @@ struct SettingsCaptainRow: View {
     let showsDivider: Bool
     let action: () -> Void
 
+    var body: some View {
+        SettingsMarkedRow(title: agent.displayName, value: value, showsDivider: showsDivider, action: action) { side in
+            CaptainMark(name: agent.displayName, side: side, isWorking: agent.presence == .working) {
+                AvatarView(
+                    name: agent.displayName,
+                    url: agent.avatarURL,
+                    initials: agent.initials,
+                    size: side * 2.squareRoot()
+                )
+            }
+        }
+    }
+}
+
+/// A card row led by the mark of what it opens.
+struct SettingsMarkedRow<Mark: View>: View {
+    let title: String
+    let value: String?
+    let showsDivider: Bool
+    let action: () -> Void
+    @ViewBuilder let mark: (_ side: CGFloat) -> Mark
+
     @ScaledMetric(relativeTo: .body) private var markSide: CGFloat = 24
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: SettingsCardMetrics.iconGap) {
-                CaptainMark(name: agent.displayName, side: markSide, isWorking: agent.presence == .working) {
-                    AvatarView(
-                        name: agent.displayName,
-                        url: agent.avatarURL,
-                        initials: agent.initials,
-                        size: markSide * 2.squareRoot()
-                    )
-                }
+                mark(markSide)
                 SettingsValueLayout {
-                    Text(agent.displayName)
+                    Text(title)
                         .font(.body)
                         .foregroundStyle(HausPlatformColor.ink)
                 } value: {
@@ -75,7 +90,7 @@ struct SettingsCaptainRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel([agent.displayName, value].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([title, value].compactMap { $0 }.joined(separator: ", "))
         .overlay(alignment: .bottom) {
             if showsDivider { SettingsSeparator() }
         }

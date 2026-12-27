@@ -85,7 +85,7 @@ public struct SettingsSheet: View {
             data: data,
             appearance: $appearance,
             notifications: notifications,
-            projectCount: server.projects?.count,
+            projectCount: server.projects?.count { $0.archivedAt == nil },
             selection: selected,
             onNavigate: onNavigate,
             onSignOut: onSignOut,

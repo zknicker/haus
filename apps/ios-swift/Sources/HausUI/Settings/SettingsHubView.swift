@@ -67,7 +67,7 @@ struct SettingsHubView: View {
                         }
                         row(.models) { DisclosureRow("Models & connections", icon: .skill, action: $0) }
                         row(.projects) {
-                            DisclosureRow("Projects", value: projectCount.map(String.init), icon: .channel, action: $0)
+                            DisclosureRow("Projects", value: projectCount.map(String.init), icon: .folder, action: $0)
                         }
                         row(.computers) {
                             DisclosureRow("Devices", value: data.devicesValue, icon: .computer, action: $0)
