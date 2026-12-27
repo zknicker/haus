@@ -91,6 +91,7 @@ test('a handler fails fast when the ledger directory cannot be written', async (
         operation: { command: 'printf hi', kind: 'bash' },
         runId: 'run-1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs: 5000,
         type: 'invoke',
     });

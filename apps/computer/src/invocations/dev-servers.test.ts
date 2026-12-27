@@ -132,6 +132,7 @@ async function run(agentId: string, command: string, options = { background: tru
         operation: { command, kind: 'bash', ...(options.background ? { background: true } : {}) },
         runId: 'run_1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs: 30_000,
         type: 'invoke',
     });

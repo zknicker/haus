@@ -177,6 +177,7 @@ function invoke(invocationId: string, command: string, timeoutMs = 30_000) {
         operation: { command, kind: 'bash' },
         runId: 'run-1',
         sessionGeneration: 1,
+        startRepo: null,
         timeoutMs,
         type: 'invoke',
     };

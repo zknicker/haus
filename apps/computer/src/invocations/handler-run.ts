@@ -50,6 +50,7 @@ export async function executeInvocation(
                 runId: command.runId,
                 sessionGeneration: command.sessionGeneration,
                 signal: input.controller.signal,
+                startRepo: command.startRepo,
                 timeoutMs: command.timeoutMs,
             });
             await recordWorktreeUse(input.agentsRoot, operation, {

@@ -15,7 +15,7 @@ test('bash invocations cannot reach the bundled agent-desktop by name or locatio
     const agentsRoot = join(dataRoot, 'servers', 'srv_isolation', 'agents');
     const { cwd, env } = await invocationEnvironment(
         agentsRoot,
-        { agentId: 'agt_isolation', invocationId: 'inv_isolation' },
+        { agentId: 'agt_isolation', invocationId: 'inv_isolation', startRepo: null },
         undefined
     );
 

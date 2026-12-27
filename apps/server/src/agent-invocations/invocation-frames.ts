@@ -24,6 +24,7 @@ export function invokeCommand(
         operation: InvocationOperation;
         requestedAt: Date;
         startBoundMs: number;
+        startRepo: string | null;
         timeoutMs: number;
     }
 ) {
@@ -34,6 +35,7 @@ export function invokeCommand(
         operation: input.operation,
         runId: frame.runId,
         sessionGeneration: frame.sessionGeneration,
+        startRepo: input.startRepo,
         timeoutMs: input.timeoutMs,
         type: 'invoke',
     };

@@ -51,7 +51,7 @@ test('a crew Task works in its one chat, defaults to its Machine while reaching 
         'End every commit with `Haus-Task: k3mq7xta`, plus a `Co-authored-by:` trailer from `haus repo co-author @handle` for the person who asked.'
     );
     expect(prompt).toContain(
-        'Haus checks out haus/haus at main for you when your session starts; your first input says where.'
+        'Your tool calls start in your worktree of haus/haus at main, which Haus checks out first.'
     );
     expect(prompt).toContain(
         'write deliverables to Drive with `haus drive write <path> --from <file>` under `agents/orbit/reports/k3mq7xta/`, `agents/orbit/renders/k3mq7xta/`, `agents/orbit/handoffs/k3mq7xta/`, citing the link it prints.'

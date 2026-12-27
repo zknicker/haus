@@ -52,7 +52,7 @@ function runtimeSection(input: TaskPromptRenderInput, target: string) {
 function workSection(task: TaskFacts, target: string) {
     const trailers = task.issues.map((issue) => ` and \`Haus-Issue: ${issue.code}\``).join('');
     const repo = task.repo
-        ? `\n- Haus checks out ${task.repo.name}${task.repo.ref ? ` at ${task.repo.ref}` : ''} for you when your session starts; your first input says where.`
+        ? `\n- Your tool calls start in your worktree of ${task.repo.name}${task.repo.ref ? ` at ${task.repo.ref}` : ''}, which Haus checks out first.`
         : '';
     const folders = task.driveFolders.map((folder) => `\`${folder}/\``).join(', ');
     const archive = task.parentTaskShortId

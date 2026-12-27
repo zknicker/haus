@@ -2,7 +2,7 @@ import type { InvocationRefusal, InvocationRequestFrame, InvokeResult } from '@h
 import { and, asc, eq, gte, inArray, isNull } from 'drizzle-orm';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { agentInvocationsTable, agentsTable } from '../postgres/schema.ts';
+import { agentInvocationsTable, agentsTable, tasksTable } from '../postgres/schema.ts';
 import type { InvocationVerdict } from './invocation-gate.ts';
 
 export type InvocationRecord = typeof agentInvocationsTable.$inferSelect;
@@ -20,8 +20,10 @@ export async function readAgentMachine(db: HausDatabase, agentId: string) {
             computerId: agentsTable.computerId,
             placementGeneration: agentsTable.placementGeneration,
             serverId: agentsTable.serverId,
+            startRepo: tasksTable.repo,
         })
         .from(agentsTable)
+        .leftJoin(tasksTable, eq(tasksTable.agentId, agentsTable.id))
         .where(eq(agentsTable.id, agentId))
         .limit(1);
     return agent ?? null;

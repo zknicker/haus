@@ -1,13 +1,15 @@
+import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { startedByEnvironment } from '../dev-servers/started-by.ts';
 import { reminderScriptEnvironment } from '../reminder-script.ts';
 import { readGithubBotIdentity } from '../repos/github-bot-identity.ts';
 import { agentGitEnvironment, githubAppGit } from '../repos/github-git.ts';
+import { worktreePath } from '../repos/layout.ts';
 
 export async function invocationEnvironment(
     agentsRoot: string,
-    command: { agentId: string; invocationId: string },
+    command: { agentId: string; invocationId: string; startRepo: string | null },
     operationCwd: string | undefined
 ) {
     const { agentId, invocationId } = command;
@@ -19,9 +21,12 @@ export async function invocationEnvironment(
         mkdir(workspace, { mode: 0o700, recursive: true }),
         mkdir(home, { mode: 0o700, recursive: true }),
     ]);
+    const worktree =
+        command.startRepo && worktreePath(dataRoot, serverId, agentId, command.startRepo);
+    const start = worktree && existsSync(join(worktree, '.git')) ? worktree : workspace;
     const identity = await readGithubBotIdentity(dirname(agentsRoot));
     return {
-        cwd: operationCwd === undefined ? workspace : resolve(workspace, operationCwd),
+        cwd: operationCwd === undefined ? start : resolve(start, operationCwd),
         env: {
             ...reminderScriptEnvironment(home, dataRoot, serverId),
             ...startedByEnvironment(agentId),

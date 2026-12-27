@@ -91,7 +91,10 @@ export async function checkoutAgentWorktree(input: AgentCheckout) {
 }
 export type AgentCheckoutReceipt = Awaited<ReturnType<typeof checkoutAgentWorktree>>;
 
-export function agentCheckoutText(receipt: AgentCheckoutReceipt, setup: string | null = null) {
+export function agentCheckoutText(
+    receipt: AgentCheckoutReceipt,
+    { setup = null, startsThere = false }: { setup?: string | null; startsThere?: boolean } = {}
+) {
     const days = agentWorktreeIdleMs / 86_400_000;
     const goes =
         receipt.session === 'task'
@@ -100,7 +103,7 @@ export function agentCheckoutText(receipt: AgentCheckoutReceipt, setup: string |
     const rules = repoRulesText(receipt.rules);
     return [
         `${receipt.reused ? 'Reused' : 'Made'} the worktree ${receipt.path} on ${receipt.branch}, from ${receipt.from}.`,
-        `Run \`cd ${receipt.path}\` to work there. Once nothing in it is uncommitted or unpushed, ${goes}`,
+        `${startsThere ? 'It is your working directory.' : `Run \`cd ${receipt.path}\` to work there.`} Once nothing in it is uncommitted or unpushed, ${goes}`,
         ...(setup === null ? [] : [setup]),
         ...(rules === null ? [] : ['', rules]),
     ].join('\n');

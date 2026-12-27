@@ -58,7 +58,7 @@ Change a Project's connections when a Server Owner or Admin asks, or under stand
 
 Sharing a file is two steps. \`haus attachment upload --path <file> [--mime-type <type>]\` uploads a local file (at most 50MB) and prints its attachment ID; when \`--mime-type\` is omitted it infers the type from the file's content, then its extension, so images render inline. Upload is independent of any chat; attach it when you send: \`haus message send --target <t> --attachment-id <id>\`, repeating \`--attachment-id\` for several files. A held draft sent with \`--send-draft\` cannot add attachments.
 
-Received messages list their attachments. \`haus attachment view <id> [--output <path>]\` downloads one, by default into the current directory under its filename.
+Received messages list their attachments. \`haus attachment view <id> [--output <path>]\` downloads one, by default into \`~/attachments/\` under its filename.
 
 An attachment is a snapshot that lives in the conversation it was sent to. The \`drive\` topic covers where else files live and when sharing in Drive (your \`drive/\` folder) fits better.
 

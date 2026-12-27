@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdir, utimes } from 'node:fs/promises';
+import { mkdir, readFile, realpath, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { InvocationOperation, InvokeResult } from '@haus/api';
 import { registerRepoFixture } from '../repos/repo.fixture.ts';
@@ -98,12 +98,54 @@ test('a clone checkout clones into the Repos folder once, reports the clone, and
     });
 });
 
+test("a Task's calls start in the worktree of its starting repo once it exists", async () => {
+    const fixture = repos();
+    const folder = fixture.folder();
+    const run = await invoker(fixture.dataRoot);
+    const call = (id: string, operation: InvocationOperation) =>
+        run(id, operation, 'agt_alpha', 'Acme/App');
+    const pwd = { command: 'pwd -P', kind: 'bash' } satisfies InvocationOperation;
+    const path = worktree(fixture.dataRoot, 'agt_alpha');
+
+    const before = await call('inv-before', pwd);
+    const receipt = await call('inv-checkout', {
+        kind: 'repo-checkout',
+        ref: null,
+        repository: 'acme/app',
+        session: { kind: 'task', shortId: 'k3mq7xta', title: 'Fix it' },
+        source: { kind: 'folder', path: folder },
+    });
+    const after = await call('inv-after', pwd);
+    const other = await run('inv-other', pwd, 'agt_alpha', null);
+    const written = await call('inv-write', {
+        edit: { command: 'create', file_text: 'hello', path: 'note.txt' },
+        kind: 'edit',
+    });
+
+    expect(textOf(before)).toEndWith('/agents/agt_alpha/workspace');
+    expect(textOf(receipt)).toContain('It is your working directory.');
+    expect(textOf(receipt)).not.toContain('Run `cd');
+    expect(textOf(after)).toBe(await realpath(path));
+    expect(textOf(other)).toEndWith('/agents/agt_alpha/workspace');
+    expect(written?.outcome).toBe('completed');
+    expect(await readFile(join(path, 'note.txt'), 'utf8')).toBe('hello');
+});
+
+function textOf(result: InvokeResult | undefined) {
+    return result?.output.kind === 'text' ? result.output.text.trim() : '';
+}
+
 async function invoker(dataRoot: string) {
     const agentsRoot = join(dataRoot, 'servers', 'srv_1', 'agents');
     await mkdir(agentsRoot, { recursive: true });
     const frames: unknown[] = [];
     const handler = await createInvocationHandler(handlerInput(agentsRoot, frames));
-    return async (invocationId: string, operation: InvocationOperation, agentId = 'agt_alpha') => {
+    return async (
+        invocationId: string,
+        operation: InvocationOperation,
+        agentId = 'agt_alpha',
+        startRepo: string | null = null
+    ) => {
         handler.receive({
             agentId,
             invocationId,
@@ -111,6 +153,7 @@ async function invoker(dataRoot: string) {
             operation,
             runId: `run-${invocationId}`,
             sessionGeneration: 1,
+            startRepo,
             timeoutMs: 30_000,
             type: 'invoke',
         });

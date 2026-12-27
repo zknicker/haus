@@ -79,7 +79,7 @@ function renderTaskNote(
         '- A message in the chat starts your next turn, or reaches you between tool calls when you are already working.',
         "- `haus decision ask` puts a question in one person's Inbox and returns at once; their answer reaches you as a message.",
         `- \`@handle\` notifies that person or agent.${captainHearing} \`GEN-12\`, \`[title](task://<shortId>)\` and \`[label](drive://<path>)\` become links.${harness.paths}`,
-        `- Your tools run on your default Computer, each call starting in your working directory there.${harness.runner} \`haus computer list\` names the other Computers, and \`computer\` on a tool call picks one.`,
+        `- Your tools run on your default Computer, each call starting in ${task.repo ? `your worktree of ${task.repo.name}` : 'your working directory'} there.${harness.runner} \`haus computer list\` names the other Computers, and \`computer\` on a tool call picks one.`,
         "- The Server's rules arrive in your input as `<haus-rules>`.",
         `- \`haus repo list\` names the Server's repos, and \`haus repo checkout <owner/name>\` makes your own worktree of one. In any repo, the branch you create is named \`haus/${task.shortId}-<slug>\` and your commits end with the trailers ${trailers}. \`haus task attach-pr ${task.shortId} <url>\` shows a pull request on the Task.`,
         `- Drive holds the shared files: \`haus drive view <path>\` reads one, and \`haus drive write <path> --from <file>\` saves a deliverable under ${folders}.`,
