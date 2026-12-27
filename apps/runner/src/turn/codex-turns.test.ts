@@ -146,29 +146,25 @@ test('stopping a Task while its first turn is still being put together gives its
             title: 'Ship it',
         },
     };
-    const opening = Promise.withResolvers<void>();
-    const answer = Promise.withResolvers<void>();
     const rig = await codexRig({ answer: () => says('msg_1', 'Done.') });
     const runner = await connectedRunner(xaiProvider(), {
         codex: rig.harness,
-        usageRoutes: {
-            ...driveRoutes('blippy', new Map(), null, policy),
-            '/api/agent/events/visible': async () => {
-                opening.resolve();
-                await answer.promise;
-                return Response.json({ accepted: [] });
-            },
-        },
+        usageRoutes: driveRoutes('blippy', new Map(), null, policy),
     });
     runner.server.send({
         connections: [chatGptConnection('first')],
         type: 'runner-model-connections',
     });
     runner.server.start({ ...run, runId: 'run_1', start: woken });
-    await opening.promise;
+    const toolCallId = 'task-checkout';
+    expect(await runner.server.frame('invocation-request')).toMatchObject({
+        operation: { kind: 'repo-checkout', repository: 'ada/tide' },
+        toolCallId,
+    });
     expect(rig.harness.inUse).toBe(1);
     runner.server.send({ agentId: 'agt_1', runId: 'run_1', type: 'stop' });
-    answer.resolve();
+    expect(await runner.server.frame('invocation-cancel')).toMatchObject({ toolCallId });
+    runner.server.answer({ outcome: 'cancelled', runId: 'run_1', seq: 0, toolCallId });
 
     expect(await runner.server.frame('turn')).toMatchObject({ status: 'interrupted' });
     expect(rig.harness.inUse).toBe(0);
