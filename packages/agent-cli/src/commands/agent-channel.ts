@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { channelNameSchema } from '@haus/api';
 import {
     renderChannelCreate,
@@ -105,14 +106,12 @@ export async function runChannelCreate(args: ParsedArgs, deps: MessageDeps) {
             { nextAction: createRecipe }
         );
     }
+    const channel = { content, ...(from ? { from } : {}), members, name };
     const created = await deps.client.request('/api/agent/channels', agentChannelCreateSchema, {
         body: {
             ...(deps.compositionId ? { compositionId: deps.compositionId } : {}),
-            content,
-            ...(from ? { from } : {}),
-            members,
-            name,
-            nonce: deps.mintNonce(),
+            ...channel,
+            nonce: createHash('sha256').update(JSON.stringify(channel)).digest('hex'),
         },
         method: 'POST',
     });

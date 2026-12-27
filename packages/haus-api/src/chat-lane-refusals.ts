@@ -6,7 +6,7 @@ import * as z from 'zod';
  * it as an `AgentApiError` `code`.
  *
  * - `MENTION_OUTSIDE_CHANNEL`: a message in a channel @mentions someone who is not a member.
- * - `POST_OUTSIDE_CHANNEL`: an Agent posted in a channel it is not a member of.
+ * - `POST_OUTSIDE_CHANNEL`: someone posted in a channel they are not a member of.
  * - `MENTION_OUTSIDE_PROJECT`: a message in a Task @mentions a Captain homed in another Project.
  * - `POST_OUTSIDE_PROJECT`: an Agent posted in another Project's Task.
  */

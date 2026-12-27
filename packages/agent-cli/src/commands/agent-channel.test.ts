@@ -86,7 +86,7 @@ test('create posts the first message with the members and the message it is for'
                 from: '9f8e7d6c',
                 members: ['sentry', 'zach'],
                 name: 'retries',
-                nonce: 'nonce',
+                nonce: expect.any(String),
             },
             method: 'POST',
             route: '/api/agent/channels',
@@ -100,6 +100,19 @@ test('create posts the first message with the members and the message it is for'
             '',
         ].join('\n')
     );
+});
+
+test('the same create run again keeps its nonce, and a different one gets its own', async () => {
+    const nonceOf = async (content: string, ...args: string[]) => {
+        const deps = channelDeps({ channel: retries, message: posted, state: 'sent' }, content);
+        await runChannelCreate(argsOf('create', 'retries', ...args), deps);
+        const [sent] = deps.seen as { body: { nonce: string } }[];
+        return sent?.body.nonce;
+    };
+    const first = await nonceOf('Why twice?', '--with', '@sentry');
+    expect(await nonceOf('Why twice?', '--with', '@sentry')).toBe(first);
+    expect(await nonceOf('Why three times?', '--with', '@sentry')).not.toBe(first);
+    expect(await nonceOf('Why twice?', '--with', '@zach')).not.toBe(first);
 });
 
 test('create on a taken name says nothing was posted and how to post there', async () => {
