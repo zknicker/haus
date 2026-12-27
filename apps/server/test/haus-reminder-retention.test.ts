@@ -4,6 +4,7 @@ import { connectHausDatabase, type HausConnection } from '../src/postgres/connec
 import { cancelReminder, scheduleReminder, tickReminders } from '../src/reminders/reminders.ts';
 import { deleteExpiredReminderHistory } from '../src/reminders/retention-sweep.ts';
 import { testSqlAgentHome } from './agent-home.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestServer } from './server.fixture.ts';
@@ -40,6 +41,7 @@ beforeAll(async () => {
         insert into agents (id, server_id, handle, display_name, home_timezone, home_project_id)
         values (${agentId}, ${serverId}, 'retention-cove', 'Cove', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
+    await joinTestChannel(harness.sql, { agentIds: [agentId], chatId, serverId });
 });
 
 afterAll(async () => {

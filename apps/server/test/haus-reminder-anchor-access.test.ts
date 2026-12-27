@@ -42,6 +42,7 @@ describe('reminder author anchor access', () => {
         const removedAgentId = 'agt_removed_from_channel';
         await addAgent(removedAgentId);
         const goneChat = await createTestChannel(owner, {
+            agentIds: [removedAgentId],
             name: 'tech-gone',
             serverId,
         });

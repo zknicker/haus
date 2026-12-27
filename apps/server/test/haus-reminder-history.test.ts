@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { scheduleReminder, tickReminders } from '../src/reminders/reminders.ts';
 import { testSqlAgentHome } from './agent-home.ts';
-import { createTestChannel } from './channel.fixture.ts';
+import { createTestChannel, joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestServer } from './server.fixture.ts';
@@ -50,6 +50,7 @@ beforeAll(async () => {
             (${agentId}, ${serverId}, 'history-cove', 'Cove', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)}),
             (${otherAgentId}, ${serverId}, 'history-moss', 'Moss', 'America/New_York', ${await testSqlAgentHome(harness.sql, serverId)})
     `;
+    await joinTestChannel(harness.sql, { agentIds: [agentId, otherAgentId], chatId, serverId });
 
     otherReminderId = await schedule(otherAgentId, {
         commandId: 'history-other',
