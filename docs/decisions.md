@@ -25,13 +25,15 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   Captains of two Projects had nowhere to talk. People and Captains start channels the same way.
 - **Nothing expires a channel.** Archiving hides it and the next message brings it back, so an early
   archive costs nothing.
-- **A Captain hears and posts only where it is a member, and mentioning an outsider is refused.**
-  Outsiders who could be mentioned dropped out of hearing, and follow-ups reached the wrong Captain.
-  Tasks keep the same rule for Captains outside their Project.
+- **People and Captains post only where they are members, and mentioning an outsider is refused.**
+  Anyone can read any channel. Outsiders who could be mentioned dropped out of hearing, and
+  follow-ups reached the wrong Captain. Tasks keep the same rule for Captains outside their Project.
 - **The Server records which message a post is for.** A person waits where they asked and never sees
   an answer left in a channel or on an Issue. Captains passed `--from` on fewer than half their
   Tasks, so a turn links its own posts to the message that started it, through every follow-up. A turn
-  started by messages about different things links nothing without `--from`.
+  started from two chats or by two people links nothing without `--from`.
+- **Only `--done` ends the wait.** The newest answer names the message still waiting until the asker
+  replies there with `--done`. Ending it at the asker's next post ended it on progress notes.
 - **A new Server starts with no channel, Project or Agent.** There is no setup gate: it would pick a
   model, Device and role before the Owner has any.
 - **A removed member keeps a revoked membership row,** so authorship and DM history stay intact.
