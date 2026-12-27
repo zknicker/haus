@@ -1,4 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { makeTestRuntime } from '@haus/effect';
+import { openAttachmentRoot } from '../src/attachments/attachment-root.ts';
+import { purgeDeletedChannels } from '../src/channels/delete-channel.ts';
+import { connectHausDatabase } from '../src/postgres/connection.ts';
 import { testSqlAgentHome } from './agent-home.ts';
 import { createTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
@@ -9,6 +13,7 @@ let harness: HausServerHarness;
 let owner: HausClient;
 let serverId: string;
 const agentId = 'agt_delete_dependents';
+const runtime = makeTestRuntime();
 
 beforeAll(async () => {
     harness = await startHausServerHarness();
@@ -25,6 +30,7 @@ beforeAll(async () => {
 afterAll(async () => {
     owner?.close();
     await harness?.close();
+    await runtime.dispose();
 });
 
 test('deletes Triggers anchored in the channel aggregate with the channel', async () => {
@@ -88,6 +94,82 @@ test('deletes a reminder anchored to a message there, and leaves the Task starte
                 (select count(*)::int from reminders where id = 'rem_origin_goes') as reminders
         `
     ).toEqual([{ channel: 0, reminders: 0, task: 1 }]);
+});
+
+test('a purge that fails leaves no reminder or Trigger armed in the deleted channel', async () => {
+    const { sql } = harness;
+    const channel = await createTestChannel(owner, { name: 'purge-fails', serverId });
+    const { message } = await owner.trpc.chat.send.mutate({
+        chatId: channel.id,
+        content: 'Watch the build',
+        nonce: 'purge-fails-request',
+        serverId,
+    });
+    await insertTrigger('trg_purge_fails', channel.id, null);
+    await sql`INSERT INTO reminders
+        (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, title,
+         fire_at, timezone, status, created_at, updated_at)
+        VALUES ('rem_purge_fails', ${serverId}, ${agentId}, ${channel.id}, ${message.id},
+            'Check the build', now() + interval '1 hour', 'UTC', 'scheduled', now(), now())`;
+    await sql`CREATE FUNCTION refuse_channel_purge() RETURNS trigger LANGUAGE plpgsql
+        AS $$ BEGIN RAISE EXCEPTION 'purge refused'; END $$`;
+    await sql`CREATE TRIGGER refuse_channel_purge BEFORE DELETE ON chats
+        FOR EACH ROW EXECUTE FUNCTION refuse_channel_purge()`;
+
+    await owner.trpc.chat.deleteChannel.mutate({
+        chatId: channel.id,
+        confirmation: 'purge-fails',
+        serverId,
+    });
+
+    expect(
+        await sql`
+            select deleted_at is not null as deleted,
+                (select count(*)::int from triggers where id = 'trg_purge_fails') as triggers,
+                (select count(*)::int from reminders where id = 'rem_purge_fails') as reminders
+            from chats where id = ${channel.id}
+        `
+    ).toEqual([{ deleted: true, reminders: 0, triggers: 0 }]);
+    await sql`DROP TRIGGER refuse_channel_purge ON chats`;
+});
+
+test('the next sweep purges a deleted channel that still holds a reminder and a Trigger', async () => {
+    const { sql } = harness;
+    const channel = await createTestChannel(owner, { name: 'swept-later', serverId });
+    const { message } = await owner.trpc.chat.send.mutate({
+        chatId: channel.id,
+        content: 'Watch the build',
+        nonce: 'swept-later-request',
+        serverId,
+    });
+    await insertTrigger('trg_swept_later', channel.id, null);
+    await sql`INSERT INTO reminders
+        (id, server_id, owner_agent_id, anchor_chat_id, anchor_message_id, title,
+         fire_at, timezone, status, created_at, updated_at)
+        VALUES ('rem_swept_later', ${serverId}, ${agentId}, ${channel.id}, ${message.id},
+            'Check the build', now() + interval '1 hour', 'UTC', 'scheduled', now(), now())`;
+    await sql`
+        update chats set deleted_at = now(), deleted_by_user_id = (
+            select user_id from server_memberships where server_id = ${serverId} and role = 'owner'
+        )
+        where id = ${channel.id}
+    `;
+
+    const connection = await connectHausDatabase(harness.databaseUrl);
+    try {
+        const root = await openAttachmentRoot(harness.attachmentRoot, runtime);
+        await purgeDeletedChannels(connection.db, root);
+    } finally {
+        await connection.close();
+    }
+
+    expect(
+        await sql`
+            select (select count(*)::int from chats where id = ${channel.id}) as chats,
+                (select count(*)::int from triggers where id = 'trg_swept_later') as triggers,
+                (select count(*)::int from reminders where id = 'rem_swept_later') as reminders
+        `
+    ).toEqual([{ chats: 0, reminders: 0, triggers: 0 }]);
 });
 
 async function insertTrigger(id: string, anchorChatId: string, removedAt: Date | null) {

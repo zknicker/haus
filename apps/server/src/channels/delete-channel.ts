@@ -46,11 +46,15 @@ export async function deleteChannel(
                     eq(agentInboxTable.state, 'queued')
                 )
             );
+        const workEvents = await removeAnchoredWork(tx, {
+            chatIds: [input.chatId],
+            serverId: input.serverId,
+        });
         const decisionEvents = await closeOpenDecisions(tx, input.serverId, {
             chatIds: [input.chatId],
             reason: 'source_closed',
         });
-        return [prepareLifecycleEvent(target, 'deleted'), ...decisionEvents];
+        return [prepareLifecycleEvent(target, 'deleted'), ...workEvents, ...decisionEvents];
     });
     try {
         await purgeDeletedChannel(db, attachmentRoot, target);
