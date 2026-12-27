@@ -12,7 +12,10 @@ import {
     ChannelRefusalError,
 } from '../channels/channel-errors.ts';
 import { removeChannelMember } from '../channels/remove-channel-member.ts';
-import { AgentMessageContentTooLongError } from '../chats/send-agent-message-errors.ts';
+import {
+    AgentMessageContentTooLongError,
+    AgentSendConflictError,
+} from '../chats/send-agent-message-errors.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { type PreparedRealtimeEvent, publishRealtime } from '../realtime/topic.ts';
@@ -179,6 +182,9 @@ function sendAgentChannelError(reply: FastifyReply, cause: unknown) {
         cause instanceof ChannelMemberNotFoundError
     ) {
         return sendAgentApiError(reply, 404, 'INVALID_TARGET', cause.message);
+    }
+    if (cause instanceof AgentSendConflictError) {
+        return sendAgentApiError(reply, 409, 'SEND_FAILED', cause.message);
     }
     if (cause instanceof AgentMessageContentTooLongError || cause instanceof MessageCauseError) {
         return sendAgentApiError(reply, 400, 'INVALID_ARG', cause.message);

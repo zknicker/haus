@@ -56,6 +56,25 @@ test('a taken name posts nothing, whatever its case, and says who is there', asy
     expect(await messageCount(channel.id)).toBe(0);
 });
 
+test('starting it again after a lost response returns the first answer and posts nothing', async () => {
+    const input = { members: ['peer'], name: 'lost-response', nonce: 'lost-response-start' };
+    const first = await start(input);
+
+    expect(await start(input)).toEqual(first);
+
+    const { channel } = first.body as { channel: { id: string } };
+    expect(await messageCount(channel.id)).toBe(1);
+    expect(await start({ ...input, content: 'Something else.' })).toMatchObject({
+        body: { code: 'SEND_FAILED' },
+        status: 409,
+    });
+    const cove = await fixture.mintRunner('run_agent_channels_cove', fixture.coveAgentId);
+    expect(
+        await fixture.post('/api/agent/channels', cove, { ...input, content: 'Why twice?' })
+    ).toMatchObject({ body: { state: 'exists' }, status: 200 });
+    expect(await messageCount(channel.id)).toBe(1);
+});
+
 test('a refused start leaves no channel behind', async () => {
     const unknown = await start({ members: ['nobody'], name: 'left-behind' });
     const lost = await start({ from: 'zzzzzzzz', members: [], name: 'left-behind' });
@@ -185,7 +204,13 @@ test('server info lists channels and Projects apart, with home Captains', async 
     expect(directory.total).toEqual({ agents: 0, channels: 1, humans: 0, projects: 1 });
 });
 
-async function start(input: { content?: string; from?: string; members: string[]; name: string }) {
+async function start(input: {
+    content?: string;
+    from?: string;
+    members: string[];
+    name: string;
+    nonce?: string;
+}) {
     return await fixture.post('/api/agent/channels', runner, {
         content: 'Why twice?',
         nonce: crypto.randomUUID(),
