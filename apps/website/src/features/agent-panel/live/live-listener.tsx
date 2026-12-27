@@ -1,8 +1,11 @@
 import * as React from 'react';
+import { useWindowSplit } from '../../../hooks/desktop-panes/use-window-split.ts';
 import { useSubscriptionRestart } from '../../../hooks/realtime/use-subscription-restart.ts';
 import { useTask } from '../../../hooks/tasks/use-task.ts';
+import { useViewportBelow } from '../../../hooks/use-viewport-below.ts';
 import { hausTrpc } from '../../../lib/haus-server.tsx';
 import { type AgentPanelSubject, agentPanelKey } from '../agent-panel-model.ts';
+import { panelTakesOverBelow } from '../panel-widths.ts';
 import { setLiveTarget } from './live-state.ts';
 
 export function LiveListener({
@@ -36,13 +39,20 @@ function Activity({
     serverId: string;
     panelKey: string;
 }) {
+    const split = useWindowSplit();
+    const coversChat = useViewportBelow(panelTakesOverBelow);
     const restart = useSubscriptionRestart('browser.onLive', serverId, undefined, agentId);
     const { reset } = hausTrpc.browser.onLive.useSubscription(
         { serverId, agentId },
         {
             enabled: restart.open,
             onStarted: restart.started,
-            onData: (target) => setLiveTarget(panelKey, target),
+            onData: (target) =>
+                setLiveTarget(
+                    panelKey,
+                    target,
+                    !split && !coversChat && !document.hidden && document.hasFocus()
+                ),
             onComplete: () => {
                 setLiveTarget(panelKey, null);
                 restart.completed(reset);

@@ -10,6 +10,7 @@ export function LiveStage({
     control,
     error,
     inputLabel,
+    onGiveBack,
     keyboard,
     ready,
     send,
@@ -19,6 +20,7 @@ export function LiveStage({
     control: boolean;
     error: string;
     inputLabel: string;
+    onGiveBack?: () => void;
     keyboard: React.RefObject<HTMLTextAreaElement | null>;
     ready: boolean;
     send: (action: LiveAction) => void;
@@ -33,13 +35,20 @@ export function LiveStage({
             {control ? (
                 <textarea
                     {...screenInput(send, canvas)}
+                    onKeyDownCapture={(event) => {
+                        if (onGiveBack && event.key === 'Escape' && event.shiftKey) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            onGiveBack();
+                        }
+                    }}
                     aria-label={inputLabel}
                     autoCapitalize="off"
                     autoComplete="off"
                     autoCorrect="off"
                     spellCheck={false}
                     ref={keyboard}
-                    className="absolute inset-0 size-full touch-none resize-none opacity-0"
+                    className="absolute inset-0 size-full cursor-default touch-none resize-none opacity-0"
                 />
             ) : null}
             {!ready ? (

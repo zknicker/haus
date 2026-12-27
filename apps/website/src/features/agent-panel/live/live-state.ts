@@ -27,14 +27,19 @@ function emit() {
         notify();
     }
 }
-export function setLiveTarget(key: string, target: LiveTarget | null) {
+export function setLiveTarget(key: string, target: LiveTarget | null, canPreview = false) {
     const previous = panels.get(key);
     if (target) {
         const keep =
             previous?.target.computerId === target.computerId &&
             previous.target.agentId === target.agentId &&
             previous.target.serverId === target.serverId;
-        panels.set(key, { target, key, opened: keep && previous.opened });
+        const preview =
+            canPreview &&
+            target.surface === 'browser' &&
+            target.phase === 'request' &&
+            (!keep || previous.target.phase !== 'request');
+        panels.set(key, { target, key, opened: preview || (keep && previous.opened) });
     } else if (!panels.delete(key)) {
         return;
     }
