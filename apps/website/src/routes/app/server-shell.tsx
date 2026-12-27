@@ -156,6 +156,7 @@ const ServerSidebar = React.memo(function ServerSidebar({
                         settingsShortcut={desktop ? '⌘,' : undefined}
                     />
                     <HausUpdateFooterContainer slug={slug} />
+                    <CapySidebarNav serverId={serverId} slug={slug} />
                 </div>
             }
             markHref={serverRoute(slug)}
@@ -164,14 +165,7 @@ const ServerSidebar = React.memo(function ServerSidebar({
             <ShellSidebarPage
                 ariaLabel="Server"
                 header={
-                    <>
-                        <CapySidebarHeader
-                            canOperate={canOperate}
-                            serverId={serverId}
-                            slug={slug}
-                        />
-                        <CapySidebarNav serverId={serverId} slug={slug} />
-                    </>
+                    <CapySidebarHeader canOperate={canOperate} serverId={serverId} slug={slug} />
                 }
                 value="server"
             >

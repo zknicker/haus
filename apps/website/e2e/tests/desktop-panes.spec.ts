@@ -6,7 +6,7 @@ import {
     openDesktopWindow,
     sendDesktopEvent,
 } from '../support/desktop-browser-stub.ts';
-import { createTestServer, openChannel, openSection, sectionLink } from '../support/server.ts';
+import { createTestServer, openChannel, openSection } from '../support/server.ts';
 import { expect, test } from '../support/test.ts';
 
 test('the sidebar navigates the window in place, and Back and Forward walk it', async ({
@@ -62,7 +62,7 @@ test('a page opens on the right, the sidebar keeps to the left, and close drops 
     const taskRow = page.getByRole('row', { name: /^Pane task(,|$)/u });
 
     await expect(chatComposer).toBeVisible();
-    await sectionLink(page, 'Work').click({ modifiers: ['ControlOrMeta'] });
+    await openSection(page, 'Work', { modifiers: ['ControlOrMeta'] });
     await expect(trail(right)).toContainText('Work');
     await expect(right).toHaveAttribute('data-focused', 'true');
     await expect(chatComposer).toBeVisible();
@@ -109,7 +109,7 @@ test('closing the left side keeps the right page mounted', async ({ page }) => {
     const right = desktopPane(page, 'secondary');
     const chatComposer = left.getByRole('textbox', { name: 'Message all' });
     await expect(chatComposer).toBeVisible();
-    await sectionLink(page, 'Work').click({ modifiers: ['ControlOrMeta'] });
+    await openSection(page, 'Work', { modifiers: ['ControlOrMeta'] });
     await expect(trail(right)).toContainText('Work');
     await right.evaluate((pane) => pane.setAttribute('data-e2e-pane', 'right'));
     await right

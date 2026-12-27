@@ -1707,45 +1707,6 @@
         text-align: start;
     }
 
-    /*
-     * The four sections under Search (features/capy-shell/capy-sidebar-nav.tsx):
-     * equal boxes across the sidebar, on the rows' inset and corner. Resting
-     * glyphs are muted; hover and the current section take the rows' fill.
-     */
-    .capy-sidebar-nav {
-        display: grid;
-        flex-shrink: 0;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: calc(var(--spacing) * 0.5);
-        padding-inline: calc(var(--spacing-compact) * 3);
-    }
-
-    .button.capy-sidebar-nav__item {
-        --button-fg: var(--chrome-glyph-ink);
-        width: auto;
-        height: var(--chrome-field-height);
-        border-radius: calc(var(--radius) * 1.5 + var(--sidebar-mark-inset));
-        overflow: visible;
-    }
-
-    @media (hover: hover) {
-        .button.capy-sidebar-nav__item:hover {
-            --button-fg: var(--foreground);
-        }
-    }
-
-    .button.capy-sidebar-nav__item[aria-current="page"] {
-        --button-bg: var(--default);
-        --button-fg: var(--foreground);
-    }
-
-    .button.capy-sidebar-nav__item svg:not([data-slot="spinner"] svg) {
-        width: var(--chrome-glyph-size);
-        height: var(--chrome-glyph-size);
-        margin: 0;
-    }
-
-    /* The sidebar's foot, on the rows' inset: you, then an update or an offline device when there is one. */
     .sidebar__footer:has(> .capy-sidebar-footer) {
         padding-inline: calc(var(--spacing-compact) * 3);
     }

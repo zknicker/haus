@@ -3,7 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { appProtocolHeaders, appProtocolVersion } from '@haus/api/app-protocol';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createTRPCClient, httpLink } from '@trpc/client';
 import type { HausRouter } from '../../../server/src/haus-api/router.ts';
 import { type E2eIdentity, signInAsAppHuman } from './app-session.ts';
@@ -63,7 +63,11 @@ export async function openChannel(page: Page, name: string) {
     await page.getByRole('row', { exact: true, name }).click();
 }
 
-export async function openSection(page: Page, name: string) {
+export async function openSection(
+    page: Page,
+    name: string,
+    options?: Parameters<Locator['click']>[0]
+) {
     if (name === 'Chat') {
         const back = page.getByRole('row', { exact: true, name: 'Back to chat' });
         if (await back.isVisible().catch(() => false)) {
@@ -75,17 +79,15 @@ export async function openSection(page: Page, name: string) {
         await openSettings(page);
         return;
     }
-    await sectionLink(page, name).click();
-}
-
-export function sectionLink(page: Page, name: string) {
     if (name === 'Search') {
-        return page.getByRole('button', { exact: true, name: 'Search' });
+        await page.getByRole('button', { exact: true, name: 'Search' }).click();
+        return;
     }
-    return page.getByRole('navigation', { name: 'Sections' }).getByRole('link', {
-        exact: true,
-        name,
-    });
+    await page.getByRole('button', { name: /^Sections\b/u }).click();
+    await page
+        .getByRole('menu', { name: 'Sections' })
+        .getByRole('menuitem', { exact: true, name })
+        .click(options);
 }
 
 export async function openSettings(page: Page) {
