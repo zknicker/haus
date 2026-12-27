@@ -19,7 +19,7 @@ struct MessageRowAccessibilityActions {
     static func forMessage(
         _ message: MessagePresentation,
         canReplyInline: Bool,
-        onReact: @escaping () -> Void,
+        onReact: (() -> Void)?,
         onReply: @escaping () -> Void,
         onViewTurnDetails: (() -> Void)? = nil
     ) -> Self {
@@ -61,6 +61,9 @@ extension View {
         accessibilityElement(children: .ignore)
             .accessibilityLabel(MessageRowAccessibilityLabel.label(for: message))
             .accessibilityActions {
+                if message.canAddAndSend {
+                    Button("Add and send") { FailedSendRoutes.addAndSend?(message.id) }
+                }
                 if message.isSendFailed {
                     Button("Try Again") { FailedSendRoutes.retry?(message.id) }
                     Button("Delete Message") { FailedSendRoutes.delete?(message.id) }

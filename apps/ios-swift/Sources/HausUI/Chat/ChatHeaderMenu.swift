@@ -20,7 +20,7 @@ struct ChatHeaderMenu: View {
     }
 }
 
-/// The Chat's actions as system toolbar items, for stock chrome: Files on a Project, Call on a
+/// The Chat's actions as system toolbar items, for stock chrome: Files on a channel, Call on a
 /// Captain chat, then More. The system draws them as one capsule, in the trailing rail wherever
 /// bars are vertical.
 struct ChatHeaderToolbar: ToolbarContent {

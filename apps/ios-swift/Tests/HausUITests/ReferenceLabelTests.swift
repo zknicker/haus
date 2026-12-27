@@ -64,7 +64,7 @@ struct ReferenceLabelShapingTests {
     @Test func stripsEverySigilTheMarkdownCarries() {
         #expect(ReferenceLabel.display("@Ada Lovelace", kind: .human) == "Ada Lovelace")
         #expect(ReferenceLabel.display("$design", kind: .skill) == "Design")
-        #expect(ReferenceLabel.display("#product", kind: .channel) == "Product")
+        #expect(ReferenceLabel.display("#launch-plans", kind: .channel) == "launch-plans")
         // A path reference keeps its link text as written, sigil aside — it is
         // not a skill even when it points at one.
         #expect(ReferenceLabel.display("$ui", kind: .file) == "ui")

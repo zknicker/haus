@@ -254,8 +254,7 @@ enum ComposerDraftText {
             id: wire.id,
             kind: wire.kind,
             label: ReferenceLabel.display(option?.label ?? label, kind: wire.kind, id: wire.id),
-            avatarURL: option?.avatarURL,
-            channelAppearance: option?.channelAppearance
+            avatarURL: option?.avatarURL
         )
     }
 

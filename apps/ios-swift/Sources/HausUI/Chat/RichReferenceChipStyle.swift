@@ -54,25 +54,21 @@ enum RichReferenceChipInk {
     /// nearest thing iOS has to the App's anchor color.
     static var linkText: UIColor { .link }
 
-    /// A brand reads in its brand's ink, an Agent in the App's accent, a channel
-    /// in its own configured color, and a skill in the App's dedicated purple.
-    /// A channel with no preset, and every other kind, reads as ordinary ink —
-    /// which is what the App's default chip foreground resolves to in both
-    /// themes.
+    /// A brand reads in its brand's ink, an Agent in the App's accent, and a
+    /// skill in the App's dedicated purple. Every other kind reads as ordinary
+    /// ink — which is what the App's default chip foreground resolves to in
+    /// both themes.
     ///
     /// This is the whole reference now: the App's chip is the transparent
     /// `tertiary` shell, so the ink and the dotted rule under it carry the
     /// identity that a ground used to. In the viewer's own bubble an Agent
     /// takes the bubble's ink, as desktop maps the accent's soft foreground
-    /// there; a brand, a Channel's colour and a Skill keep theirs.
+    /// there; a brand and a Skill keep theirs.
     static func labelTint(for reference: RichReferencePresentation, isOnBubbleInk: Bool = false) -> UIColor {
         if case .brandGlyph(_, let brand) = reference.mark { return brandTint(brand) }
         if reference.kind == .agent { return isOnBubbleInk ? bodyText : accentReference }
         if reference.kind == .skill { return skillReference }
-        guard reference.kind == .channel, let preset = preset(for: reference) else {
-            return .label
-        }
-        return dynamic(light: preset.light, dark: preset.dark)
+        return .label
     }
 
     /// The App's `--accent-soft-foreground`, which its Agent chips take from
@@ -92,24 +88,13 @@ enum RichReferenceChipInk {
         dynamic(light: SkillReferenceInk.light, dark: SkillReferenceInk.dark)
     }
 
-    /// The App derives the mark's box from the glyph tint at 11% light / 13%
-    /// dark; an unset or unknown color renders the neutral `default` token.
-    static func markGround(for appearance: ChannelAppearance) -> UIColor {
-        guard let preset = ChannelColorPalette.preset(for: appearance.color) else {
-            return UIColor { traits in
-                UIColor.label
-                    .resolvedColor(with: traits)
-                    .withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.12 : 0.075)
-            }
+    /// `ChannelIconBox`'s neutral box.
+    static var channelMarkGround: UIColor {
+        UIColor { traits in
+            UIColor.label
+                .resolvedColor(with: traits)
+                .withAlphaComponent(traits.userInterfaceStyle == .dark ? 0.12 : 0.075)
         }
-        return dynamic(light: preset.light.opacity(0.11), dark: preset.dark.opacity(0.13))
-    }
-
-    static func markTint(for appearance: ChannelAppearance) -> UIColor {
-        guard let preset = ChannelColorPalette.preset(for: appearance.color) else {
-            return .secondaryLabel
-        }
-        return dynamic(light: preset.light, dark: preset.dark)
     }
 
     /// `AvatarView`'s initials look: a muted disc under the accent tint.
@@ -144,14 +129,7 @@ enum RichReferenceChipInk {
         if reference.kind == .skill {
             return NSColor(SkillReferenceInk.light)
         }
-        guard reference.kind == .channel, let preset = preset(for: reference) else {
-            return .labelColor
-        }
-        return NSColor(preset.light)
+        return .labelColor
     }
     #endif
-
-    private static func preset(for reference: RichReferencePresentation) -> ChannelColorPreset? {
-        ChannelColorPalette.preset(for: (reference.channelAppearance ?? .default).color)
-    }
 }

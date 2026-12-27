@@ -34,8 +34,8 @@ public enum MentionPresentationKind: CaseIterable, Hashable, Sendable {
 public enum RichReferenceMark: Hashable, Sendable {
     /// An identity's picture, falling back to its initials.
     case avatar(URL?)
-    /// A channel's glyph in its own colored box.
-    case channel(ChannelAppearance)
+    /// The hash in its muted box.
+    case channel
     /// A flat glyph in the label's own ink.
     case glyph(HausIconName)
     /// A brand's own glyph, in the brand's ink rather than the label's — the
@@ -57,8 +57,6 @@ public struct MentionOptionPresentation: Identifiable, Hashable, Sendable {
     public let detail: String?
     public let kind: MentionPresentationKind
     public let avatarURL: URL?
-    /// A channel option's live appearance. Nil for every other kind.
-    public let channelAppearance: ChannelAppearance?
 
     public init(
         id: String,
@@ -66,8 +64,7 @@ public struct MentionOptionPresentation: Identifiable, Hashable, Sendable {
         label: String,
         detail: String?,
         kind: MentionPresentationKind,
-        avatarURL: URL?,
-        channelAppearance: ChannelAppearance? = nil
+        avatarURL: URL?
     ) {
         self.id = id
         self.insertText = insertText
@@ -75,7 +72,6 @@ public struct MentionOptionPresentation: Identifiable, Hashable, Sendable {
         self.detail = detail
         self.kind = kind
         self.avatarURL = avatarURL
-        self.channelAppearance = channelAppearance
     }
 }
 
@@ -142,9 +138,6 @@ public struct RichReferencePresentation: Hashable, Sendable {
     public let kind: MentionPresentationKind
     public let label: String
     public let avatarURL: URL?
-    /// A channel reference's live appearance. Nil for every other kind, and
-    /// nil for a channel the app cannot currently resolve.
-    public let channelAppearance: ChannelAppearance?
     /// A shared artifact's file-kind glyph once its metadata has loaded. Nil
     /// for every other kind, and the generic document glyph until then.
     public let fileGlyph: HausIconName?
@@ -154,14 +147,12 @@ public struct RichReferencePresentation: Hashable, Sendable {
         kind: MentionPresentationKind,
         label: String,
         avatarURL: URL?,
-        channelAppearance: ChannelAppearance? = nil,
         fileGlyph: HausIconName? = nil
     ) {
         self.id = id
         self.kind = kind
         self.label = label
         self.avatarURL = avatarURL
-        self.channelAppearance = channelAppearance
         self.fileGlyph = fileGlyph
     }
 
@@ -183,12 +174,11 @@ public struct RichReferencePresentation: Hashable, Sendable {
     }
 
     /// The mark this reference draws. Derived rather than stored: an identity
-    /// carries a URL and a channel an appearance, and every other kind is
-    /// named by its kind alone.
+    /// carries a URL, and every other kind is named by its kind alone.
     public var mark: RichReferenceMark {
         switch kind {
         case .agent, .human: .avatar(avatarURL)
-        case .channel: .channel(channelAppearance ?? .default)
+        case .channel: .channel
         case .app, .plugin: overrideMark ?? .glyph(.capability)
         case .directory: .glyph(.folder)
         case .file: .glyph(.document)

@@ -32,7 +32,7 @@ struct AttachmentImageTileRegistryTests {
         #expect(registry.revision == 2)
     }
 
-    /// The case seen in #all: a 96pt generated avatar settling out of the
+    /// The case seen in a channel: a 96pt generated avatar settling out of the
     /// 240x180 placeholder changes the hero box, and a square never does.
     @Test func aSmallImageChangesTheHeroBoxButNotAStripSquare() {
         let settled = AttachmentImageTileSize.fitted(pixelWidth: 256, pixelHeight: 256, scale: 3)

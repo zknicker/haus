@@ -79,6 +79,23 @@ struct TranscriptRowPolicyTests {
         #expect(actions.actions == [.reply, .copyText])
     }
 
+    @Test func aChannelTheReaderHasNotJoinedOffersOnlyReading() {
+        let message = MessagePresentation(
+            id: "m1",
+            author: MessageAuthorPresentation(id: "a", name: "Blippy", avatarURL: nil),
+            content: "Hello",
+            createdAt: .now
+        )
+        let actions = MessageRowAccessibilityActions.forMessage(
+            message,
+            canReplyInline: false,
+            onReact: nil,
+            onReply: {}
+        )
+        #expect(actions.onReact == nil)
+        #expect(actions.actions == [.copyText])
+    }
+
     @Test func aPendingMessageOffersNoActions() {
         let message = MessagePresentation(
             id: "m1",

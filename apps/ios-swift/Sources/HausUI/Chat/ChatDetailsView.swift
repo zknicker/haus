@@ -1,16 +1,14 @@
 import SwiftUI
 
-/// Read-only details for the currently selected Chat.
-///
-/// This is deliberately a presentation of the existing Chat and Server
-/// snapshots. It does not create a second participant or chat configuration
-/// model on the device.
+/// Details for the currently selected Chat, from the existing Chat and Server
+/// snapshots: a channel's members, or a Captain's activity.
 public struct ChatDetailsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openCaptainProfile) private var openCaptainProfile
 
     private let chat: ChatDestination
     private let server: ServerPresentation
+    private let membership: ChannelMembership?
     private let currentActivity: AgentActivityPresentation?
     private let loadAgentActivity: @Sendable (String) async throws -> [AgentActivityPresentation]
     private let agentWakePause: (String) -> AgentWakePausePresentation?
@@ -18,9 +16,11 @@ public struct ChatDetailsView: View {
     @State private var historyState = ActivityHistoryState.idle
     @State private var stoppedClaimsState = AgentStoppedClaimsState.loading
 
+    /// - Parameter membership: a channel's members; nil for every other Chat.
     public init(
         chat: ChatDestination,
         server: ServerPresentation,
+        membership: ChannelMembership? = nil,
         currentActivity: AgentActivityPresentation? = nil,
         loadAgentActivity: @escaping @Sendable (String) async throws -> [AgentActivityPresentation] = { _ in [] },
         agentWakePause: @escaping (String) -> AgentWakePausePresentation? = { _ in nil },
@@ -29,6 +29,7 @@ public struct ChatDetailsView: View {
         self.stoppedClaims = stoppedClaims
         self.chat = chat
         self.server = server
+        self.membership = membership
         self.currentActivity = currentActivity
         self.loadAgentActivity = loadAgentActivity
         self.agentWakePause = agentWakePause
@@ -43,14 +44,8 @@ public struct ChatDetailsView: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
 
-                // Same "About" shape as an Agent profile. A channel with no
-                // description shows nothing rather than a placeholder.
-                if let description = chat.durableChat?.description {
-                    Section("About") {
-                        Text(description)
-                            .font(.body)
-                            .foregroundStyle(.primary)
-                    }
+                if let membership {
+                    ChannelMembersSection(membership: membership)
                 }
 
                 if case .captainChat(let agent) = chat.kind {
@@ -183,7 +178,7 @@ public struct ChatDetailsView: View {
     private var statusLine: some View {
         switch chat.kind {
         case .channel:
-            Text("Project · \(server.name)")
+            Text("Channel · \(server.name)")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         case .captainChat(let agent):
@@ -200,8 +195,8 @@ public struct ChatDetailsView: View {
         switch chat.kind {
         case .channel:
             // The hero sits where a DM's circular Agent avatar sits, so it keeps
-            // the circle and only takes the channel's glyph and tint.
-            ChannelIconBox(appearance: chat.appearance, size: 72, glyphSize: 32, shape: .circle)
+            // the circle.
+            ChannelIconBox(size: 72, glyphSize: 32, shape: .circle)
         case .captainChat(let agent):
             AvatarView(
                 name: agent.name,
@@ -253,7 +248,14 @@ private extension AgentActivityState {
 #Preview("Channel details") {
     ChatDetailsView(
         chat: .durableChat(ChatFixtures.chats[1]),
-        server: ChatFixtures.server
+        server: ChatFixtures.server,
+        membership: ChannelMembership(
+            members: [ChannelPreviewFixtures.zach, ChannelPreviewFixtures.blippy],
+            outsiders: [ChannelPreviewFixtures.tiny, ChannelPreviewFixtures.mia],
+            viewer: ChannelPreviewFixtures.zach.member,
+            add: { _ in },
+            remove: { _ in }
+        )
     )
 }
 

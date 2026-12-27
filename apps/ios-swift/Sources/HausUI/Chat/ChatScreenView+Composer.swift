@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The Chat canvas's composer: its place sets the placeholder ("Reply" with a Captain, "Message
-/// #name" in a Project).
+/// #name" in a channel).
 extension ChatScreenView {
     /// The composer floats over the transcript rather than capping it, so glass has live content
     /// to refract. The inset reserves the resting pill as the transcript's scroll clearance; a
@@ -17,26 +17,36 @@ extension ChatScreenView {
         VStack(spacing: 0) {
             WorkPillSlot(state: workPill, open: onOpenWork)
             ChatComposerStatus(peerAgentID: chat.kind.peerAgentID)
-            MessageComposerView(
-                text: $draft,
-                interaction: composerInteraction,
-                place: composerTask == nil ? chat.kind.composerPlace(title: chat.title) : .steeringTask,
-                isTextFocused: $isComposerFocused,
-                allowsAttachments: chat.durableChat != nil,
-                mentionOptions: mentionOptions,
-                inlineReply: composerInlineReply,
-                onCancelInlineReply: { inlineReply = nil },
-                taskChip: composerTask,
-                onClearTaskChip: onClearComposerTask,
-                transitionNamespace: composerTransitionNamespace,
-                onSend: sendMessage
-            )
+            Group {
+                if let onJoin {
+                    JoinChannelBar(join: onJoin)
+                } else {
+                    messageComposer
+                }
+            }
             // The shell ignores the keyboard, so this inset is the canvas's only keyboard
             // response. Each reading arrives in its own transaction: the keyboard's curve
             // for a rise or fall, none while a finger drags the keyboard down.
             .padding(.bottom, chatBottomInset)
             .openingEntrance(.composer)
         }
+    }
+
+    private var messageComposer: some View {
+        MessageComposerView(
+            text: $draft,
+            interaction: composerInteraction,
+            place: composerTask == nil ? chat.kind.composerPlace(title: chat.title) : .steeringTask,
+            isTextFocused: $isComposerFocused,
+            allowsAttachments: chat.durableChat != nil,
+            mentionOptions: mentionOptions,
+            inlineReply: composerInlineReply,
+            onCancelInlineReply: { inlineReply = nil },
+            taskChip: composerTask,
+            onClearTaskChip: onClearComposerTask,
+            transitionNamespace: composerTransitionNamespace,
+            onSend: sendMessage
+        )
     }
 
     /// The keyboard reaches this screen as a bottom safe-area inset from the shell. Freezing that
@@ -93,7 +103,7 @@ extension ChatKind {
 
     func composerPlace(title: String) -> ComposerPlace {
         switch self {
-        case .channel: .project(name: title)
+        case .channel: .channel(name: title)
         case .captainChat: .captain
         case .humanDirectMessage: .person(name: title)
         }

@@ -125,7 +125,7 @@ enum MentionPickerLayout {
     static func title(for kind: MentionPresentationKind) -> String {
         switch kind {
         case .agent: "Captains"
-        case .channel: "Projects"
+        case .channel: "Channels"
         case .human: "Humans"
         case .skill: "Skills"
         // Reference-only kinds never reach a picker section.

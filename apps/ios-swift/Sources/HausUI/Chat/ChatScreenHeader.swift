@@ -32,6 +32,22 @@ public struct ChatHeaderMenuAction: Identifiable, Sendable {
         self.perform = perform
     }
 
+    /// What a channel's members change about it. Renaming and archiving are
+    /// open to anyone; joining and leaving swap places.
+    public static func channel(
+        isMember: Bool,
+        perform: @escaping @MainActor @Sendable (ChannelMenuCommand) -> Void
+    ) -> [Self] {
+        let commands: [ChannelMenuCommand] = [.rename, isMember ? .leave : .join, .archive]
+        return commands.map { command in
+            ChatHeaderMenuAction(
+                id: "channel-\(command.rawValue)",
+                title: command.title,
+                systemImage: command.systemImage
+            ) { perform(command) }
+        }
+    }
+
     /// Stop on a Captain DM, in the phase the Server's answers put it.
     static func captainStop(_ phase: CaptainStopPhase, confirm: @escaping @MainActor @Sendable () -> Void) -> Self {
         ChatHeaderMenuAction(
@@ -45,17 +61,42 @@ public struct ChatHeaderMenuAction: Identifiable, Sendable {
     }
 }
 
+public enum ChannelMenuCommand: String, Sendable {
+    case rename
+    case join
+    case leave
+    case archive
+
+    var title: String {
+        switch self {
+        case .rename: "Rename…"
+        case .join: "Join channel"
+        case .leave: "Leave channel"
+        case .archive: "Archive channel"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .rename: "pencil"
+        case .join: "person.badge.plus"
+        case .leave: "rectangle.portrait.and.arrow.right"
+        case .archive: "archivebox"
+        }
+    }
+}
+
 /// The Chat canvas's header. With custom chrome it floats: a glass back circle, the centered
 /// identity, and one two-line menu circle, with live work centered under the identity. A Captain
 /// chat stacks its identity (`CaptainHeaderIdentity`) and the circles center on its mark, under
 /// either chrome and at every width; under stock bars the system keeps Back and the header has no
-/// back circle. A Project's bare glyph or a person's avatar leads the name inline. With stock
-/// chrome a Project's or person's identity and live work lead the column, and the system draws
+/// back circle. A channel's bare hash or a person's avatar leads the name inline. With stock
+/// chrome a channel's or person's identity and live work lead the column, and the system draws
 /// Back and the actions (`ChatHeaderToolbar`).
 /// While Server is unreachable the title reads "Connecting…" (`ConnectionOutage`).
 struct ChatScreenHeader: View {
     static let identitySide: CGFloat = 28
-    /// A Project's glyph sits in the title's line at the title's size, with no box around it.
+    /// A channel's hash sits in the title's line at the title's size, with no box around it.
     static let channelGlyphSide: CGFloat = 17
 
     let chat: ChatDestination
@@ -205,7 +246,7 @@ struct ChatScreenHeader: View {
     }
 
     /// The Captain whose chat shows the stacked identity, at every width and under either chrome.
-    /// People and Projects keep the inline identity, whose avatar or glyph sits in the title's line.
+    /// People and channels keep the inline identity, whose avatar or glyph sits in the title's line.
     private var stackedCaptain: AgentPresentation? {
         guard case .captainChat(let agent) = chat.kind else { return nil }
         return agent
@@ -222,7 +263,9 @@ struct ChatScreenHeader: View {
         let side = isDense ? denseMark : Self.identitySide
         switch chat.kind {
         case .channel:
-            ChannelGlyph(appearance: chat.appearance, size: isDense ? denseMark * 0.8 : Self.channelGlyphSide)
+            HausIcon(.channel, size: isDense ? denseMark * 0.8 : Self.channelGlyphSide, weight: 1.5)
+                .foregroundStyle(HausPlatformColor.mutedInk)
+                .accessibilityHidden(true)
         case .captainChat(let agent):
             CaptainAvatarMark(name: agent.name, url: agent.avatarURL, side: side)
         case .humanDirectMessage(let human):

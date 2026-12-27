@@ -79,10 +79,7 @@ struct MentionPickerRow: View {
     private var mark: some View {
         switch option.kind {
         case .channel:
-            ChannelIconBox(
-                appearance: option.channelAppearance ?? .default,
-                size: MentionPickerLayout.markSize
-            )
+            ChannelIconBox(size: MentionPickerLayout.markSize)
         case .skill:
             // The transcript chip's Skill mark, in `ChannelIconBox`'s own box: the
             // same neutral ground, the same `box / 3` corner, the same glyph

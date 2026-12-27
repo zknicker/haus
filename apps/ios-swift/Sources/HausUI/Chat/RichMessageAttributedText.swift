@@ -279,7 +279,7 @@ extension MentionPresentationKind {
         switch self {
         case .agent: "Captain"
         case .app: "App"
-        case .channel: "Project"
+        case .channel: "Channel"
         case .directory: "Directory"
         case .file: "File"
         case .human: "Human"

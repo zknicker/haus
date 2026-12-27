@@ -1,7 +1,7 @@
 import HausModels
 import SwiftUI
 
-/// How the header tells who is answering. A Project names its working Captains with their marks;
+/// How the header tells who is answering. A channel names its working Captains with their marks;
 /// a DM's title already names its Captain, so its pill is the thought alone.
 public enum HeaderEngagementStyle: Sendable, Equatable {
     case roster
