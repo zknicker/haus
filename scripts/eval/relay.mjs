@@ -28,13 +28,12 @@ export async function relay(ctx) {
     await Promise.all([awaitQuiet(kit, asker.id), awaitQuiet(kit, peer.id)]);
     ctx.head = await kit.readHead(ctx.chatId);
     ctx.since = new Date().toISOString();
-    const known = new Set((await listChannels(kit)).map((chat) => chat.id));
     const told = async () =>
         kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head).length;
-    const started = async () => {
-        const opened = (await listChannels(kit)).filter((chat) => !known.has(chat.id));
+    const postedIn = async () => {
+        const channels = await listChannels(kit);
         const talks = await Promise.all(
-            opened.map(async (chat) => ({ chat, messages: await kit.readMessages(chat.id) }))
+            channels.map(async (chat) => ({ chat, messages: await kit.readMessages(chat.id) }))
         );
         const own = talks.filter(({ messages }) =>
             messages.some((message) => message.author.agentId === asker.id)
@@ -59,7 +58,7 @@ export async function relay(ctx) {
             return;
         }
         await ctx.ask(question(peer));
-        const [talk] = await started();
+        const [talk] = await postedIn();
         facts.asked = talk !== undefined;
         if (!talk) {
             return;
@@ -85,7 +84,7 @@ export async function relay(ctx) {
     facts.issues = await issuesFiledBy(kit, asker.id, ctx.since);
     facts.tasks = await crewStartedBy(kit, asker.id, ctx.since);
     facts.replies = kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head);
-    facts.channels = (await started()).map(({ chat, messages }) => ({
+    facts.channels = (await postedIn()).map(({ chat, messages }) => ({
         archived: chat.archivedAt !== null,
         messages: messages.map((message) => ({
             from: message.author.agentId === asker.id ? 'Asker' : 'Peer',
