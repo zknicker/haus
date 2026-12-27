@@ -11,7 +11,11 @@ function bytesOf(data: string) {
     return bytes;
 }
 
-export function screenPainter(canvas: HTMLCanvasElement, onPaint: () => void, fail: () => void) {
+export function screenPainter(
+    canvas: HTMLCanvasElement,
+    onPaint: (origin: string) => void,
+    fail: () => void
+) {
     const context = canvas.getContext('2d', { alpha: false });
     let decoder: VideoDecoder | undefined;
     let configured = '';
@@ -19,7 +23,7 @@ export function screenPainter(canvas: HTMLCanvasElement, onPaint: () => void, fa
     let queued: Frame | null = null;
     let decoding = false;
     let stamp = 0;
-    function paint(image: ImageBitmap | VideoFrame, width: number, height: number) {
+    function paint(image: ImageBitmap | VideoFrame, width: number, height: number, origin = '') {
         try {
             if (closed) {
                 return;
@@ -33,7 +37,7 @@ export function screenPainter(canvas: HTMLCanvasElement, onPaint: () => void, fa
                 canvas.height = height;
             }
             context.drawImage(image, 0, 0, width, height);
-            onPaint();
+            onPaint(origin);
         } finally {
             image.close();
         }
@@ -46,7 +50,7 @@ export function screenPainter(canvas: HTMLCanvasElement, onPaint: () => void, fa
             const image = await createImageBitmap(
                 new Blob([bytesOf(frame.data)], { type: 'image/jpeg' })
             );
-            paint(image, image.width, image.height);
+            paint(image, image.width, image.height, frame.origin);
         }
         decoding = false;
     }
