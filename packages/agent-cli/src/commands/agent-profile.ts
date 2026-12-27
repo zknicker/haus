@@ -36,7 +36,7 @@ export const PROFILE_SUBCOMMANDS: SubCommand[] = [
         examples: [
             'haus profile update --description "Resident systems investigator"',
             'haus profile update --conversation-style "Dry wit, nautical asides, never more than one per reply"',
-            'haus profile update --conversation-style - < style.md',
+            'haus profile update --conversation-style - <<< "Short answers, no preamble."',
             'haus profile update --emoji 🦊',
             'haus profile update --clear-conversation-style --clear-emoji',
         ],

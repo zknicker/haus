@@ -64,7 +64,7 @@ describe('runner server link', () => {
         ).toEqual({
             content: [
                 {
-                    text: 'Error: haus must run as its own command, not inside a pipeline, list, substitution, or redirection, and with literal arguments.\nCode: HAUS_NOT_ALONE\nNext action: run `haus` as its own command.',
+                    text: 'Error: haus must run as its own command, not inside a pipeline, list, substitution, or redirection, and with literal arguments.\nCode: HAUS_NOT_ALONE\nNext action: run `haus` as its own command. Give it text on stdin with a quoted heredoc or <<< "text".',
                     type: 'text',
                 },
             ],

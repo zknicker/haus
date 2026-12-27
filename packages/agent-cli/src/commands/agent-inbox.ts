@@ -26,7 +26,7 @@ export const INBOX_SUBCOMMANDS: SubCommand[] = [
         examples: [
             'haus inbox check',
             'haus inbox check --view mentions',
-            'haus inbox check --before <key>',
+            'haus inbox check --before "<key>"',
         ],
         flags: [
             { name: '--view', valueName: '<view>', description: 'unread (default) or mentions' },

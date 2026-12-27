@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { commandGroups } from '@haus/agent-cli';
 import { routeBashCommand } from './haus-command.ts';
 
 describe('routeBashCommand', () => {
@@ -61,4 +62,19 @@ describe('routeBashCommand', () => {
     ])('sends a command without haus to the machine: %j', async (command) => {
         expect(await routeBashCommand(command)).toEqual({ kind: 'machine' });
     });
+});
+
+test('every example in the CLI help is a command Haus runs', async () => {
+    const examples = Object.values(commandGroups)
+        .flat()
+        .flatMap((subcommand) => subcommand.examples ?? [])
+        .filter((example) => example.startsWith('haus '));
+    const routes = await Promise.all(
+        examples.map(async (example) => ({ example, route: await routeBashCommand(example) }))
+    );
+
+    expect(examples.length).toBeGreaterThan(50);
+    expect(
+        routes.flatMap(({ example, route }) => (route.kind === 'haus' ? [] : [example]))
+    ).toEqual([]);
 });
