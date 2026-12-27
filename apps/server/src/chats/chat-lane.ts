@@ -128,10 +128,16 @@ async function refuseOutsideChannel(
     outside: { captains: ChannelLane['everyone']; lane: ChannelLane }
 ) {
     const people = await listPeopleOutsideChannel(db, input);
-    const names = [...outside.captains.map((agent) => `@${agent.handle}`), ...people];
-    if (names.length > 0) {
-        throw new MentionOutsideChannelError({ channel: outside.lane.name, names });
+    if (outside.captains.length + people.length === 0) {
+        return;
     }
+    throw new MentionOutsideChannelError({
+        channel: outside.lane.name,
+        handles: [...outside.captains, ...people].flatMap(({ handle }) => handle ?? []),
+        withoutHandle: people.flatMap(({ displayName, handle }) =>
+            handle ? [] : (displayName ?? 'Someone')
+        ),
+    });
 }
 
 async function listPeopleOutsideChannel(
@@ -142,7 +148,7 @@ async function listPeopleOutsideChannel(
     if (mentioned.length === 0) {
         return [];
     }
-    const people = await db
+    return await db
         .select({ displayName: usersTable.displayName, handle: serverMembershipsTable.handle })
         .from(serverMembershipsTable)
         .innerJoin(usersTable, eq(usersTable.id, serverMembershipsTable.userId))
@@ -162,7 +168,6 @@ async function listPeopleOutsideChannel(
                 isNull(channelMembersTable.chatId)
             )
         );
-    return people.map((person) => `@${person.handle ?? person.displayName}`);
 }
 
 async function refuseOutsideProject(

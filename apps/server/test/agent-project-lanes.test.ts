@@ -87,6 +87,29 @@ test('an Agent @mentioning a Captain outside the channel is refused, and told ho
     });
 });
 
+test('a person with no handle is named, and no command that cannot add them is offered', async () => {
+    const eve = await joinServer('eve');
+    await fixture.harness.sql`update server_memberships set handle = null where user_id = ${eve}`;
+    await fixture.harness.sql`update users set display_name = 'Eve Adams' where id = ${eve}`;
+    const ari = await fixture.mintRunner(createOpaqueId('run'), agents.ari, channel('web'));
+
+    const refused = await sendAgentMessage(ari.token, {
+        content: `[@Eve Adams](user://${eve}) and @bex can look`,
+        nonce: createOpaqueId('n'),
+        target: '#web',
+    });
+
+    expect(refused).toMatchObject({
+        body: {
+            code: 'MENTION_OUTSIDE_CHANNEL',
+            message: '@bex, Eve Adams aren’t in #web, so this won’t reach them.',
+            nextAction:
+                'Remove the @mention and send again. Eve Adams has no handle yet, so they join from the App.',
+        },
+        status: 403,
+    });
+});
+
 test('text an Agent writes may name a Captain outside the channel, who does not hear it', async () => {
     const ari = await fixture.mintRunner(createOpaqueId('run'), agents.ari, channel('web'));
     const nonce = createOpaqueId('n');

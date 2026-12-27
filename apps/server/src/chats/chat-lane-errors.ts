@@ -18,12 +18,19 @@ export class ChatLaneRefusalError extends Error {
 }
 
 export class MentionOutsideChannelError extends ChatLaneRefusalError {
-    constructor(input: { channel: string; names: readonly string[] }) {
-        const names = input.names.join(', ');
+    constructor(input: {
+        channel: string;
+        handles: readonly string[];
+        withoutHandle: readonly string[];
+    }) {
+        const handles = input.handles.map((handle) => `@${handle}`);
+        const names = [...handles, ...input.withoutHandle];
         super(
             'MENTION_OUTSIDE_CHANNEL',
-            `${names} ${input.names.length > 1 ? 'aren’t' : 'isn’t'} in #${input.channel}, so this won’t reach them.`,
-            `Add them first with haus channel add "#${input.channel}" ${input.names.join(' ')}, or remove the @mention and send again.`
+            `${names.join(', ')} ${names.length > 1 ? 'aren’t' : 'isn’t'} in #${input.channel}, so this won’t reach them.`,
+            input.withoutHandle.length > 0
+                ? `Remove the @mention and send again. ${input.withoutHandle.join(', ')} ${input.withoutHandle.length > 1 ? 'have' : 'has'} no handle yet, so they join from the App.`
+                : `Add them first with haus channel add "#${input.channel}" ${handles.join(' ')}, or remove the @mention and send again.`
         );
         this.name = 'MentionOutsideChannelError';
     }
@@ -39,6 +46,17 @@ export class PostOutsideChannelError extends ChatLaneRefusalError {
                 : 'A Task posts only in its own chat.'
         );
         this.name = 'PostOutsideChannelError';
+    }
+}
+
+export class PersonOutsideChannelError extends ChatLaneRefusalError {
+    constructor(channel: string) {
+        super(
+            'POST_OUTSIDE_CHANNEL',
+            `You’re not in #${channel}. Choose “Join channel” to write here.`,
+            'Choose “Join channel”, then try again.'
+        );
+        this.name = 'PersonOutsideChannelError';
     }
 }
 
