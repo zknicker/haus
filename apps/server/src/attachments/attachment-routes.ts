@@ -4,6 +4,7 @@ import {
     ChatArchivedError,
     ChatNotFoundError,
 } from '../chats/chat-access.ts';
+import { ChatLaneRefusalError } from '../chats/chat-lane-errors.ts';
 import { HausAuthError, type HausSessions } from '../identity/haus-sessions.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import type { ServerRuntime } from '../server-runtime.ts';
@@ -140,7 +141,7 @@ function sendAttachmentError(reply: FastifyReply, error: unknown) {
     if (error instanceof RouteError) {
         return reply.code(error.status).send({ error: error.message });
     }
-    if (error instanceof ChatAccessDeniedError) {
+    if (error instanceof ChatAccessDeniedError || error instanceof ChatLaneRefusalError) {
         return reply.code(403).send({ error: error.message });
     }
     if (error instanceof ServerAccessDeniedError) {

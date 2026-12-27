@@ -75,7 +75,7 @@ export async function seedDecisionPlace(
 
 export async function seedOpenDecision(
     harness: HausServerHarness,
-    at: DecisionPlace,
+    at: Pick<DecisionPlace, 'ownerUserId' | 'serverId'>,
     input: { askerId: string; chatId: string; createdAt?: string }
 ) {
     const { askerId, chatId } = input;

@@ -175,7 +175,7 @@ test('human reactions persist, group by emoji, hydrate for a fresh client, and s
     subscription.stop();
 });
 
-test('anyone on the Server reacts in a channel, joined or not, archived or not', async () => {
+test('members react in a channel, archived or not, and others join first', async () => {
     const anchor = await owner.trpc.chat.send.mutate({
         chatId,
         content: 'Reply reaction anchor',
@@ -231,7 +231,7 @@ test('anyone on the Server reacts in a channel, joined or not, archived or not',
             messageId: reply.message.id,
             serverId,
         })
-    ).resolves.toMatchObject({ changed: true });
+    ).rejects.toMatchObject({ data: { chatLane: { code: 'POST_OUTSIDE_CHANNEL' } } });
 
     const archived = await createTestChannel(owner, { name: 'reaction-archive', serverId });
     const archivedMessage = await owner.trpc.chat.send.mutate({

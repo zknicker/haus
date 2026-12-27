@@ -3,6 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import { connectHausDatabase, type HausConnection } from '../src/postgres/connection.ts';
 import { chatMessagesTable } from '../src/postgres/schema.ts';
 import { messageCreatedTopic } from '../src/realtime/topics.ts';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { captureTopic } from './realtime-capture.ts';
@@ -131,6 +132,7 @@ test('a channel reaches every member, and a DM between others is skipped without
 test('a revoked membership ends the stream with membership_lost on its next delivery', async () => {
     const peer = await signIn('user_events_peer');
     const peerUserId = await joinServer(peer, 'user_events_peer', 'events-peer');
+    await joinTestChannel(harness.sql, { chatId, serverId, userIds: [peerUserId] });
 
     await peer.trpc.chat.send.mutate({
         chatId,

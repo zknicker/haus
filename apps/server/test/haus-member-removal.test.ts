@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { joinTestChannel } from './channel.fixture.ts';
 import { createHausClient, type HausClient } from './haus-client.ts';
 import { type HausServerHarness, startHausServerHarness } from './haus-server-harness.ts';
 import { createTestServer } from './server.fixture.ts';
@@ -26,6 +27,7 @@ test('a removed human loses access at once while their authorship remains', asyn
     const leaver = await signIn('user_removal_leaver', ['removal-leaver@haus.test']);
     await join(leaver, 'removal-leaver@haus.test');
     const leaverUserId = await readUserId('user_removal_leaver');
+    await joinTestChannel(harness.sql, { chatId: allChatId, serverId, userIds: [leaverUserId] });
 
     await leaver.trpc.chat.send.mutate({
         chatId: allChatId,

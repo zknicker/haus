@@ -24,7 +24,11 @@ import { restoreTaskForMessage } from '../tasks/task-restore-on-message.ts';
 import type { TaskSessionReset } from '../tasks/task-session.ts';
 import type { HausUser } from '../users/haus-user.ts';
 import { readCaptainChatId, requireActiveCaptain } from './captain-chat.ts';
-import { ChatNotFoundError, requireChatWriteAccess } from './chat-access.ts';
+import {
+    ChatNotFoundError,
+    requireChatWriteAccess,
+    requireDecisionAnswerAccess,
+} from './chat-access.ts';
 import { requireMentionsInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
 import { prepareMessageCreatedEvent } from './message-created-event.ts';
@@ -78,7 +82,8 @@ export async function sendChatMessage(
             'agentId' in input ? await requireCaptainChat(tx, input) : input.chatId;
         const writeChatId = targetChatId;
 
-        const writeChat = await requireChatWriteAccess(tx, member, {
+        const requireAccess = typedBody ? requireDecisionAnswerAccess : requireChatWriteAccess;
+        const writeChat = await requireAccess(tx, member, {
             chatId: writeChatId,
             serverId: input.serverId,
         });

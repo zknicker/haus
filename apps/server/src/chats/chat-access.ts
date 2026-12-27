@@ -1,4 +1,5 @@
 import { and, eq, isNull } from 'drizzle-orm';
+import { isChannelMember } from '../channels/channel-members.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable } from '../postgres/schema.ts';
 import { requireServerMembership } from '../servers/server-access.ts';
@@ -9,6 +10,7 @@ import {
     chatTasksTable,
 } from '../tasks/task-chat-project.ts';
 import type { HausUser } from '../users/haus-user.ts';
+import { PersonOutsideChannelError } from './chat-lane-errors.ts';
 import { visibleChats } from './chat-visibility.ts';
 
 type ChatReader = Pick<HausDatabase, 'select'>;
@@ -44,6 +46,7 @@ export interface AccessibleChat {
     id: string;
     kind: 'captain' | 'channel' | 'dm' | 'task';
     lastMessageSequence: number;
+    name: string | null;
     serverId: string;
     taskProjectArchivedAt: Date | null;
     taskProjectId: string | null;
@@ -80,6 +83,18 @@ export async function requireChatAccess(
 }
 
 export async function requireChatWriteAccess(
+    db: ChatReader,
+    member: HausUser | null,
+    input: { chatId: string; serverId: string }
+) {
+    const chat = await requireDecisionAnswerAccess(db, member, input);
+    if (member && chat.kind === 'channel') {
+        await requireJoined(db, chat, member.id);
+    }
+    return chat;
+}
+
+export async function requireDecisionAnswerAccess(
     db: ChatReader,
     member: HausUser | null,
     input: { chatId: string; serverId: string }
@@ -131,6 +146,7 @@ export async function findChatAccess(
             id: chatsTable.id,
             kind: chatsTable.kind,
             lastMessageSequence: chatsTable.lastMessageSequence,
+            name: chatsTable.name,
             serverId: chatsTable.serverId,
             taskProjectArchivedAt: chatProjectsTable.archivedAt,
             taskProjectId: chatTasksTable.projectId,
@@ -159,11 +175,22 @@ export async function findChatAccess(
               id: chat.id,
               kind: chat.kind,
               lastMessageSequence: chat.lastMessageSequence,
+              name: chat.name,
               serverId: chat.serverId,
               taskProjectArchivedAt: chat.taskProjectArchivedAt,
               taskProjectId: chat.taskProjectId,
           }
         : null;
+}
+
+async function requireJoined(db: ChatReader, chat: AccessibleChat, userId: string) {
+    if (await isChannelMember(db, { chatId: chat.id, serverId: chat.serverId, userId })) {
+        return;
+    }
+    if (!chat.name) {
+        throw new Error(`Channel ${chat.id} has no name.`);
+    }
+    throw new PersonOutsideChannelError(chat.name);
 }
 
 function assertChatWritable(chat: { taskProjectArchivedAt: Date | null }) {

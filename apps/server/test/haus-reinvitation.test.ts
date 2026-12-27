@@ -45,12 +45,12 @@ test('a re-invited human returns as a Member joined to no channel', async () => 
         values (${serverId}, ${joinedChatId}, ${returnerUserId})
     `;
     await returner.trpc.chat.send.mutate({
-        chatId: channelId,
+        chatId: joinedChatId,
         content: 'From my first stint',
         nonce: 'return-1',
         serverId,
     });
-    await returner.trpc.chat.markRead.mutate({ chatId: channelId, sequence: 1, serverId });
+    await returner.trpc.chat.markRead.mutate({ chatId: joinedChatId, sequence: 1, serverId });
 
     const [firstStint] = await harness.sql`
         select joined_at from server_memberships
@@ -90,7 +90,10 @@ test('a re-invited human returns as a Member joined to no channel', async () => 
         new Date(firstStint.joined_at).getTime()
     );
 
-    const messages = await returner.trpc.chat.messages.query({ chatId: channelId, serverId });
+    const messages = await returner.trpc.chat.messages.query({
+        chatId: joinedChatId,
+        serverId,
+    });
     expect(messages.messages.at(0)).toMatchObject({
         author: { kind: 'human', userId: returnerUserId },
         content: 'From my first stint',
