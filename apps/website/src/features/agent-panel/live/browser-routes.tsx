@@ -1,21 +1,22 @@
-import { Button, Input, Label, Modal, TextField, toast } from '@heroui/react';
-import { BrowserIcon, Settings02Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { ItemCard, ItemCardGroup } from '@heroui-pro/react';
+import { Button, Modal, Separator, toast } from '@heroui/react';
+import {
+    BrowserIcon,
+    CookieIcon,
+    Globe02Icon,
+    Settings02Icon,
+} from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
+import { AddButton } from '../../../components/ui/add-button.tsx';
+import { ConfirmDialog } from '../../../components/ui/confirm-dialog.tsx';
 import { Icon } from '../../../components/ui/icon.tsx';
+import { LoadingMark } from '../../../components/ui/loading-mark.tsx';
 import { useComputers } from '../../../hooks/servers/use-computers.ts';
 import { hausTrpc, type ServerDetail } from '../../../lib/haus-server.tsx';
 import { queryPolicy } from '../../../lib/query-policy.ts';
 import { computerLabel } from '../../computers/presentation.ts';
-import { BrowserChoice } from '../../settings/browser/browser-choice.tsx';
+import { type Rule, SiteRestrictions } from './site-restrictions.tsx';
 
-interface Subject {
-    agentId: string;
-    serverId: string;
-}
-interface Rule {
-    computerId: string;
-    domains: string[];
-}
 interface SettingsProps {
     agentId: string;
     server: ServerDetail;
@@ -42,12 +43,7 @@ export function BrowserRoutes(props: SettingsProps) {
                 <Modal.Container size="md" scroll="inside">
                     <Modal.Dialog>
                         <Modal.CloseTrigger />
-                        <Modal.Header>
-                            <Modal.Heading>Browser settings</Modal.Heading>
-                        </Modal.Header>
-                        <Modal.Body>
-                            <BrowserPreferences {...props} close={() => setOpen(false)} />
-                        </Modal.Body>
+                        <BrowserPreferences {...props} close={() => setOpen(false)} />
                     </Modal.Dialog>
                 </Modal.Container>
             </Modal.Backdrop>
@@ -59,6 +55,7 @@ function BrowserPreferences({
     agentId,
     server,
     clear,
+    toolbar,
     close,
 }: SettingsProps & { close: () => void }) {
     const subject = { agentId, serverId: server.id };
@@ -66,87 +63,111 @@ function BrowserPreferences({
         ...queryPolicy.syncedSnapshot,
         refetchOnMount: 'always',
     });
-    const [editing, setEditing] = React.useState(false);
-    function finishEditing() {
-        setEditing(false);
-        close();
-    }
+    const [editing, setEditing] = React.useState<Rule | null | undefined>(undefined);
     const rule = current.data;
     const canEdit = server.role === 'admin' || server.role === 'owner';
+    if (editing !== undefined) {
+        return (
+            <SiteRestrictions
+                subject={subject}
+                initial={editing}
+                close={() => setEditing(undefined)}
+            />
+        );
+    }
     return (
-        <div className="flex flex-col gap-4 pb-2">
-            <section className="flex flex-col gap-1">
-                <h3 className="text-sm font-medium">Browsing together</h3>
-                <p className="text-muted text-sm">
-                    When you ask to see a page, it opens beside chat. Your Agent uses Chrome for
-                    independent research.
-                </p>
-            </section>
-            <section className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">Site restrictions</h3>
-                {current.isError ? (
-                    <p role="alert">Couldn’t load site restrictions.</p>
-                ) : rule === undefined ? (
-                    <p role="status">Loading…</p>
-                ) : editing ? (
-                    <RouteForm subject={subject} initial={rule} close={finishEditing} />
-                ) : (
-                    <>
-                        {rule ? (
-                            <SavedRule rule={rule} serverId={server.id} />
-                        ) : (
-                            <p className="text-muted text-sm">
-                                No sites require a specific device for this Agent.
-                            </p>
-                        )}
-                        {canEdit ? (
-                            <Button
-                                size="sm"
-                                variant="secondary"
-                                className="self-start"
-                                onPress={() => setEditing(true)}
-                            >
-                                {rule ? 'Edit restriction' : 'Add restriction'}
-                            </Button>
+        <>
+            <Modal.Header>
+                <Modal.Heading>Browser settings</Modal.Heading>
+            </Modal.Header>
+            <Modal.Body>
+                <ItemCardGroup variant="transparent">
+                    <ItemCard>
+                        <Icon icon={Globe02Icon} size={18} />
+                        <ItemCard.Content>
+                            <ItemCard.Title>Site restrictions</ItemCard.Title>
+                            {rule ? (
+                                <SavedRule compact={canEdit} rule={rule} serverId={server.id} />
+                            ) : current.isError ? (
+                                <span role="alert">Couldn’t load site restrictions.</span>
+                            ) : rule === undefined ? (
+                                <LoadingMark aria-label="Loading site restrictions" />
+                            ) : (
+                                <ItemCard.Description>None</ItemCard.Description>
+                            )}
+                        </ItemCard.Content>
+                        {canEdit && rule !== undefined ? (
+                            <ItemCard.Action>
+                                {rule ? (
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onPress={() => setEditing(rule)}
+                                    >
+                                        Edit
+                                    </Button>
+                                ) : (
+                                    <AddButton
+                                        label="Add site restriction"
+                                        onPress={() => setEditing(null)}
+                                    />
+                                )}
+                            </ItemCard.Action>
                         ) : null}
-                    </>
-                )}
-            </section>
-            {!editing ? (
-                <section className="flex flex-col gap-2">
-                    <h3 className="text-sm font-medium">Saved sign-ins</h3>
-                    <p className="text-muted text-sm">
-                        Haus keeps your sign-ins for this Agent on this device, separate from your
-                        other tabs.
-                    </p>
-                    {clear ? (
-                        <ClearSignIns clear={clear} close={close} />
-                    ) : (
-                        <p className="text-muted text-sm">
-                            Clear them from the settings in the Haus browser tab.
-                        </p>
-                    )}
-                </section>
-            ) : null}
-        </div>
+                    </ItemCard>
+                    {toolbar ? (
+                        <>
+                            <Separator orientation="horizontal" />
+                            <ItemCard>
+                                <Icon icon={CookieIcon} size={18} />
+                                <ItemCard.Content>
+                                    <ItemCard.Title>Browser data</ItemCard.Title>
+                                    <ItemCard.Description>
+                                        Cookies and site data
+                                    </ItemCard.Description>
+                                </ItemCard.Content>
+                                <ItemCard.Action>
+                                    <ClearBrowserData clear={clear} close={close} />
+                                </ItemCard.Action>
+                            </ItemCard>
+                        </>
+                    ) : null}
+                </ItemCardGroup>
+            </Modal.Body>
+        </>
     );
 }
 
-function SavedRule({ rule, serverId }: { rule: Rule; serverId: string }) {
+function SavedRule({
+    rule,
+    serverId,
+    compact,
+}: {
+    rule: Rule;
+    serverId: string;
+    compact: boolean;
+}) {
     const devices = useComputers(serverId);
     const assigned = devices.data?.find((device) => device.id === rule.computerId);
+    const sites =
+        compact && rule.domains.length > 1
+            ? `${rule.domains.length} domains`
+            : rule.domains.join(', ');
     return (
-        <p className="text-muted text-sm wrap-anywhere">
-            {assigned ? computerLabel(assigned) : 'Assigned device'} only ·{' '}
-            {rule.domains.join(', ')}
-        </p>
+        <ItemCard.Description className="wrap-anywhere whitespace-normal">
+            {sites}
+            {assigned ? ` · ${computerLabel(assigned)} only` : null}
+        </ItemCard.Description>
     );
 }
 
-function ClearSignIns({ clear, close }: { clear: () => Promise<void>; close: () => void }) {
+function ClearBrowserData({ clear, close }: { clear: SettingsProps['clear']; close: () => void }) {
     const [confirm, setConfirm] = React.useState(false);
     const [pending, setPending] = React.useState(false);
     async function remove() {
+        if (!clear) {
+            return;
+        }
         setPending(true);
         try {
             await clear();
@@ -158,107 +179,26 @@ function ClearSignIns({ clear, close }: { clear: () => Promise<void>; close: () 
             setPending(false);
         }
     }
-    return confirm ? (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm">Close this tab and delete its cookies and site data?</p>
-            <div className="flex gap-2">
-                <Button
-                    variant="danger"
-                    isPending={pending}
-                    size="sm"
-                    onPress={() => void remove()}
-                >
-                    Clear browser data
-                </Button>
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    isDisabled={pending}
-                    onPress={() => setConfirm(false)}
-                >
-                    Cancel
-                </Button>
-            </div>
-        </div>
-    ) : (
-        <Button
-            variant="secondary"
-            className="self-start"
-            size="sm"
-            onPress={() => setConfirm(true)}
-        >
-            Clear sign-ins
-        </Button>
-    );
-}
-
-function RouteForm({
-    subject,
-    initial,
-    close,
-}: {
-    subject: Subject;
-    initial: Rule | null;
-    close: () => void;
-}) {
-    const devices = useComputers(subject.serverId);
-    const [computerId, setDevice] = React.useState(initial?.computerId ?? null);
-    const [sites, setSites] = React.useState(initial?.domains.join(', ') ?? '');
-    const utils = hausTrpc.useUtils();
-    const save = hausTrpc.browser.saveRoute.useMutation({
-        onSuccess: (rule) => {
-            utils.browser.readRoute.setData(subject, rule);
-            close();
-        },
-        onError: () => toast.danger('Check the domain names and this Agent’s device access.'),
-    });
-    const domains = sites.split(/[\s,]+/u).filter(Boolean);
     return (
-        <div className="flex w-full flex-col gap-3">
-            <TextField value={sites} onChange={setSites}>
-                <Label>Sites that require this device</Label>
-                <Input placeholder="etsy.com, example.com" />
-            </TextField>
-            <BrowserChoice
-                label="Device"
-                value={computerId}
-                onChange={setDevice}
-                isDisabled={save.isPending}
-                options={(devices.data ?? []).map((device) => ({
-                    id: device.id,
-                    label: computerLabel(device),
-                }))}
+        <>
+            <Button
+                isDisabled={!clear}
+                variant="danger-soft"
+                size="sm"
+                onPress={() => setConfirm(true)}
+            >
+                Clear
+            </Button>
+            <ConfirmDialog
+                heading="Clear browser data?"
+                body="This closes the tab and clears local sign-ins."
+                confirmLabel="Clear data"
+                status="danger"
+                isOpen={confirm}
+                isPending={pending}
+                onOpenChange={setConfirm}
+                onConfirm={() => void remove()}
             />
-            <p className="text-muted text-sm">
-                These sites and their subdomains open only on this device. All Chrome work for this
-                Agent also stays here. If the device is offline, Chrome is unavailable.
-            </p>
-            <div className="flex items-center gap-2">
-                {initial ? (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        isDisabled={save.isPending}
-                        onPress={() => save.mutate({ ...subject, rule: null })}
-                    >
-                        Remove
-                    </Button>
-                ) : null}
-                <Button variant="ghost" size="sm" className="ms-auto" onPress={close}>
-                    Cancel
-                </Button>
-                <Button
-                    size="sm"
-                    isDisabled={!computerId || !domains.length || save.isPending}
-                    onPress={() => {
-                        if (computerId) {
-                            save.mutate({ ...subject, rule: { computerId, domains } });
-                        }
-                    }}
-                >
-                    Save
-                </Button>
-            </div>
-        </div>
+        </>
     );
 }
