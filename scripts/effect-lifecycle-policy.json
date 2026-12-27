@@ -1264,6 +1264,17 @@
                 "timer": 1
             }
         },
+        "apps/server/src/server-browser/app-browsers.ts": {
+            "disposition": "external-adapter",
+            "reason": "The App subscription owns the shared browser. Its iterator detaches on cancellation and settles outstanding tool calls as unknown on disconnect.",
+            "risks": {
+                "abortController": 0,
+                "catchAndIgnore": 0,
+                "finallyBlock": 1,
+                "manualPromise": 0,
+                "timer": 0
+            }
+        },
         "apps/server/src/computers/live-screens.ts": {
             "disposition": "external-adapter",
             "reason": "The attachment owns the live target, expiring idle targets and clearing timers on disconnect. Subscription iterators detach on cancellation.",

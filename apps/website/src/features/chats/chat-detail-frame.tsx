@@ -23,7 +23,6 @@ export function ChatDetailFrame({
     fetchOlderHistory,
     footer,
     hasOlderHistory = false,
-    header,
     historyLoaded,
     hasTransientTimelineContent = false,
     isFetchingOlderHistory = false,
@@ -41,7 +40,6 @@ export function ChatDetailFrame({
     fetchOlderHistory?: () => void;
     footer: React.ReactNode;
     hasOlderHistory?: boolean;
-    header?: React.ReactNode;
     historyLoaded: boolean;
     hasTransientTimelineContent?: boolean;
     isFetchingOlderHistory?: boolean;
@@ -86,7 +84,6 @@ export function ChatDetailFrame({
             {scrollerRef ? <MessageScrollerJump target={scrollerRef} /> : null}
             <div className="flex min-h-0 flex-1 overflow-hidden">
                 <div className="relative flex min-w-0 flex-1 flex-col">
-                    {header}
                     <ChatFooterSurface footer={footer}>
                         {body === undefined ? (
                             <>

@@ -11,7 +11,7 @@ import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { withSavingToast } from '../../../lib/saving-toast.ts';
 import { AgentColorCell, useCaptainColorDraft } from '../../agents/agent-color-cell.tsx';
 import { DescriptionCell } from '../description-cell.tsx';
-import { AgentActions, AgentDeleteButton } from './agent-actions-menu.tsx';
+import { AgentActionsMenu } from './agent-actions-menu.tsx';
 import { canRunAgentActions } from './agent-actions-model.ts';
 import { formatCreatedAt, useAgentCreatorName } from './agent-creator.ts';
 import { AgentHomeProjectCell } from './agent-home-project.tsx';
@@ -65,7 +65,7 @@ export function CaptainProfileForm({
         onClose();
     };
 
-    const content = (
+    return (
         <>
             <Modal.Header>
                 <Modal.Heading>Captain</Modal.Heading>
@@ -151,7 +151,11 @@ export function CaptainProfileForm({
                     <Modal.Footer>
                         {canRunAgentActions(server.role) ? (
                             <div className="me-auto">
-                                <AgentDeleteButton />
+                                <AgentActionsMenu
+                                    agent={agent}
+                                    onDeleted={onDeleted}
+                                    server={server}
+                                />
                             </div>
                         ) : null}
                         <Button form={formId} isDisabled={!canSave} type="submit">
@@ -161,14 +165,6 @@ export function CaptainProfileForm({
                 </>
             ) : null}
         </>
-    );
-
-    return canRunAgentActions(server.role) ? (
-        <AgentActions agent={agent} onDeleted={onDeleted} server={server}>
-            {content}
-        </AgentActions>
-    ) : (
-        content
     );
 }
 

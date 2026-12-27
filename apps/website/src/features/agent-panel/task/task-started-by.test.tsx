@@ -30,7 +30,7 @@ test('a Task with an origin is started by its message author in its place, with 
             }}
         />
     );
-    expect(markup).toContain('Started by');
+    expect(markup).toContain('From');
     expect(markup).toContain('Zach');
     expect(markup).toContain(' · #product');
     expect(markup).toContain('list-view__item-action');

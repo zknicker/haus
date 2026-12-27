@@ -1232,7 +1232,9 @@
      */
     .capy-section-header__actions {
         display: flex;
-        width: var(--sidebar-row-slot);
+        min-width: var(--sidebar-row-slot);
+        align-items: center;
+        gap: var(--spacing);
         justify-content: center;
         margin-inline-end: var(--sidebar-mark-inset);
         opacity: 0;
@@ -4511,84 +4513,6 @@
 
     .chat-column {
         padding-inline: max(calc(var(--spacing) * 5), var(--chat-column-margin));
-    }
-
-    /*
-     * The line under a Task's title (features/tasks/task-place-line.tsx): where
-     * its Agent works at the start, what it has made at the end. When the facts
-     * run out of room the last ones wrap out of sight whole, so the repo and
-     * branch always read.
-     */
-    .task-place-line,
-    .task-panel__bar {
-        display: flex;
-        min-width: 0;
-        height: 2.25rem;
-        flex-shrink: 0;
-        align-items: center;
-        border-block-end: 1px solid var(--separator);
-    }
-
-    /* The panel's tabs stand on the same line, so the two rules meet. */
-    .task-panel__bar {
-        gap: calc(var(--spacing) * 1);
-        padding-inline: calc(var(--spacing) * 2);
-    }
-
-    .task-place-line {
-        gap: calc(var(--spacing) * 3);
-        padding-inline: calc(var(--spacing) * 4) calc(var(--spacing) * 2);
-        color: var(--muted);
-        font-size: var(--text-sm);
-    }
-
-    .task-place-line__facts {
-        display: flex;
-        min-width: 0;
-        height: 1.25rem;
-        flex: 1 1 0;
-        flex-wrap: wrap;
-        gap: 0 calc(var(--spacing) * 3.5);
-        overflow: hidden;
-        container-type: inline-size;
-        line-height: 1.25rem;
-    }
-
-    .task-place-line__fact {
-        display: flex;
-        min-width: 0;
-        max-width: 46cqi;
-        align-items: center;
-        gap: calc(var(--spacing) * 1.5);
-
-        > dt {
-            flex-shrink: 0;
-        }
-
-        > dd {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-    }
-
-    .task-place-line__work {
-        display: flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: calc(var(--spacing) * 1);
-    }
-
-    .task-place-line__button {
-        --button-fg: var(--muted);
-        gap: calc(var(--spacing) * 1.5);
-        padding-inline: calc(var(--spacing) * 2);
-        font-weight: 400;
-        font-variant-numeric: tabular-nums;
-
-        &:hover {
-            --button-fg: var(--foreground);
-        }
     }
 
     /*

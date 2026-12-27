@@ -1,13 +1,11 @@
 import type { Agent } from '@haus/api';
-import { AlertDialog, Button, Dropdown, Header, Label, Separator, Tooltip } from '@heroui/react';
+import { AlertDialog, Button, Dropdown, Header, Label, Separator } from '@heroui/react';
 import {
     ArrowReloadHorizontalIcon,
     Delete02Icon,
-    MoreHorizontalIcon,
     RefreshIcon,
     SparklesIcon,
     StopCircleIcon,
-    UserIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { Icon } from '../../../components/ui/icon.tsx';
@@ -28,51 +26,16 @@ const menuIconSize = 16;
 
 interface AgentActionsValue {
     disabledKeys: ReadonlySet<AgentAction>;
-    openProfile: (() => void) | null;
     run: (action: AgentAction) => void;
-}
-
-const AgentActionsContext = React.createContext<AgentActionsValue | null>(null);
-
-export function AgentActionsMenu({
-    variant = 'secondary',
-    ...props
-}: AgentActionsProps & {
-    variant?: 'ghost' | 'secondary';
-}) {
-    return (
-        <AgentActions {...props}>
-            <Dropdown>
-                <Tooltip>
-                    <Button aria-label="Actions" isIconOnly size="sm" variant={variant}>
-                        <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={menuIconSize} />
-                    </Button>
-                    <Tooltip.Content>Actions</Tooltip.Content>
-                </Tooltip>
-                <Dropdown.Popover placement="bottom end">
-                    <Dropdown.Menu aria-label="Actions">
-                        <AgentActionsSections />
-                    </Dropdown.Menu>
-                </Dropdown.Popover>
-            </Dropdown>
-        </AgentActions>
-    );
 }
 
 interface AgentActionsProps {
     agent: Agent;
     onDeleted: () => void;
-    onOpenProfile?: () => void;
     server: ServerDetail;
 }
 
-export function AgentActions({
-    agent,
-    children,
-    onDeleted,
-    onOpenProfile,
-    server,
-}: AgentActionsProps & { children: React.ReactNode }) {
+export function AgentActionsMenu({ agent, onDeleted, server }: AgentActionsProps) {
     const [fullResetOpen, setFullResetOpen] = React.useState(false);
     const [deleteOpen, setDeleteOpen] = React.useState(false);
     const reset = useAgentReset(server.id, agent.id);
@@ -105,14 +68,15 @@ export function AgentActions({
     };
 
     return (
-        <AgentActionsContext.Provider
-            value={{
-                disabledKeys,
-                openProfile: onOpenProfile ?? null,
-                run,
-            }}
-        >
-            {children}
+        <>
+            <Dropdown>
+                <Button variant="secondary">Actions</Button>
+                <Dropdown.Popover placement="top start">
+                    <Dropdown.Menu aria-label="Captain actions">
+                        <AgentActionsSections disabledKeys={disabledKeys} run={run} />
+                    </Dropdown.Menu>
+                </Dropdown.Popover>
+            </Dropdown>
             <AlertDialog.Backdrop
                 isDismissable
                 isOpen={fullResetOpen}
@@ -169,32 +133,11 @@ export function AgentActions({
                     title="Delete Captain"
                 />
             ) : null}
-        </AgentActionsContext.Provider>
+        </>
     );
 }
 
-export function AgentDeleteButton() {
-    const actions = React.useContext(AgentActionsContext);
-    if (!actions) {
-        return null;
-    }
-    return (
-        <Button
-            isDisabled={actions.disabledKeys.has('delete')}
-            onPress={() => actions.run('delete')}
-            type="button"
-            variant="danger-soft"
-        >
-            Delete Captain
-        </Button>
-    );
-}
-
-export function AgentActionsSections() {
-    const actions = React.useContext(AgentActionsContext);
-    if (!actions) {
-        return null;
-    }
+export function AgentActionsSections(actions: AgentActionsValue) {
     const item = (action: AgentAction) => ({
         id: action,
         isDisabled: actions.disabledKeys.has(action),
@@ -202,21 +145,6 @@ export function AgentActionsSections() {
     });
     return (
         <>
-            {actions.openProfile ? (
-                <>
-                    <Dropdown.Section>
-                        <Dropdown.Item
-                            id="profile"
-                            onAction={actions.openProfile}
-                            textValue="Profile"
-                        >
-                            <Icon aria-hidden="true" icon={UserIcon} size={menuIconSize} />
-                            <Label>Profile</Label>
-                        </Dropdown.Item>
-                    </Dropdown.Section>
-                    <Separator orientation="horizontal" />
-                </>
-            ) : null}
             <Dropdown.Section>
                 <Header>Session</Header>
                 <Dropdown.Item {...item('stop')} textValue="Stop">

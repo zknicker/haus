@@ -37,6 +37,7 @@ export function TaskFactList({
     children?: React.ReactNode;
     startedBy: TaskStartedBy | null;
 }) {
+    const label = startedBy?.place ? 'From' : 'Started by';
     return (
         <ListView
             aria-label="Details"
@@ -47,10 +48,10 @@ export function TaskFactList({
                 id="started-by"
                 key="started-by"
                 onAction={startedBy?.open ?? undefined}
-                textValue={startedByText(startedBy)}
+                textValue={startedByText(label, startedBy)}
             >
                 <ListView.ItemContent>
-                    <TaskFactLabel icon={UserCircleIcon} label="Started by" />
+                    <TaskFactLabel icon={UserCircleIcon} label={label} />
                     <ListView.Title className="captain-facts__value">
                         {startedBy ? <TaskStartedByValue startedBy={startedBy} /> : ' '}
                     </ListView.Title>
@@ -71,15 +72,15 @@ export function TaskFactList({
     );
 }
 
-function startedByText(startedBy: TaskStartedBy | null) {
+function startedByText(label: string, startedBy: TaskStartedBy | null) {
     if (!startedBy) {
-        return 'Started by';
+        return label;
     }
     const place = startedBy.place ? ` · ${startedBy.place}` : '';
-    return `Started by ${startedBy.person.name}${place}`;
+    return `${label} ${startedBy.person.name}${place}`;
 }
 
-function TaskFactLabel({
+export function TaskFactLabel({
     icon,
     label,
 }: {

@@ -34,7 +34,7 @@ test('an Owner sees an Agent reminder in the Captain panel', async ({
 
     await page.goto(`/s/reminders/agents/${agentId}/home`);
     const panel = page.getByRole('complementary', { name: 'Captain panel' });
-    await expect(panel.getByRole('heading', { level: 2, name: /^Cove/u })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Cove', exact: true })).toBeVisible();
     await panel
         .getByRole('grid', { name: 'Setup' })
         .getByRole('row', { name: 'All settings', exact: true })

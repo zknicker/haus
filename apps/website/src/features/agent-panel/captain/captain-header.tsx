@@ -1,74 +1,36 @@
 import type { Agent } from '@haus/api';
-import { Button, Dropdown, Label, Tooltip } from '@heroui/react';
-import { MoreHorizontalIcon, UserIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { Button } from '@heroui/react';
 import * as React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Icon } from '../../../components/ui/icon.tsx';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
-import { AgentActionsMenu } from '../../members/agent-profile/agent-actions-menu.tsx';
-import { canRunAgentActions } from '../../members/agent-profile/agent-actions-model.ts';
 import { CaptainAvatarEditor } from '../../members/agent-profile/captain-avatar-editor.tsx';
 import { openCaptainProfile } from '../../members/agent-profile/captain-profile-store.ts';
-import { serverRoute } from '../../servers/server-routes.ts';
-
-const avatarSize = 32;
 
 export function CaptainHeader({ agent, server }: { agent: Agent; server: ServerDetail }) {
-    const navigate = useNavigate();
     const [avatarError, setAvatarError] = React.useState<string | null>(null);
-    const canEdit = server.role === 'owner' || server.role === 'admin';
-    const openProfile = () => openCaptainProfile(agent.id);
-
     return (
         <div className="flex min-w-0 flex-col gap-2 px-2">
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-1">
                 <CaptainAvatarEditor
                     agent={agent}
-                    canEdit={canEdit}
+                    canEdit={server.role === 'owner' || server.role === 'admin'}
                     onError={setAvatarError}
                     server={server}
-                    size={avatarSize}
+                    size={32}
                 />
-                <h2 className="flex min-w-0 flex-1 items-baseline gap-1.5">
-                    <span className="text-foreground truncate font-semibold">
-                        {agent.displayName}
-                    </span>
-                    <span className="text-muted truncate text-sm font-normal">@{agent.handle}</span>
-                </h2>
-                {canRunAgentActions(server.role) ? (
-                    <AgentActionsMenu
-                        agent={agent}
-                        onDeleted={() => navigate(serverRoute(server.slug), { replace: true })}
-                        onOpenProfile={openProfile}
-                        server={server}
+                <h2 aria-label={agent.displayName} className="flex min-w-0">
+                    <Button
+                        aria-label={`Open ${agent.displayName}’s profile`}
+                        className="max-w-full"
+                        onPress={() => openCaptainProfile(agent.id)}
+                        size="sm"
                         variant="ghost"
-                    />
-                ) : (
-                    <CaptainProfileMenu onOpenProfile={openProfile} />
-                )}
+                    >
+                        <span className="truncate font-semibold">{agent.displayName}</span>
+                        <span className="text-muted truncate font-normal">@{agent.handle}</span>
+                    </Button>
+                </h2>
             </div>
             {avatarError ? <p className="text-danger text-sm">{avatarError}</p> : null}
         </div>
-    );
-}
-
-function CaptainProfileMenu({ onOpenProfile }: { onOpenProfile: () => void }) {
-    return (
-        <Dropdown>
-            <Tooltip>
-                <Button aria-label="Actions" isIconOnly size="sm" variant="ghost">
-                    <Icon aria-hidden="true" icon={MoreHorizontalIcon} size={16} />
-                </Button>
-                <Tooltip.Content>Actions</Tooltip.Content>
-            </Tooltip>
-            <Dropdown.Popover placement="bottom end">
-                <Dropdown.Menu aria-label="Actions">
-                    <Dropdown.Item id="profile" onAction={onOpenProfile} textValue="Profile">
-                        <Icon aria-hidden="true" icon={UserIcon} size={16} />
-                        <Label>Profile</Label>
-                    </Dropdown.Item>
-                </Dropdown.Menu>
-            </Dropdown.Popover>
-        </Dropdown>
     );
 }

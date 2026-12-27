@@ -1,5 +1,5 @@
 import { Button, Tooltip } from '@heroui/react';
-import { PencilEdit02Icon } from '@hugeicons-pro/core-stroke-rounded';
+import { Add01Icon } from '@hugeicons-pro/core-stroke-rounded';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/ui/icon.tsx';
 import { homeRoute } from '../servers/server-routes.ts';
@@ -19,7 +19,7 @@ export function CaptainNewTaskButton({ captainId, slug }: { captainId: string; s
                 size="sm"
                 variant="ghost"
             >
-                <Icon aria-hidden="true" icon={PencilEdit02Icon} size={16} />
+                <Icon aria-hidden="true" icon={Add01Icon} size={18} />
             </Button>
             <Tooltip.Content>New task</Tooltip.Content>
         </Tooltip>

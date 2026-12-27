@@ -3,17 +3,13 @@ import { ListView } from '@heroui-pro/react';
 import { Disclosure } from '@heroui/react';
 import { GitPullRequestIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { useRelativeNow } from '../../components/time/relative-time.tsx';
+import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import { Icon } from '../../components/ui/icon.tsx';
 import { useCollapsed } from '../../hooks/shell/use-collapsed.ts';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskActivityGlyph, TaskActivityMark } from './task-activity-glyph.tsx';
 import { TaskActivityChip } from './task-activity.tsx';
-import {
-    TaskProjectBadge,
-    LinkedIssue,
-    TaskStarterMark,
-    useTaskStarters,
-} from './task-list-badges.tsx';
+import { TaskProjectBadge, LinkedIssue, useTaskStarters } from './task-list-badges.tsx';
 import { TaskMenu } from './task-menu.tsx';
 import { taskProgress } from './task-progress.ts';
 import { TaskStateDisc } from './task-state-disc.tsx';
@@ -85,13 +81,7 @@ function TaskGroupSection({
                     variant="secondary"
                 >
                     {group.tasks.map((task) => (
-                        <TaskListRow
-                            facts={facts}
-                            key={task.id}
-                            now={now}
-                            showStatus={group.id === 'archived'}
-                            task={task}
-                        />
+                        <TaskListRow facts={facts} key={task.id} now={now} task={task} />
                     ))}
                 </ListView>
             </Disclosure.Content>
@@ -119,27 +109,22 @@ function TaskGroupMark({ group }: { group: TaskGroupId }) {
     }
 }
 
-function TaskListRow({
-    facts,
-    now,
-    showStatus,
-    task,
-}: {
-    facts: TaskRowFacts;
-    now: number;
-    showStatus: boolean;
-    task: Task;
-}) {
+function TaskListRow({ facts, now, task }: { facts: TaskRowFacts; now: number; task: Task }) {
     const code = facts.issueCodes ? taskListCode(task, facts.issueCodes) : null;
     const starter = facts.starters(task.createdBy);
-    const detail = showStatus ? '' : taskProgress(task).detail;
+    const archived = task.archivedAt !== null;
+    const detail = archived ? '' : taskProgress(task).detail;
     return (
         <ListView.Item id={task.id} textValue={task.title}>
             <ListView.ItemContent>
-                <TaskStarterMark starter={starter} />
+                <TaskActivityGlyph task={task} />
                 <div className="min-w-0">
                     <ListView.Title className="truncate">{task.title}</ListView.Title>
                     <div className="text-muted truncate text-xs" title={detail || undefined}>
+                        Created by{' '}
+                        <span aria-hidden="true" className="inline-flex align-middle">
+                            <EntityAvatar name={starter.label} size={16} src={starter.avatarUrl} />
+                        </span>{' '}
                         {starter.label}
                         {detail ? ' · ' + detail : null}
                     </div>
@@ -151,8 +136,7 @@ function TaskListRow({
                     <span className="task-list__badges">
                         <TaskProjectBadge projectId={task.projectId} serverId={facts.serverId} />
                     </span>
-                    {showStatus ? <TaskActivityGlyph task={task} /> : null}
-                    {showStatus && task.activity === 'failed' ? (
+                    {archived && task.activity === 'failed' ? (
                         <TaskActivityChip task={task} />
                     ) : null}
                     <span

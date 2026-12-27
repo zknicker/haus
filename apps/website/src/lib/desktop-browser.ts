@@ -1,4 +1,5 @@
 export interface BrowserTab {
+    popup?: boolean;
     canGoBack: boolean;
     canGoForward: boolean;
     error: string | null;

@@ -37,6 +37,7 @@ export function TaskSidePanel({ server, task }: { server: ServerDetail; task: Ta
         runningPorts,
         view,
     });
+    const overview = <TaskOverview onShow={show} server={server} task={task} />;
     return (
         <AgentSidePanel
             label="Task panel"
@@ -46,54 +47,62 @@ export function TaskSidePanel({ server, task }: { server: ServerDetail; task: Ta
             size={view.tab === 'overview' ? 'details' : 'work'}
             subject={{ kind: 'task', shortId: task.shortId } satisfies AgentPanelSubject}
         >
-            <Tabs
-                className="agent-panel__tabs flex min-h-0 flex-1 flex-col gap-0"
-                onSelectionChange={(key) => {
-                    const next = tabs.find((tab) => taskPanelTabId(tab) === key);
-                    if (next) {
-                        show(next);
-                    }
-                }}
-                selectedKey={taskPanelTabId(view)}
-            >
-                <div className="task-panel__bar">
-                    <Tabs.ListContainer className="min-w-0 flex-1">
-                        <Tabs.List aria-label="Task panel">
-                            {tabs.map((tab) => (
-                                <Tabs.Tab
-                                    aria-label={tabName(tab)}
-                                    id={taskPanelTabId(tab)}
-                                    key={taskPanelTabId(tab)}
-                                >
-                                    <Icon aria-hidden="true" icon={tabIcons[tab.tab]} size={14} />
-                                    {tabLabel(tab)}
-                                    <Tabs.Indicator />
-                                </Tabs.Tab>
-                            ))}
-                        </Tabs.List>
-                    </Tabs.ListContainer>
-                    {view.tab === 'app' && !isLocal && runningPorts.includes(view.port) ? (
-                        <LiveExpandButton expanded={false} onChange={setExpanded} />
-                    ) : null}
-                </div>
-                {view.tab === 'overview' ? (
-                    <Tabs.Panel className={agentPanelBodyClass} id="overview">
-                        <TaskOverview onShow={show} server={server} task={task} />
-                    </Tabs.Panel>
-                ) : (
-                    <Tabs.Panel
-                        className="@container m-0 flex min-h-0 flex-1 flex-col p-0"
-                        id={taskPanelTabId(view)}
-                    >
-                        <TaskWorkView
-                            expanded={expanded}
-                            onExpandedChange={setExpanded}
-                            task={task}
-                            view={view}
-                        />
-                    </Tabs.Panel>
-                )}
-            </Tabs>
+            {tabs.length === 1 ? (
+                <div className={agentPanelBodyClass}>{overview}</div>
+            ) : (
+                <Tabs
+                    className="agent-panel__tabs flex min-h-0 flex-1 flex-col"
+                    onSelectionChange={(key) => {
+                        const next = tabs.find((tab) => taskPanelTabId(tab) === key);
+                        if (next) {
+                            show(next);
+                        }
+                    }}
+                    selectedKey={taskPanelTabId(view)}
+                >
+                    <div className="flex items-center gap-1 px-2 pt-2">
+                        <Tabs.ListContainer className="min-w-0 flex-1">
+                            <Tabs.List aria-label="Task panel">
+                                {tabs.map((tab) => (
+                                    <Tabs.Tab
+                                        aria-label={tabName(tab)}
+                                        id={taskPanelTabId(tab)}
+                                        key={taskPanelTabId(tab)}
+                                    >
+                                        <Icon
+                                            aria-hidden="true"
+                                            icon={tabIcons[tab.tab]}
+                                            size={14}
+                                        />
+                                        {tabLabel(tab)}
+                                        <Tabs.Indicator />
+                                    </Tabs.Tab>
+                                ))}
+                            </Tabs.List>
+                        </Tabs.ListContainer>
+                        {view.tab === 'app' && !isLocal && runningPorts.includes(view.port) ? (
+                            <LiveExpandButton expanded={false} onChange={setExpanded} />
+                        ) : null}
+                    </div>
+                    {view.tab === 'overview' ? (
+                        <Tabs.Panel className={agentPanelBodyClass} id="overview">
+                            {overview}
+                        </Tabs.Panel>
+                    ) : (
+                        <Tabs.Panel
+                            className="@container m-0 flex min-h-0 flex-1 flex-col p-0"
+                            id={taskPanelTabId(view)}
+                        >
+                            <TaskWorkView
+                                expanded={expanded}
+                                onExpandedChange={setExpanded}
+                                task={task}
+                                view={view}
+                            />
+                        </Tabs.Panel>
+                    )}
+                </Tabs>
+            )}
         </AgentSidePanel>
     );
 }

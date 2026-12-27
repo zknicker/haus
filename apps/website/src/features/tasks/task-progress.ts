@@ -79,7 +79,7 @@ function needsAttention(pull: Pick<TaskPull, 'checks' | 'deploymentFailed' | 're
     );
 }
 
-function pullLabel(pull: TaskPull) {
+export function pullLabel(pull: TaskPull) {
     if (pull.deploymentFailed) {
         return 'Deployment failed';
     }
