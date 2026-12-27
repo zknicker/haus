@@ -1,5 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { requireChatWritable, requireChatWriteAccess } from '../chats/chat-access.ts';
+import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, serverMembershipsTable } from '../postgres/schema.ts';
 import type { HausUser } from '../users/haus-user.ts';
@@ -16,6 +17,7 @@ export async function requireClaimActorWrite(
         return;
     }
     await requireChatWritable(tx, input);
+    await requireAgentPostsInLane(tx, { ...input, agentId: actor.agentId });
 }
 
 export async function lockClaimMemberships(tx: HausDatabase, serverId: string, userIds: string[]) {
