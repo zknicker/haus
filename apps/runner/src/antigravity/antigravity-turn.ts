@@ -177,8 +177,10 @@ export class AntigravityTurn {
             this.close({ type: 'abort' });
             return;
         }
-        if (this.unanswered === 0) {
-            this.emit(this.items.end());
+        if (this.unanswered > 0) {
+            this.items.steered();
+        } else if (stopReason === 'end_turn' || this.refused) {
+            this.emit(this.items.finish());
         }
         if (this.refused) {
             this.fail(refusedTool(this.refused));

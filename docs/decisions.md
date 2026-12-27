@@ -126,6 +126,11 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   start of each and about 10,000 characters in all, and Google can change that from afar. In a real
   run it cut the instructions off a long message and Gemini stopped halfway, so a turn that ends like
   that goes on with the whole message.
+- **Haus posts Gemini's text only once the next thing shows it held.** When Google's stream breaks,
+  Antigravity asks again without a word, and the broken text looks like any other. A tool call, a
+  steered message or the end of the turn proves a text; another text straight after it replaces it.
+  Two cases look the same as a finished answer and are posted: a stream that closes early without an
+  error, and one that breaks while a steered message waits.
 - **Haus cuts the middle out of a tool result over 10,000 bytes for Gemini.** Antigravity would do it
   anyway, with no setting against it, and send Gemini to a file its tools cannot open.
 - **Antigravity runs one Haus tool at a time.** The setting that allows several also lets Gemini write

@@ -16,7 +16,7 @@ import type { AntigravityThread } from './antigravity-thread.ts';
 
 export { captainPolicy, taskPolicy };
 
-interface GeminiPart {
+export interface GeminiPart {
     readonly functionCall?: { readonly args: object; readonly name: string };
     readonly text?: string;
     readonly thought?: boolean;

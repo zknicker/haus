@@ -37,16 +37,17 @@ const none = { cachedReadTokens: 0, cachedWriteTokens: 0, inputTokens: 0, output
 
 interface Block {
     readonly id: string;
-    readonly kind: 'reasoning' | 'text';
     readonly messageId: string;
     text: string;
 }
 
 export class AntigravityEvents {
-    private block: Block | null = null;
     private counted: z.infer<typeof tokensSchema> = none;
     private empty = 0;
     private readonly searches = new Set<string>();
+    private steerWaits = false;
+    private texts: Block[] = [];
+    private thought: Omit<Block, 'text'> | null = null;
 
     constructor(
         private contextTokens: number | null,
@@ -57,63 +58,94 @@ export class AntigravityEvents {
     of(update: AcpUpdate) {
         switch (update.sessionUpdate) {
             case 'agent_message_chunk':
-                return this.chunk('text', update);
+                return this.text(update);
             case 'agent_thought_chunk':
-                return this.chunk('reasoning', update);
+                return this.thinking(update);
             case 'usage_update':
                 return this.step(update);
             case 'tool_call':
             case 'tool_call_update':
                 this.empty = 0;
-                return emitted(...this.end(), ...this.tool(update));
+                return emitted(...this.finish(), ...this.tool(update));
             default:
                 return emitted(progress(update));
         }
     }
 
-    end() {
-        const { block } = this;
-        this.block = null;
-        if (!block) {
-            return emitted();
-        }
-        if (block.kind === 'reasoning') {
-            return emitted({ id: block.id, type: 'reasoning-end' });
-        }
-        const failure = reportedFailure(block.text);
-        if (failure !== null) {
-            return emitted(antigravityFailure(failure, this.connection));
-        }
-        const text = block.text.replace(/^\n+/u, '');
-        return text
-            ? emitted(
-                  { id: block.id, text, type: 'text-delta' },
-                  { id: block.id, type: 'text-end' }
-              )
-            : emitted();
+    // WARNING: Antigravity asks again after a broken answer without a word; only what comes next shows a text held.
+    finish() {
+        const { texts } = this;
+        this.texts = [];
+        const failure = texts
+            .map(({ text }) => reportedFailure(text))
+            .find((text) => text !== null);
+        return failure === undefined
+            ? emitted(...this.endThought(), ...texts.flatMap(finishedText))
+            : emitted(...this.endThought(), antigravityFailure(failure, this.connection));
     }
 
     promptAnswered() {
         this.counted = none;
     }
 
-    private chunk(kind: Block['kind'], update: AcpUpdate) {
+    steered() {
+        this.steerWaits = true;
+    }
+
+    private text(update: AcpUpdate) {
         const { content, messageId } = chunkSchema.parse(update);
-        const open = this.block?.kind === kind && this.block.messageId === messageId;
-        const ended = open ? [] : this.end();
-        this.block ??= { id: crypto.randomUUID(), kind, messageId, text: '' };
-        const { id } = this.block;
-        if (kind === 'text') {
-            this.empty = 0;
-            this.block.text += content.text;
-            return emitted(...ended, progress(update));
+        const earlier = this.settleBefore(messageId);
+        const thoughtEnded = this.endThought();
+        const open = thoughtEnded.length > 0 ? undefined : this.texts.at(-1);
+        this.empty = 0;
+        if (open) {
+            open.text += content.text;
+        } else {
+            this.texts.push({ id: crypto.randomUUID(), messageId, text: content.text });
         }
-        const delta: TurnEvent = { id, text: content.text, type: 'reasoning-delta' };
-        return open ? emitted(delta) : emitted(...ended, { id, type: 'reasoning-start' }, delta);
+        return emitted(...earlier, ...thoughtEnded, progress(update));
+    }
+
+    private thinking(update: AcpUpdate) {
+        const { content, messageId } = chunkSchema.parse(update);
+        const earlier = this.settleBefore(messageId);
+        const { thought } = this;
+        if (thought?.messageId === messageId) {
+            return emitted({ id: thought.id, text: content.text, type: 'reasoning-delta' });
+        }
+        const thoughtEnded = this.endThought();
+        const id = crypto.randomUUID();
+        this.thought = { id, messageId };
+        return emitted(
+            ...earlier,
+            ...thoughtEnded,
+            { id, type: 'reasoning-start' },
+            { id, text: content.text, type: 'reasoning-delta' }
+        );
+    }
+
+    private settleBefore(messageId: string) {
+        if (this.texts.every((text) => text.messageId === messageId)) {
+            return emitted();
+        }
+        const { steerWaits } = this;
+        this.steerWaits = false;
+        if (steerWaits) {
+            return this.finish();
+        }
+        this.texts = [];
+        return emitted();
+    }
+
+    private endThought() {
+        const { thought } = this;
+        this.thought = null;
+        return thought ? emitted({ id: thought.id, type: 'reasoning-end' }) : emitted();
     }
 
     private tool(update: AcpUpdate) {
         const { name, rawInput, rawOutput, status, toolCallId } = toolSchema.parse(update);
+        this.steerWaits &&= !(status === 'completed' || status === 'failed');
         if (!isSearch(name)) {
             return emitted(progress(update));
         }
@@ -143,17 +175,16 @@ export class AntigravityEvents {
     private step(update: AcpUpdate) {
         const { _meta, used } = usageSchema.parse(update);
         const total = _meta?.antigravity.turnUsage;
-        const ended = this.end();
         if (!total) {
-            return emitted(...ended, progress(update));
+            return emitted(progress(update));
         }
-        this.empty += ended.some(({ type }) => type === 'text-delta') ? 0 : 1;
+        this.empty += 1;
         if (this.empty > mostEmptyAnswers) {
-            return emitted(...ended, { error: new Error(emptyAnswers), type: 'error' });
+            return emitted({ error: new Error(emptyAnswers), type: 'error' });
         }
         const usage = usageBetween(this.counted, total);
         this.counted = total;
-        return emitted(...ended, ...this.compaction(used), {
+        return emitted(...this.compaction(used), {
             contextTokens: used,
             type: 'step-finish',
             usage,
@@ -177,6 +208,13 @@ export class AntigravityEvents {
 export function antigravityUsage(update: AcpUpdate) {
     const total = usageSchema.safeParse(update).data?._meta?.antigravity.turnUsage;
     return total ? usageBetween(none, total) : null;
+}
+
+function finishedText({ id, text }: Block) {
+    const written = text.replace(/^\n+/u, '');
+    return written
+        ? emitted({ id, text: written, type: 'text-delta' }, { id, type: 'text-end' })
+        : emitted();
 }
 
 function usageBetween(before: typeof none, total: typeof none) {
