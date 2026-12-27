@@ -65,12 +65,21 @@ extension SearchPaletteView {
         case .captains:
             let captains = capped(SearchPalette.captains(content.captains, query: query), limit)
             if !captains.isEmpty { captainSection(captains) }
+        case .channels:
+            let channels = capped(SearchPalette.channels(chats, query: query), limit)
+            if !channels.isEmpty {
+                WorkListSection("Channels", count: nil) {
+                    ForEach(channels) { channel in
+                        rowButton(.chat(channel.id)) { onSelectChat(channel) } label: { SearchChannelRow(channel: channel) }
+                    }
+                }
+            }
         case .projects:
-            let projects = capped(SearchPalette.projects(chats, query: query), limit)
+            let projects = capped(SearchPalette.projects(content.projects ?? [], query: query), limit)
             if !projects.isEmpty {
                 WorkListSection("Projects", count: nil) {
                     ForEach(projects) { project in
-                        rowButton(.chat(project.id)) { onSelectChat(project) } label: { SearchProjectRow(project: project) }
+                        rowButton { actions.onSelectProject(project.id) } label: { SearchProjectRow(project: project) }
                     }
                 }
             }
@@ -134,7 +143,8 @@ extension SearchPaletteView {
         let localEmpty = SearchPalette.localScopes(scope).allSatisfy { scope in
             switch scope {
             case .captains: SearchPalette.captains(content.captains, query: query).isEmpty
-            case .projects: SearchPalette.projects(chats, query: query).isEmpty
+            case .channels: SearchPalette.channels(chats, query: query).isEmpty
+            case .projects: SearchPalette.projects(content.projects ?? [], query: query).isEmpty
             case .tasks: SearchPalette.tasks(content.tasks ?? [], query: query).isEmpty
             case .people: SearchPalette.people(content.people, query: query).isEmpty
             case .messages: true
@@ -155,6 +165,7 @@ extension SearchPaletteView {
     private func perform(_ action: SearchPaletteAction) {
         switch action {
         case .newTask: actions.onNewTask()
+        case .newChannel: actions.onNewChannel()
         case .newProject: actions.onNewProject()
         case .goToTasks: actions.onGoToTasks()
         case .goToSettings: actions.onGoToSettings()
@@ -173,6 +184,12 @@ enum SearchPaletteFixtures {
     static let content = SearchPaletteContent(
         captains: [blippy, tiny],
         people: [SearchPerson(id: "user-mia", name: "Mia Chen", handle: "mia")],
+        projects: [
+            SearchProject(
+                id: "project-haus", key: "HAUS", name: "haus",
+                appearance: ProjectAppearance(icon: "RocketIcon", color: "violet")
+            ),
+        ],
         tasks: [
             SearchTask(
                 id: "task-41", shortID: "k3mq7xta", title: "iPhone tab bar shell", disc: .active(.working),

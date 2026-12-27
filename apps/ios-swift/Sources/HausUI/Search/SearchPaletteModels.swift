@@ -70,12 +70,28 @@ public struct SearchTask: Identifiable, Hashable, Sendable {
     }
 }
 
+/// A Project the palette can open the settings of.
+public struct SearchProject: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let key: String
+    public let name: String
+    public let appearance: ProjectAppearance
+
+    public init(id: String, key: String, name: String, appearance: ProjectAppearance) {
+        self.id = id
+        self.key = key
+        self.name = name
+        self.appearance = appearance
+    }
+}
+
 /// What the palette searches when a scope chip is on. `chat.search` returns
 /// messages only; every other scope filters a list the Server already authorized.
 public enum SearchScope: String, CaseIterable, Hashable, Sendable {
     case messages
     case tasks
     case captains
+    case channels
     case projects
     case people
 
@@ -84,6 +100,7 @@ public enum SearchScope: String, CaseIterable, Hashable, Sendable {
         case .messages: "Messages"
         case .tasks: "Tasks"
         case .captains: "Captains"
+        case .channels: "Channels"
         case .projects: "Projects"
         case .people: "People"
         }
@@ -94,24 +111,34 @@ public enum SearchScope: String, CaseIterable, Hashable, Sendable {
 public struct SearchPaletteContent: Sendable {
     public let captains: [SearchCaptain]
     public let people: [SearchPerson]
+    public let projects: [SearchProject]?
     public let tasks: [SearchTask]?
 
-    public init(captains: [SearchCaptain], people: [SearchPerson], tasks: [SearchTask]?) {
+    public init(
+        captains: [SearchCaptain],
+        people: [SearchPerson],
+        projects: [SearchProject]?,
+        tasks: [SearchTask]?
+    ) {
         self.captains = captains
         self.people = people
+        self.projects = projects
         self.tasks = tasks
     }
 
-    public static let empty = SearchPaletteContent(captains: [], people: [], tasks: nil)
+    public static let empty = SearchPaletteContent(captains: [], people: [], projects: nil, tasks: nil)
 }
 
 /// Where the palette's rows and actions lead, owned by the App's router.
 public struct SearchPaletteActions {
     public let onSelectCaptain: (String) -> Void
+    /// Opens the Project's settings.
+    public let onSelectProject: (String) -> Void
     public let onSelectTask: (String) -> Void
     /// A person without a DM opens the Server's People.
     public let onOpenPeople: () -> Void
     public let onNewTask: () -> Void
+    public let onNewChannel: () -> Void
     public let onNewProject: () -> Void
     public let onGoToTasks: () -> Void
     public let onGoToSettings: () -> Void
@@ -121,9 +148,11 @@ public struct SearchPaletteActions {
 
     public init(
         onSelectCaptain: @escaping (String) -> Void,
+        onSelectProject: @escaping (String) -> Void,
         onSelectTask: @escaping (String) -> Void,
         onOpenPeople: @escaping () -> Void,
         onNewTask: @escaping () -> Void,
+        onNewChannel: @escaping () -> Void,
         onNewProject: @escaping () -> Void,
         onGoToTasks: @escaping () -> Void,
         onGoToSettings: @escaping () -> Void,
@@ -131,9 +160,11 @@ public struct SearchPaletteActions {
         onAppear: @escaping () async -> Void
     ) {
         self.onSelectCaptain = onSelectCaptain
+        self.onSelectProject = onSelectProject
         self.onSelectTask = onSelectTask
         self.onOpenPeople = onOpenPeople
         self.onNewTask = onNewTask
+        self.onNewChannel = onNewChannel
         self.onNewProject = onNewProject
         self.onGoToTasks = onGoToTasks
         self.onGoToSettings = onGoToSettings
@@ -143,8 +174,9 @@ public struct SearchPaletteActions {
 
     public static var preview: SearchPaletteActions {
         SearchPaletteActions(
-            onSelectCaptain: { _ in }, onSelectTask: { _ in }, onOpenPeople: {}, onNewTask: {}, onNewProject: {},
-            onGoToTasks: {}, onGoToSettings: {}, onClose: {}, onAppear: {}
+            onSelectCaptain: { _ in }, onSelectProject: { _ in }, onSelectTask: { _ in }, onOpenPeople: {},
+            onNewTask: {}, onNewChannel: {}, onNewProject: {}, onGoToTasks: {}, onGoToSettings: {}, onClose: {},
+            onAppear: {}
         )
     }
 }
@@ -152,6 +184,7 @@ public struct SearchPaletteActions {
 /// One palette action with its glyph.
 enum SearchPaletteAction: CaseIterable, Hashable, Sendable {
     case newTask
+    case newChannel
     case newProject
     case goToTasks
     case goToSettings
@@ -159,6 +192,7 @@ enum SearchPaletteAction: CaseIterable, Hashable, Sendable {
     var title: String {
         switch self {
         case .newTask: "New task"
+        case .newChannel: "New channel"
         case .newProject: "New project"
         case .goToTasks: "Go to tasks"
         case .goToSettings: "Go to settings"
@@ -168,7 +202,8 @@ enum SearchPaletteAction: CaseIterable, Hashable, Sendable {
     var systemImage: String {
         switch self {
         case .newTask: "square.and.pencil"
-        case .newProject: "number"
+        case .newChannel: "number"
+        case .newProject: "folder"
         case .goToTasks: "checklist"
         case .goToSettings: "gearshape"
         }

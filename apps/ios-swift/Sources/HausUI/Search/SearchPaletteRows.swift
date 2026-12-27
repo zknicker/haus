@@ -71,14 +71,24 @@ struct SearchCaptainMark: View {
     }
 }
 
-struct SearchProjectRow: View {
-    let project: ChatPresentation
+struct SearchChannelRow: View {
+    let channel: ChatPresentation
 
     var body: some View {
-        SearchPaletteLine(title: project.title) {
-            ChannelIconBox(appearance: project.appearance, size: ListLead.markSide)
+        SearchPaletteLine(title: channel.title) {
+            ChannelIconBox(size: ListLead.markSide)
         }
-        .accessibilityValue(project.unreadCount > 0 ? "Unread" : "")
+        .accessibilityValue(channel.unreadCount > 0 ? "Unread" : "")
+    }
+}
+
+struct SearchProjectRow: View {
+    let project: SearchProject
+
+    var body: some View {
+        SearchPaletteLine(title: project.name) {
+            ProjectIconBox(appearance: project.appearance, size: ListLead.markSide)
+        }
     }
 }
 

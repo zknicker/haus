@@ -3,8 +3,8 @@ import HausModels
 import Testing
 @testable import HausUI
 
-@Suite("Home and Projects presentation")
-struct HomeAndProjectsPresentationTests {
+@Suite("Home presentation")
+struct HomePresentationTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test("A Captain keeps its tint across launches")
@@ -24,7 +24,7 @@ struct HomeAndProjectsPresentationTests {
         #expect(!CaptainTilePresentation.isResting(.error))
     }
 
-    @Test("A Project row's preview names its author; a DM's does not")
+    @Test("A channel row's preview names its author; a DM's does not")
     func previewLine() {
         #expect(HomeRowPresentation.preview("shipping it **today**", author: "Mia") == "Mia: shipping it today")
         #expect(HomeRowPresentation.preview("Mock board is up.", author: nil) == "Mock board is up.")
@@ -50,33 +50,22 @@ struct HomeAndProjectsPresentationTests {
         #expect(row(isUnread: true).markReadChatID == "chat_1")
     }
 
-    @Test("A Project counts its open Tasks once known, and none shows nothing")
-    func projectOpenTasks() {
-        #expect(project("a", openTaskCount: nil).openTaskBadge == nil)
-        #expect(project("a", openTaskCount: nil).openTasksDescription == nil)
-        #expect(project("a", openTaskCount: 0).openTaskBadge == nil)
-        #expect(project("a", openTaskCount: 0).openTasksDescription == nil)
-        #expect(project("a", openTaskCount: 1).openTaskBadge == "1")
-        #expect(project("a", openTaskCount: 1).openTasksDescription == "1 open task")
-        #expect(project("a", openTaskCount: 4).openTaskBadge == "4")
-        #expect(project("a", openTaskCount: 4).openTasksDescription == "4 open tasks")
-        #expect(project("all", isAll: true, openTaskCount: 3).openTaskBadge == "3")
-    }
+    @Test("A channel row opens its chat, trails when it last moved, and speaks that it is unread")
+    func channelRow() {
+        let quiet = HomeRowPresentation.channel(
+            chatID: "chat_ops", name: "ops", lastActivityAt: now.addingTimeInterval(-120), isUnread: false
+        )
+        let unread = HomeRowPresentation.channel(
+            chatID: "chat_ops", name: "ops", lastActivityAt: now, isUnread: true
+        )
 
-    @Test("Unread narrows to unread Projects, a Captain to its Projects, and #all stays first")
-    func projectsFilter() {
-        let blippy = CaptainIdentity(id: "blippy", name: "Blippy", avatarURL: nil)
-        let rows = [
-            project("haus", captains: [blippy], isUnread: true),
-            project("all", isAll: true),
-            project("merch"),
-        ]
-
-        #expect(ProjectsFilter().apply(rows).map(\.chatID) == ["all", "haus", "merch"])
-        #expect(ProjectsFilter(scope: .unread).apply(rows).map(\.chatID) == ["haus"])
-        #expect(ProjectsFilter(captainID: "blippy").apply(rows).map(\.chatID) == ["all", "haus"])
-        #expect(!ProjectsFilter().isNarrowed)
-        #expect(ProjectsFilter(captainID: "blippy").isNarrowed)
+        #expect(quiet.title == "ops")
+        #expect(quiet.target == .chat("chat_ops"))
+        #expect(quiet.age(now: now) == "2m")
+        #expect(quiet.accessibilityValue(now: now).isEmpty)
+        #expect(quiet.markReadChatID == nil)
+        #expect(unread.accessibilityValue(now: now) == "Unread")
+        #expect(unread.markReadChatID == "chat_ops")
     }
 
     private func row(
@@ -95,26 +84,6 @@ struct HomeAndProjectsPresentationTests {
             isUnread: isUnread,
             target: .chat("chat_1"),
             markReadChatID: "chat_1"
-        )
-    }
-
-    private func project(
-        _ chatID: String,
-        isAll: Bool = false,
-        captains: [CaptainIdentity] = [],
-        openTaskCount: Int? = nil,
-        isUnread: Bool = false
-    ) -> ProjectRowPresentation {
-        ProjectRowPresentation(
-            chatID: chatID,
-            name: chatID,
-            appearance: .default,
-            isAll: isAll,
-            captains: captains,
-            openTaskCount: openTaskCount,
-            lastActivityAt: nil,
-            isUnread: isUnread,
-            projectID: chatID
         )
     }
 }

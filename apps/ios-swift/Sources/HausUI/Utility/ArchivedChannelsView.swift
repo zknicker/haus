@@ -5,18 +5,11 @@ public struct ArchivedChannelPresentation: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
     public let archivedAt: Date
-    public let appearance: ChannelAppearance
 
-    public init(
-        id: String,
-        name: String,
-        archivedAt: Date,
-        appearance: ChannelAppearance = .default
-    ) {
+    public init(id: String, name: String, archivedAt: Date) {
         self.id = id
         self.name = name
         self.archivedAt = archivedAt
-        self.appearance = appearance
     }
 }
 
@@ -50,7 +43,7 @@ public struct ArchivedChannelsView: View {
     public var body: some View {
         NavigationStack {
             content
-                .navigationTitle("Archived projects")
+                .navigationTitle("Archived channels")
                 .hausInlineNavigationTitle()
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
@@ -80,9 +73,9 @@ public struct ArchivedChannelsView: View {
         case let .loaded(channels):
             if channels.isEmpty {
                 ContentUnavailableView(
-                    "No archived projects",
+                    "No archived channels",
                     systemImage: "archivebox",
-                    description: Text("Projects you archive will appear here.")
+                    description: Text("Channels you archive will appear here.")
                 )
             } else {
                 VStack(spacing: 0) {
@@ -109,7 +102,7 @@ public struct ArchivedChannelsView: View {
             }
         case let .failed(message):
             ContentUnavailableView {
-                Label("Archived projects unavailable", systemImage: "exclamationmark.triangle")
+                Label("Archived channels unavailable", systemImage: "exclamationmark.triangle")
             } description: {
                 Text(message)
             } actions: {
@@ -179,7 +172,7 @@ private struct ArchivedChannelRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            ChannelIconBox(appearance: channel.appearance, size: 28)
+            ChannelIconBox(size: 28)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(channel.name)
@@ -218,8 +211,7 @@ private enum ArchivedChannelPreviewFixtures {
         ArchivedChannelPresentation(
             id: "archived-product",
             name: "product",
-            archivedAt: .now.addingTimeInterval(-86_400),
-            appearance: ChannelAppearance(icon: "RocketIcon", color: "violet")
+            archivedAt: .now.addingTimeInterval(-86_400)
         ),
         ArchivedChannelPresentation(
             id: "archived-release",

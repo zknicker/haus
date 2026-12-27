@@ -7,7 +7,7 @@ struct SearchPaletteTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     @Test func everyLocalScopeSharesTheScreenUntilAChipNarrowsIt() {
-        #expect(SearchPalette.localScopes(nil) == [.captains, .projects, .tasks, .people])
+        #expect(SearchPalette.localScopes(nil) == [.captains, .channels, .projects, .tasks, .people])
         #expect(SearchPalette.localScopes(.tasks) == [.tasks])
         #expect(SearchPalette.localScopes(.messages).isEmpty)
     }
@@ -25,13 +25,24 @@ struct SearchPaletteTests {
         #expect(SearchPalette.captains(captains, query: "zz").isEmpty)
     }
 
-    @Test func projectsAreChannelsNotDirectMessages() {
+    @Test func channelsAreFoundByNameWithOrWithoutTheHashAndNeverADirectMessage() {
         let agent = AgentPresentation(id: "agent-p", name: "Product Bot", avatarURL: nil, presence: .idle)
         let chats = [
             ChatPresentation(id: "c", title: "product", kind: .channel),
             ChatPresentation(id: "d", title: "Product Bot", kind: .captainChat(agent)),
         ]
-        #expect(SearchPalette.projects(chats, query: "prod").map(\.id) == ["c"])
+        #expect(SearchPalette.channels(chats, query: "prod").map(\.id) == ["c"])
+        #expect(SearchPalette.channels(chats, query: "#prod").map(\.id) == ["c"])
+    }
+
+    @Test func projectsMatchTheirNameOrIssueKey() {
+        let projects = [
+            SearchProject(id: "p", key: "HAUS", name: "grotto", appearance: .default),
+            SearchProject(id: "q", key: "MRCH", name: "merchbase", appearance: .default),
+        ]
+        #expect(SearchPalette.projects(projects, query: "haus").map(\.id) == ["p"])
+        #expect(SearchPalette.projects(projects, query: "merch").map(\.id) == ["q"])
+        #expect(SearchPalette.projects(projects, query: "").map(\.id) == ["p", "q"])
     }
 
     @Test func peopleMatchByHandleToo() {
@@ -57,8 +68,11 @@ struct SearchPaletteTests {
     }
 
     @Test func everyScopeHasItsChipTitleInMockOrder() {
-        #expect(SearchScope.allCases.map(\.title) == ["Messages", "Tasks", "Captains", "Projects", "People"])
-        #expect(SearchPaletteAction.allCases.map(\.title) == ["New task", "New project", "Go to tasks", "Go to settings"])
+        #expect(SearchScope.allCases.map(\.title) == ["Messages", "Tasks", "Captains", "Channels", "Projects", "People"])
+        #expect(
+            SearchPaletteAction.allCases.map(\.title)
+                == ["New task", "New channel", "New project", "Go to tasks", "Go to settings"]
+        )
     }
 
     private func task(_ id: String, shortID: String, title: String, age: TimeInterval) -> SearchTask {

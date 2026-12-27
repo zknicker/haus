@@ -59,21 +59,8 @@ enum ServerSearchScope: Hashable {
 enum ServerSearch {
     /// Chats whose name matches the query, with prefix matches first.
     static func matchingChats(_ chats: [ChatPresentation], query: String) -> [ChatPresentation] {
-        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !term.isEmpty else { return [] }
-
-        let matches = chats.filter {
-            $0.title.range(of: term, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-        }
-        return matches.sorted { lhs, rhs in
-            hasPrefix(lhs, term) && !hasPrefix(rhs, term)
-        }
-    }
-
-    private static func hasPrefix(_ chat: ChatPresentation, _ term: String) -> Bool {
-        chat.title.range(
-            of: term,
-            options: [.caseInsensitive, .diacriticInsensitive, .anchored]
-        ) != nil
+        SearchPalette.trimmed(query).isEmpty
+            ? []
+            : SearchPalette.ranked(chats, query: query, text: \.searchedNames)
     }
 }

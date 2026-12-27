@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Home header's "+" menu, as the desktop sidebar header's New menu holds
 /// every create the sidebar offers: New Captain for someone who can add one,
-/// and New project, then Archived projects.
+/// New channel and New project, then Archived channels.
 struct HomeNewMenu: ToolbarContent {
     let actions: HomeCreateActions
 
@@ -17,8 +17,9 @@ struct HomeNewMenu: ToolbarContent {
 /// What Home's "+" menu creates or opens.
 struct HomeCreateActions {
     let newCaptain: (() -> Void)?
+    let newChannel: () -> Void
     let newProject: () -> Void
-    let openArchivedProjects: () -> Void
+    let openArchivedChannels: () -> Void
 }
 
 private struct HomeNewMenuGlyph: View {
@@ -33,9 +34,10 @@ private struct HomeNewMenuGlyph: View {
                 if let newCaptain = actions.newCaptain {
                     Button("New Captain", systemImage: "person.crop.square", action: newCaptain)
                 }
-                Button("New project", systemImage: "number", action: actions.newProject)
+                Button("New channel", systemImage: "number", action: actions.newChannel)
+                Button("New project", systemImage: "folder", action: actions.newProject)
             }
-            Button("Archived projects", systemImage: "archivebox", action: actions.openArchivedProjects)
+            Button("Archived channels", systemImage: "archivebox", action: actions.openArchivedChannels)
         } label: {
             Image(systemName: "plus")
                 .font(.system(size: glyph, weight: .medium))

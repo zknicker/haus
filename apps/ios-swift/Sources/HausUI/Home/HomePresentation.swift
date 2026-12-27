@@ -38,16 +38,16 @@ public struct CaptainTilePresentation: Identifiable, Hashable, Sendable {
     }
 }
 
-/// Home's list column at regular width, the desktop sidebar's sections after
-/// the Captains: Projects with `#all` first, Tasks, and People.
+/// Home's sections after the Captains, in the desktop sidebar's order: Tasks,
+/// the channels the reader is in, and People.
 public struct HomeSidebarPresentation: Hashable, Sendable {
-    public let projects: [ProjectRowPresentation]
     public let tasks: [HomeRowPresentation]
+    public let channels: [HomeRowPresentation]
     public let people: [PersonRowPresentation]
 
-    public init(projects: [ProjectRowPresentation], tasks: [HomeRowPresentation], people: [PersonRowPresentation]) {
-        self.projects = projects
+    public init(tasks: [HomeRowPresentation], channels: [HomeRowPresentation], people: [PersonRowPresentation]) {
         self.tasks = tasks
+        self.channels = channels
         self.people = people
     }
 }
@@ -56,7 +56,7 @@ public struct HomeSidebarPresentation: Hashable, Sendable {
 public enum HomeRowLead: Hashable, Sendable {
     case captain(CaptainIdentity)
     case person(name: String, avatarURL: URL?)
-    case project(ChannelAppearance)
+    case channel
     case task(TaskDiscState)
 }
 
@@ -114,6 +114,24 @@ public struct HomeRowPresentation: Identifiable, Hashable, Sendable {
         self.markReadChatID = isUnread ? markReadChatID : nil
     }
 
+    public static func channel(chatID: String, name: String, lastActivityAt: Date, isUnread: Bool) -> Self {
+        HomeRowPresentation(
+            id: chatID,
+            lead: .channel,
+            title: name,
+            subtitle: "",
+            time: lastActivityAt,
+            isUnread: isUnread,
+            target: .chat(chatID),
+            markReadChatID: chatID
+        )
+    }
+
+    /// What VoiceOver adds to the title.
+    public func accessibilityValue(now: Date) -> String {
+        [isUnread ? "Unread" : "", meta(now: now)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     /// The muted line with the age appended where the row wants it.
     public func meta(now: Date) -> String {
         guard timePlacement == .meta, let time else { return subtitle }
@@ -127,12 +145,29 @@ public struct HomeRowPresentation: Identifiable, Hashable, Sendable {
         time.map { HausCompactRelativeTime.label(for: $0, now: now) }
     }
 
-    /// One line of a message for a row: a Project names its author, a DM
+    /// One line of a message for a row: a channel names its author, a DM
     /// speaks for itself.
     public static func preview(_ content: String, author: String?) -> String {
         let line = RichMessageParser.oneLinePreview(content)
         let text = line.isEmpty ? "Attachment" : line
         guard let author, !author.isEmpty else { return text }
         return "\(author): \(text)"
+    }
+}
+
+/// One person in the People section: a DM with them.
+public struct PersonRowPresentation: Identifiable, Hashable, Sendable {
+    public let chatID: String
+    public let name: String
+    public let avatarURL: URL?
+    public let isUnread: Bool
+
+    public var id: String { chatID }
+
+    public init(chatID: String, name: String, avatarURL: URL?, isUnread: Bool) {
+        self.chatID = chatID
+        self.name = name
+        self.avatarURL = avatarURL
+        self.isUnread = isUnread
     }
 }

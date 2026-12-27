@@ -5,26 +5,19 @@ import HausModels
 /// or Task is open; the groups after them follow the tab. Nothing archived
 /// reaches a rail.
 public enum ListRails {
-    /// Home and Projects: the Captains, then the Projects the list shows, in
-    /// its order, `#all` first. Projects' rail follows its list's filter;
-    /// Home's passes none.
+    /// Home: the Captains, then the channels its list shows, in its order.
     public static func conversations(
         captains: [CaptainTilePresentation],
-        projects: [ProjectRowPresentation],
-        filter: ProjectsFilter? = ProjectsFilter(),
+        channels: [HomeRowPresentation],
         selected: ListRailTarget?
     ) -> [[ListRailItem]] {
-        [
-            captainItems(captains, selected: selected),
-            projectItems(filter?.apply(projects) ?? projects, selected: selected),
-        ]
+        [captainItems(captains, selected: selected), channelItems(channels, selected: selected)]
     }
 
-    /// Tasks: the same Captains and Projects, with a dot on each that owns an
-    /// open Task in the list's view.
+    /// Tasks: the same Captains, with a dot on each that owns an open Task in
+    /// the list's view.
     public static func tasks(
         captains: [CaptainTilePresentation],
-        projects: [ProjectRowPresentation],
         content: TaskListContent,
         view: TaskListView,
         selected: ListRailTarget?
@@ -33,14 +26,8 @@ public enum ListRails {
         let open = sections.filter { $0.disc != .archived }.flatMap { section in
             section.tasks.map { (task: $0, isWorking: section.disc.isWorking) }
         }
-        let captainActivity = activity(open) { $0.captainID }
-        let projectActivity = activity(open) { $0.projectID }
-        return [
-            captainItems(captains, selected: selected) { captainActivity[$0.id] },
-            projectItems(ProjectsFilter().apply(projects), selected: selected) {
-                $0.projectID.flatMap { projectActivity[$0] }
-            },
-        ]
+        let activity = captainActivity(open)
+        return [captainItems(captains, selected: selected) { activity[$0.id] }]
     }
 
     private static func captainItems(
@@ -60,29 +47,21 @@ public enum ListRails {
         }
     }
 
-    private static func projectItems(
-        _ rows: [ProjectRowPresentation],
-        selected: ListRailTarget?,
-        activity: (ProjectRowPresentation) -> ListRailActivity? = { _ in nil }
-    ) -> [ListRailItem] {
+    private static func channelItems(_ rows: [HomeRowPresentation], selected: ListRailTarget?) -> [ListRailItem] {
         rows.map { row in
             ListRailItem(
-                target: .chat(row.chatID),
-                label: row.name,
-                mark: .project(row.appearance),
+                target: .chat(row.id),
+                label: "#\(row.title)",
+                mark: .icon(.channel),
                 isUnread: row.isUnread,
-                activity: activity(row),
-                isSelected: selected == .chat(row.chatID)
+                isSelected: selected == .chat(row.id)
             )
         }
     }
 
-    private static func activity(
-        _ open: [(task: TaskRecord, isWorking: Bool)],
-        owner: (TaskRecord) -> String?
-    ) -> [String: ListRailActivity] {
+    private static func captainActivity(_ open: [(task: TaskRecord, isWorking: Bool)]) -> [String: ListRailActivity] {
         open.reduce(into: [:]) { result, entry in
-            guard let id = owner(entry.task) else { return }
+            guard let id = entry.task.captainID else { return }
             if entry.isWorking { result[id] = .working } else if result[id] == nil { result[id] = .open }
         }
     }
