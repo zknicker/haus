@@ -2,6 +2,7 @@ import type { Agent } from '@haus/api';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { type CaptainDrill, captainSettingDrills } from '../agent-panel-model.ts';
 import { CaptainListGroup, useCaptainListCollapse } from '../captain-list.tsx';
+import { BrowserRoutes } from '../live/browser-routes.tsx';
 import { CaptainFactRows, useCaptainFacts } from './captain-facts.tsx';
 
 const setupDrills = ['runs-on', 'model', 'settings'] as const satisfies readonly CaptainDrill[];
@@ -35,10 +36,13 @@ export function CaptainAllSettings({
 }) {
     const facts = useCaptainFacts(agent, server);
     return (
-        <CaptainFactRows
-            facts={facts.visible(captainSettingDrills)}
-            label="All settings"
-            onOpen={onOpen}
-        />
+        <>
+            <CaptainFactRows
+                facts={facts.visible(captainSettingDrills)}
+                label="All settings"
+                onOpen={onOpen}
+            />
+            <BrowserRoutes agentId={agent.id} server={server} />
+        </>
     );
 }

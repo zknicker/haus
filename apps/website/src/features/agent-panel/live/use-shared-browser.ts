@@ -9,7 +9,11 @@ interface Reply {
     outcome: 'completed' | 'failed' | 'cancelled';
 }
 
-export function useSharedBrowser(subject: { agentId: string; serverId: string }) {
+export function useSharedBrowser(
+    subject: { agentId: string; serverId: string },
+    opened: boolean,
+    reveal: () => void
+) {
     const browser = getDesktopBridge()?.agentBrowser;
     const [id, setId] = React.useState('');
     const [error, setError] = React.useState('');
@@ -34,7 +38,7 @@ export function useSharedBrowser(subject: { agentId: string; serverId: string })
     React.useEffect(() => stop, [stop]);
     function fail() {
         stop();
-        setError('Sharing ended. Reopen the browser to start a new session.');
+        setError('The Haus browser disconnected.');
     }
     async function reply(answer: Reply) {
         if (answer.browserId !== session.current) {
@@ -117,7 +121,7 @@ export function useSharedBrowser(subject: { agentId: string; serverId: string })
         }
     }
 
-    hausTrpc.browser.hostBrowser.useSubscription(subject, {
+    const { reset } = hausTrpc.browser.hostBrowser.useSubscription(subject, {
         enabled: !error && Boolean(browser),
         onComplete: () => {
             if (session.current) {
@@ -127,13 +131,21 @@ export function useSharedBrowser(subject: { agentId: string; serverId: string })
         onError: fail,
         onData(event) {
             if (event.kind === 'ready') {
-                if (session.current || !browser) {
+                if (!browser) {
                     fail();
                     return;
                 }
+                stop();
+                setControl(false);
+                setWorking(false);
                 const browserId = event.browserId;
                 session.current = browserId;
-                void browser({ kind: 'start', id: browserId, domains: event.domains }).then(() => {
+                void browser({
+                    kind: 'start',
+                    id: browserId,
+                    profile: event.profile,
+                    domains: event.domains,
+                }).then(() => {
                     if (browserId === session.current) {
                         setId(browserId);
                     }
@@ -151,14 +163,47 @@ export function useSharedBrowser(subject: { agentId: string; serverId: string })
                     fail();
                 }
             } else {
+                reveal();
                 void run(event.invocationId, event.args);
             }
         },
     });
+    const wasOpen = React.useRef(opened);
+    React.useEffect(() => {
+        const closing = wasOpen.current && !opened;
+        wasOpen.current = opened;
+        if (closing && !error) {
+            stop();
+            reset();
+        }
+    }, [opened, error, reset, stop]);
+
+    async function clear() {
+        if (!session.current || !browser) {
+            throw new Error('The browser is disconnected.');
+        }
+        const current = session.current;
+        await browser({ kind: 'clear', id: current });
+        if (session.current === current) {
+            stop();
+            setId('');
+            reset();
+        }
+    }
     function dismissPopup() {
         if (session.current) {
             void browser?.({ kind: 'dismiss-popup', id: session.current }).catch(fail);
         }
     }
-    return { control, dismissPopup, error, giveBack, id, take, working };
+    return {
+        clear: id && !error && !working && !control ? clear : undefined,
+        retry: () => setError(''),
+        control,
+        dismissPopup,
+        error,
+        giveBack,
+        id,
+        take,
+        working,
+    };
 }

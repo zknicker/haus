@@ -3,7 +3,7 @@
 const { expect, test } = require('bun:test');
 const { EventEmitter } = require('node:events');
 const { FakeView, FakeContents, fixture } = require('./browser-test-fakes.cjs');
-const { agentBrowser } = require('./agent-browser.cjs');
+const { agentBrowser, connectAgentBrowser } = require('./agent-browser.cjs');
 
 function sessionFixture() {
     const session = new EventEmitter();
@@ -49,9 +49,27 @@ test('network requests in a shared session respect site boundaries until the tab
     await tab.run(['open', 'https://example.com']);
     await expect(tab.run(['eval', '1+1'])).rejects.toThrow();
     tab.stop();
-    expect(session.cleared).toBe(true);
+    expect(session.cleared).toBeUndefined();
     expect(window.children.size).toBe(0);
     expect(await request('https://example.com')).toEqual({ cancel: true });
+});
+
+test('clearing an Agent profile stops the view and removes its saved sign-ins', async () => {
+    const { window, page } = fixture();
+    const session = sessionFixture();
+    const tab = agentBrowser({
+        window,
+        page,
+        session,
+        WebContentsView: FakeView,
+        domains: [],
+        show: () => undefined,
+    });
+    await tab.run(['open', 'https://example.com']);
+    await tab.clear();
+    expect(session.cleared).toBe(true);
+    expect(window.children.size).toBe(0);
+    await expect(tab.run(['get', 'title'])).rejects.toThrow();
 });
 
 test('a sign-in pop-up replaces the visible page and closing it restores the opener', async () => {
@@ -79,4 +97,16 @@ test('a sign-in pop-up replaces the visible page and closing it restores the ope
     expect([...window.children].map((view) => view.visible)).toEqual([true]);
     tab.stop();
     expect(parent.closed).toBe(true);
+});
+
+test('a chat that never uses the Haus browser leaves the saved profile unopened', () => {
+    let starts = 0;
+    const connection = connectAgentBrowser({
+        getSession: () => {
+            starts++;
+            return sessionFixture();
+        },
+    });
+    connection.stop();
+    expect(starts).toBe(0);
 });

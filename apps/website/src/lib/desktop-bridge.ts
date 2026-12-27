@@ -25,9 +25,9 @@ export interface HausDesktopBridge {
     authSignOut?: () => Promise<void>;
     agentBrowser?: (
         input:
-            | { kind: 'start'; id: string; domains: string[] }
+            | { kind: 'start'; id: string; profile: string; domains: string[] }
             | { kind: 'run'; id: string; args: string[] }
-            | { kind: 'stop' | 'dismiss-popup'; id: string }
+            | { kind: 'stop' | 'dismiss-popup' | 'clear'; id: string }
     ) => Promise<string | undefined>;
     browserCapture?: (viewId: string) => Promise<unknown>;
     browserCommand?: (command: BrowserCommand) => Promise<unknown>;

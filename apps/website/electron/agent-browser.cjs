@@ -8,7 +8,8 @@ function protectSession(session, domains) {
     let stopped = false;
     session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     session.setPermissionCheckHandler(() => false);
-    session.on('will-download', (event) => event.preventDefault());
+    const preventDownload = (event) => event.preventDefault();
+    session.on('will-download', preventDownload);
     const denied = (url) => {
         const host = URL.parse(url)?.hostname.toLowerCase().replace(/\.+$/gu, '');
         return (
@@ -25,11 +26,15 @@ function protectSession(session, domains) {
         denied,
         stop: () => {
             stopped = true;
+            session.off('will-download', preventDownload);
         },
     };
 }
 
+const activeTabs = new WeakMap();
+
 function agentBrowser({ window, WebContentsView, session, page, domains, show }) {
+    activeTabs.get(session)?.();
     const guard = protectSession(session, domains);
     const stack = [];
     let referenceBase = 0;
@@ -116,7 +121,11 @@ function agentBrowser({ window, WebContentsView, session, page, domains, show })
         }
     }
     function stop() {
+        if (ended) {
+            return;
+        }
         ended = true;
+        activeTabs.delete(session);
         guard.stop();
         for (const entry of stack.splice(0).reverse()) {
             window.contentView.removeChildView(entry.view);
@@ -125,18 +134,36 @@ function agentBrowser({ window, WebContentsView, session, page, domains, show })
             }
         }
         show(undefined);
-        void Promise.allSettled([
-            session.closeAllConnections(),
-            session.clearStorageData(),
-            session.clearCache(),
-        ]);
+        void session.closeAllConnections().catch(() => undefined);
+    }
+    async function clear() {
+        if (ended) {
+            throw new Error('The shared tab closed.');
+        }
+        stop();
+        await Promise.all([session.clearStorageData(), session.clearCache()]);
     }
     function dismissPopup() {
         if (stack.length > 1) {
             stack.at(-1).view.webContents.close({ waitForBeforeUnload: false });
         }
     }
-    return { run, stop, dismissPopup };
+    activeTabs.set(session, stop);
+    return { run, stop, clear, dismissPopup };
 }
 
-module.exports = { agentBrowser, protectSession };
+function connectAgentBrowser({ getSession, ...options }) {
+    let tab;
+    const open = () => {
+        tab ??= agentBrowser({ ...options, session: getSession() });
+        return tab;
+    };
+    return {
+        run: (args) => open().run(args),
+        stop: () => tab?.stop(),
+        clear: () => open().clear(),
+        dismissPopup: () => tab?.dismissPopup(),
+    };
+}
+
+module.exports = { agentBrowser, connectAgentBrowser };
