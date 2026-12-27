@@ -18,6 +18,7 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { parseInsight, insightEnvelope, grantsMatch } from './background-insight.ts';
 import { type TriggerSourceLines, triggerEnvelope } from './trigger-envelope.ts';
 import { hashTriggerSecret, type TriggerClock } from './trigger-model.ts';
+import { findChannelWithoutTriggerOwner } from './trigger-owner-channel.ts';
 
 export interface AuthenticatedTrigger {
     id: string;
@@ -251,7 +252,7 @@ async function anchorIsLive(db: HausDatabase, trigger: typeof triggersTable.$inf
             chatId: trigger.anchorChatId,
             serverId: trigger.serverId,
         });
-        return true;
+        return (await findChannelWithoutTriggerOwner(db, trigger)) === null;
     } catch (cause) {
         if (
             cause instanceof ReminderAgentInactiveError ||
