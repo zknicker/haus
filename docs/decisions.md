@@ -122,10 +122,12 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   takes a message in only at its next step, so one sent as the command ends arrives a step late.
 - **Haus reads a Gemini compaction from the context size.** Antigravity compacts without saying so, and
   the only trace is a size that falls by half or more from near the limit Haus set.
-- **Haus gives Gemini people's messages back after a compaction.** Antigravity's summary keeps the
-  start of each and about 10,000 characters in all, and Google can change that from afar. In a real
-  run it cut the instructions off a long message and Gemini stopped halfway, so a turn that ends like
-  that goes on with the whole message.
+- **Haus gives Gemini people's messages back after a compaction.** Antigravity's summary shares 10,240
+  bytes among the last ten messages and cuts the end off longer ones, and Google can change that from
+  afar. The messages come back with the next tool call or at the start of the next turn, because
+  Antigravity compacts without a word and takes nothing in before its next step. In a real run the cut
+  took the instructions off a long message and Gemini stopped halfway. So only a turn that ends with
+  its own message cut goes on, once, with a list of what it already did and wrote.
 - **Haus posts Gemini's text only once the next thing shows it held.** When Google's stream breaks,
   Antigravity asks again without a word, and the broken text looks like any other. A tool call, a
   steered message or the end of the turn proves a text; another text straight after it replaces it.
