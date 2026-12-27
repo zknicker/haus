@@ -182,7 +182,7 @@ export const unopenedRepoTask: ShowcaseTask = {
         },
         {
             end: {
-                error: `Haus could not open ${showcaseRepository}.\nCould not clone ${showcaseRepository} as the Haus GitHub App: The Haus GitHub App needs access to ${showcaseRepository}. Ask an Owner or Admin to install it on zknicker with access to ${showcaseRepository}.`,
+                error: `Haus could not open ${showcaseRepository}. Could not clone ${showcaseRepository} as the Haus GitHub App: The Haus GitHub App needs access to ${showcaseRepository}. Ask an Owner or Admin to install it on zknicker with access to ${showcaseRepository}.`,
                 failureKind: 'checkout',
                 seconds: 4,
                 status: 'failed',

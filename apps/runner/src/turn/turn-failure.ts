@@ -29,8 +29,8 @@ export class StartingCheckoutError extends Error {
     readonly reason: string;
 
     constructor(repo: string, output: string) {
-        const cause = output.trim();
-        super(`Haus could not open ${repo}.\n${cause}`);
+        const cause = output.trim().replace(/\s+/gu, ' ');
+        super(`Haus could not open ${repo}. ${cause}`.trim());
         this.name = 'StartingCheckoutError';
         this.reason = (cause || this.message).slice(0, turnFailureReasonMaxChars);
     }

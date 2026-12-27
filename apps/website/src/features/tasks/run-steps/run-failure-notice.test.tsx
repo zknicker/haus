@@ -32,7 +32,7 @@ test('a starting repo that did not open names the repo and the reason', () => {
     assert.deepEqual(
         describeRunFailure({
             failure: {
-                detail: `Haus could not open acme/app.\n${reason}`,
+                detail: `Haus could not open acme/app. ${reason}`,
                 reason: 'Haus could not open acme/app',
                 step: null,
             },

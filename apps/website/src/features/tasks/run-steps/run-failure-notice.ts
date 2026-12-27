@@ -40,10 +40,11 @@ export function describeRunFailure(input: {
         return notice;
     }
     if (input.failureKind === 'checkout') {
+        const title = failure?.reason ?? checkoutTitle;
         const notice: RunFailureNotice = {
-            description: failure?.detail?.split('\n').slice(1).join('\n').trim() || null,
+            description: failure?.detail?.slice(title.length + 1).trim() || null,
             kind: 'checkout',
-            title: failure?.detail ? (failure.reason ?? checkoutTitle) : checkoutTitle,
+            title,
         };
         return notice;
     }
