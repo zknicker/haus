@@ -19,7 +19,7 @@ const updateParams = z.object({
 const permissionParams = z.object({
     options: z.array(z.object({ kind: z.string(), optionId: z.string() })),
     sessionId: z.string(),
-    toolCall: z.object({ name: z.string() }),
+    toolCall: z.object({ name: z.string(), toolCallId: z.string() }),
 });
 
 const methodNotFound = -32_601;
@@ -29,7 +29,7 @@ export type AcpUpdate = z.infer<typeof updateParams>['update'];
 export type AcpClient = ReturnType<typeof startAcpClient>;
 
 export interface AcpSessionHandlers {
-    allows(toolName: string): boolean;
+    allows(toolName: string, toolCallId: string): boolean;
     call(call: CodexToolCall): Promise<ToolOutcome>;
     update(update: AcpUpdate): void;
 }
@@ -71,7 +71,8 @@ export function startAcpClient(input: {
 
     const permit = (id: number | string, params: unknown) => {
         const { options, sessionId, toolCall } = permissionParams.parse(params);
-        const isAllowed = sessions.get(sessionId)?.allows(toolCall.name) ?? false;
+        const isAllowed =
+            sessions.get(sessionId)?.allows(toolCall.name, toolCall.toolCallId) ?? false;
         const wanted = isAllowed ? 'allow_once' : 'reject_once';
         const option = options.find(({ kind }) => kind === wanted);
         send({

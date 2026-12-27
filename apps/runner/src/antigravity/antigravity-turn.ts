@@ -1,5 +1,4 @@
 import type { RunnerModelConnection } from '@haus/api';
-import * as z from 'zod';
 import type { CodexToolCall } from '../codex/codex-tools.ts';
 import type { RunTools } from '../run-context.ts';
 import { journaledInput, toolOutputOf } from '../tools/tool-journal.ts';
@@ -17,7 +16,8 @@ import type { AcpUpdate } from './acp-client.ts';
 import { AntigravityDone } from './antigravity-done.ts';
 import { AntigravityEvents } from './antigravity-events.ts';
 import { isHausTool, isSearch } from './antigravity-home.ts';
-import { cutRequestText, openingText, promptParts, restatedText } from './antigravity-prompt.ts';
+import { cutRequestText, openingText, restatedText } from './antigravity-prompt.ts';
+import { AntigravityPrompts } from './antigravity-prompts.ts';
 import type { AntigravityThread } from './antigravity-thread.ts';
 import { withinAntigravityLimit } from './antigravity-tool-limit.ts';
 import { runAntigravityTool } from './antigravity-tools.ts';
@@ -25,29 +25,22 @@ import { runAntigravityTool } from './antigravity-tools.ts';
 const cancelGraceMs = 5000;
 const delivered: SteerResult = { delivered: true };
 const idle: SteerResult = { delivered: false, reason: 'idle' };
-const promptResult = z.object({ stopReason: z.string() });
-
-interface SubmitOptions {
-    readonly consumed?: () => void;
-    readonly isOfTurn: boolean;
-}
 
 export class AntigravityTurn {
     readonly events = new EventQueue<TurnEvent>();
     private readonly done = new AntigravityDone();
     private readonly items: AntigravityEvents;
     private readonly ofTurn: string[] = [];
+    private readonly prompts: AntigravityPrompts;
     private readonly settled = Promise.withResolvers<void>();
     private readonly steers = new Set<string>();
     private readonly tools = new AbortController();
     private aborting = false;
     private finished = false;
     private hasGoneOn = false;
-    private latest: Promise<void> = Promise.resolve();
     private mustRestate = false;
     private refused: string | null = null;
     private stopListening: () => void = () => undefined;
-    private unanswered = 0;
     private usage: RuntimeTokenUsage | null = null;
 
     constructor(
@@ -63,6 +56,12 @@ export class AntigravityTurn {
             deps.thread.compactAtTokens,
             deps.connection
         );
+        this.prompts = new AntigravityPrompts({
+            answered: (stopReason) => this.answered(stopReason),
+            client: deps.thread.client,
+            failed: (error) => this.fail(error),
+            threadId: deps.thread.threadId,
+        });
     }
 
     private get client() {
@@ -78,7 +77,10 @@ export class AntigravityTurn {
     }
 
     unconsumedSteers() {
-        return this.aborting && this.client.alive ? [] : [...this.steers];
+        const { unsent } = this.prompts;
+        return this.aborting && this.client.alive
+            ? unsent.filter((text) => this.steers.has(text))
+            : [...this.steers];
     }
 
     begin() {
@@ -89,7 +91,7 @@ export class AntigravityTurn {
             return;
         }
         this.stopListening = this.client.listen(this.deps.thread.threadId, {
-            allows: (toolName) => this.allows(toolName),
+            allows: (toolName, toolCallId) => this.allows(toolName, toolCallId),
             call: (call) => this.call(call),
             update: (update) => this.receive(update),
         });
@@ -99,7 +101,7 @@ export class AntigravityTurn {
         const earlier = messages.take();
         messages.beginTurn();
         this.receivedMessage(this.request.prompt);
-        this.latest = this.submit(openingText(this.request, earlier), { isOfTurn: true });
+        void this.say(openingText(this.request, earlier), true);
     }
 
     async steer(text: string) {
@@ -108,7 +110,7 @@ export class AntigravityTurn {
         }
         this.steers.add(text);
         this.receivedMessage(text);
-        await this.add(text, { consumed: () => this.steers.delete(text), isOfTurn: true });
+        await this.say(text, true, () => this.steers.delete(text));
         return delivered;
     }
 
@@ -117,18 +119,18 @@ export class AntigravityTurn {
         this.deps.thread.messages.add(text);
     }
 
-    private async add(text: string, options: SubmitOptions) {
-        const placed = this.latest;
-        this.latest = this.submit(text, options);
-        await Promise.race([placed, this.settled.promise]);
+    private say(text: string, isOfTurn: boolean, consumed?: () => void) {
+        this.deps.thread.messages.sending(text, { isOfTurn });
+        return this.prompts.add(text, consumed);
     }
 
-    private allows(toolName: string) {
+    private allows(toolName: string, toolCallId: string) {
         const isAllowed =
             isHausTool(toolName) || (isSearch(toolName) && this.deps.connection.webSearch);
         if (!isAllowed) {
             this.refused = toolName;
         }
+        this.prompts.permissionAnswered(toolCallId);
         return isAllowed;
     }
 
@@ -137,6 +139,7 @@ export class AntigravityTurn {
             return;
         }
         this.emit(this.items.of(update));
+        this.prompts.updated(update);
     }
 
     private async call(call: CodexToolCall) {
@@ -167,24 +170,8 @@ export class AntigravityTurn {
         }
     }
 
-    private async submit(text: string, { consumed, isOfTurn }: SubmitOptions) {
-        this.unanswered += 1;
-        this.deps.thread.messages.sending(text, { isOfTurn });
-        try {
-            const answer = await this.client.request('session/prompt', {
-                prompt: promptParts(text),
-                sessionId: this.deps.thread.threadId,
-            });
-            const { stopReason } = promptResult.parse(answer);
-            consumed?.();
-            this.answered(stopReason);
-        } catch (error) {
-            this.fail(error);
-        }
-    }
-
     private answered(stopReason: string) {
-        this.unanswered -= 1;
+        const { isDone } = this.prompts;
         this.items.promptAnswered();
         if (this.finished) {
             return;
@@ -193,7 +180,7 @@ export class AntigravityTurn {
             this.close({ type: 'abort' });
             return;
         }
-        if (this.unanswered > 0) {
+        if (!isDone) {
             this.items.steered();
         } else if (stopReason === 'end_turn' || this.refused) {
             this.emit(this.items.finish());
@@ -202,9 +189,9 @@ export class AntigravityTurn {
             this.fail(refusedTool(this.refused));
         } else if (stopReason !== 'end_turn') {
             this.fail(new Error(`Gemini stopped before it finished: ${stopReason}.`));
-        } else if (this.unanswered === 0 && this.missedWords()) {
+        } else if (isDone && this.missedWords()) {
             this.goOn();
-        } else if (this.unanswered === 0) {
+        } else if (isDone) {
             this.close({ claudePlanUsage: null, type: 'turn-finish', usage: this.usage });
         }
     }
@@ -245,20 +232,21 @@ export class AntigravityTurn {
             earlier: received.slice(0, Math.max(0, received.length - ofTurn.length)),
             ofTurn,
         });
-        this.latest = this.submit(text, { isOfTurn: false });
+        void this.say(text, false);
     }
 
     private async restate() {
         if (this.mustRestate) {
             this.mustRestate = false;
             const received = this.deps.thread.messages.take();
-            await this.add(restatedText(this.request.context, received), { isOfTurn: false });
+            await this.say(restatedText(this.request.context, received), false);
         }
     }
 
     private readonly onAbort = () => {
         const { client } = this;
         this.aborting = true;
+        this.prompts.close();
         this.tools.abort();
         const killAfter = setTimeout(() => void client.close(), cancelGraceMs);
         void this.settled.promise.then(() => clearTimeout(killAfter));
@@ -275,6 +263,7 @@ export class AntigravityTurn {
         }
         this.finished = true;
         this.stopListening();
+        this.prompts.close();
         this.events.push(last);
         this.events.end();
         this.tools.abort();

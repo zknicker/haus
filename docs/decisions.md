@@ -130,6 +130,9 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   Antigravity compacts without a word and takes nothing in before its next step. In a real run the cut
   took the instructions off a long message and Gemini stopped halfway. So only a turn that ends with
   its own message cut goes on, once, with a list of what it already did and wrote.
+- **Haus sends Gemini one message at a time and sends a refused one again.** Antigravity refuses a message
+  while it waits for a permission. Haus answers those itself, but a message already on its way can
+  cross the request, and the refusal can arrive before the request does.
 - **Haus posts Gemini's text only once the next thing shows it held.** When Google's stream breaks,
   Antigravity asks again without a word, and the broken text looks like any other. A tool call, a
   steered message or the end of the turn proves a text; another text straight after it replaces it.
