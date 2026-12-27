@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## v38.0.0 - 2026-12-27
+
+- Settings → Browser lets you choose a different Computer for each restricted site. The same rules apply to every Agent. Existing sites keep their assigned Computer.
+- Haus Agent 19.8.0 opens restricted sites and their subdomains only on the assigned Computer. If it’s offline, other sites still work. The assigned Computer also loads the site’s icon for Settings.
+- Chrome uses a separate session on Computers that need to block sites assigned elsewhere. You may need to sign in again there.
+- Update Haus Computer to 34.0.0 on each Computer to keep using it with this Server.
+
 ## v37.0.0 - 2026-12-27
 
 - Tasks run every command from their repo’s own folder, the way Claude Code, Codex and Conductor do. Opening a second repo doesn’t move them. Haus Agent 19.7.0 and Haus Computer 33.0.0 add this.
