@@ -5,6 +5,7 @@ import { TaskPanelToggle } from '../agent-panel/agent-panel-toggle.tsx';
 import { HeaderNotificationButton } from '../page-header/header-notification-button.tsx';
 import { useServerContext } from '../servers/server-context.ts';
 import { TaskMenu } from './task-menu.tsx';
+import { TaskWorkButton } from './task-work-button.tsx';
 
 export function TaskBandControls({ shortId }: { shortId: string }) {
     const { server } = useServerContext();
@@ -14,6 +15,7 @@ export function TaskBandControls({ shortId }: { shortId: string }) {
     }
     return (
         <>
+            {task.chatId ? <TaskWorkButton task={task} /> : null}
             {task.chatId ? <FollowButton task={task} /> : null}
             <TaskMenu task={task} />
             {task.chatId ? <TaskPanelToggle task={task} /> : null}

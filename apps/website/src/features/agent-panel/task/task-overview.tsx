@@ -1,14 +1,16 @@
 import type { TaskDetail } from '@haus/api';
+import { Button } from '@heroui/react';
+import { useCompleteTask } from '../../../hooks/tasks/use-complete-task.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { PullRequestRows } from '../../tasks/work/pull-request-rows.tsx';
 import { pendingTaskReminders, reminderLine } from '../../tasks/work/task-work-model.ts';
 import { CaptainListGroup, useCaptainListCollapse } from '../captain-list.tsx';
-import { TaskArchiveAction } from './task-archive-action.tsx';
 import { TaskContext } from './task-context.tsx';
 import { TaskDevServers } from './task-dev-servers.tsx';
 import { TaskFacts } from './task-facts.tsx';
 import { TaskLinkedIssues } from './task-linked-issues.tsx';
 import type { TaskPanelView } from './task-panel-model.ts';
+import { TaskSetup } from './task-setup.tsx';
 
 export function TaskOverview({
     onShow,
@@ -25,8 +27,11 @@ export function TaskOverview({
             <TaskPullRequests task={task} />
             <TaskDevServers onOpen={(port) => onShow({ port, tab: 'app' })} task={task} />
             <TaskFacts server={server} task={task} />
+            <TaskSetup task={task} />
             <TaskReminders task={task} />
-            <TaskArchiveAction task={task} />
+            {!task.archivedAt && task.activity === 'idle' ? (
+                <CompleteTaskButton task={task} />
+            ) : null}
             <TaskContext agentId={task.agentId} serverId={server.id} />
         </div>
     );
@@ -64,4 +69,15 @@ function TaskReminders({ task }: { task: Pick<TaskDetail, 'reminders'> }) {
             </ul>
         </CaptainListGroup>
     );
+}
+
+function CompleteTaskButton({ task }: { task: TaskDetail }) {
+    const complete = useCompleteTask(task);
+    return complete ? (
+        <div className="px-2">
+            <Button onPress={complete.submit} size="sm" variant="secondary">
+                {complete.label}
+            </Button>
+        </div>
+    ) : null;
 }

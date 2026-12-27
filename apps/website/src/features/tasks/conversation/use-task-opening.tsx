@@ -40,7 +40,7 @@ export function useTaskOpening({
     );
     const orchestration =
         captainId && starterId && !hasOlderHistory && !taskBrief ? (
-            <div className="px-(--transcript-bubble-padding-inline) pt-6">
+            <div className="px-(--transcript-bubble-padding-inline) pt-6 empty:hidden">
                 <TaskOrchestration captainId={captainId} origin={origin} taskId={taskId} />
             </div>
         ) : null;

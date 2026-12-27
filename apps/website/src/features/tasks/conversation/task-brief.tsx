@@ -47,7 +47,7 @@ export function TaskBrief({
 
     return (
         <Disclosure
-            aria-label={parentTask ? 'Child Task assignment' : 'Crew assignment'}
+            aria-label={parentTask ? 'Child Task assignment' : 'Task assignment'}
             className="task-brief"
             isExpanded={expanded}
             onExpandedChange={setExpanded}

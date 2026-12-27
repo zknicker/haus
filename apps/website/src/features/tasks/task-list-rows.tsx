@@ -136,11 +136,13 @@ function TaskListRow({
     return (
         <ListView.Item id={task.id} textValue={task.title}>
             <ListView.ItemContent>
-                <TaskStarterMark starter={starter} />
+                <span aria-hidden="true" className="contents">
+                    <TaskStarterMark starter={starter} />
+                </span>
                 <div className="min-w-0">
                     <ListView.Title className="truncate">{task.title}</ListView.Title>
                     <div className="text-muted truncate text-xs" title={detail || undefined}>
-                        {starter.label}
+                        Created by {starter.label}
                         {detail ? ' · ' + detail : null}
                     </div>
                 </div>

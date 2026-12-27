@@ -14,52 +14,11 @@ import { tasksRoute } from '../servers/server-routes.ts';
 import { PageColumn } from '../shell/page-column.tsx';
 import { TaskConversation } from './conversation/task-conversation.tsx';
 import { TaskHistoryDetails } from './details/task-history-details.tsx';
-import { TaskPlaceLine } from './task-place-line.tsx';
 import { TaskWorkPanel } from './work/task-work-panel.tsx';
 
 export { TaskBandControls } from './task-band-controls.tsx';
 
 export function TaskPage({ shortId }: { shortId: string }) {
-    const { server } = useServerContext();
-    const task = useTask(server.id, { shortId }).data;
-    if (!task?.chatId) {
-        return <TaskPlace shortId={shortId} />;
-    }
-    return (
-        <TaskPullRequestPanel task={task}>
-            <TaskPlace header={<TaskPlaceLine task={task} />} shortId={shortId}>
-                <TaskSidePanel server={server} task={task} />
-            </TaskPlace>
-        </TaskPullRequestPanel>
-    );
-}
-
-function TaskPullRequestPanel({ children, task }: { children: React.ReactNode; task: TaskDetail }) {
-    const { show } = useTaskPanel(task);
-    return (
-        <PullRequestPanelContext
-            value={(url) => {
-                const own = task.pullRequests.some((reading) => reading.url === url);
-                if (own) {
-                    show({ tab: 'pull-request', url });
-                }
-                return own;
-            }}
-        >
-            {children}
-        </PullRequestPanelContext>
-    );
-}
-
-export function TaskPlace({
-    children,
-    header,
-    shortId,
-}: {
-    children?: React.ReactNode;
-    header?: React.ReactNode;
-    shortId: string;
-}) {
     const { server } = useServerContext();
     const task = useTask(server.id, { shortId });
 
@@ -69,30 +28,31 @@ export function TaskPlace({
     if (task.data) {
         const parentTask = task.data.parentTask ?? null;
         return task.data.chatId ? (
-            <div className="relative flex min-h-0 flex-1" key={task.data.id}>
-                <TaskConversation
-                    shortId={shortId}
-                    agent={
-                        task.data.agentId
-                            ? {
-                                  activeRunId: task.data.activeRunId,
-                                  computerId: task.data.computerId,
-                                  id: task.data.agentId,
-                                  model: task.data.model,
-                              }
-                            : null
-                    }
-                    captainId={task.data.captainId}
-                    chatId={task.data.chatId}
-                    createdBy={task.data.createdBy}
-                    header={header}
-                    taskId={task.data.id}
-                    origin={task.data.origin}
-                    parentTask={parentTask}
-                    title={task.data.title}
-                />
-                {children}
-            </div>
+            <TaskPullRequestPanel key={task.data.id} task={task.data}>
+                <div className="relative flex min-h-0 flex-1">
+                    <TaskConversation
+                        shortId={shortId}
+                        agent={
+                            task.data.agentId
+                                ? {
+                                      activeRunId: task.data.activeRunId,
+                                      computerId: task.data.computerId,
+                                      id: task.data.agentId,
+                                      model: task.data.model,
+                                  }
+                                : null
+                        }
+                        captainId={task.data.captainId}
+                        chatId={task.data.chatId}
+                        createdBy={task.data.createdBy}
+                        taskId={task.data.id}
+                        origin={task.data.origin}
+                        parentTask={parentTask}
+                        title={task.data.title}
+                    />
+                    <TaskSidePanel server={server} task={task.data} />
+                </div>
+            </TaskPullRequestPanel>
         ) : (
             <TaskHistoryView key={task.data.id} task={task.data} />
         );
@@ -136,5 +96,22 @@ function TaskUnavailable({ title }: { title: string }) {
                 </Button>
             </EmptyState.Content>
         </EmptyState>
+    );
+}
+
+function TaskPullRequestPanel({ children, task }: { children: React.ReactNode; task: TaskDetail }) {
+    const { show } = useTaskPanel(task);
+    return (
+        <PullRequestPanelContext
+            value={(url) => {
+                const own = task.pullRequests.some((reading) => reading.url === url);
+                if (own) {
+                    show({ tab: 'pull-request', url });
+                }
+                return own;
+            }}
+        >
+            {children}
+        </PullRequestPanelContext>
     );
 }
