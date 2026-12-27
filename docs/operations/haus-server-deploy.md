@@ -119,7 +119,8 @@ The database has three roles: `haus_bootstrap` migrates, `haus_runtime` reads an
 ## Backups
 
 `apps/server/operations/backup-haus` writes a checked database dump and the runner volume to `backups/nightly/`,
-keeping 14 nights and 4 weeks. It does not cover `data/attachments`, which also holds Skool sessions,
+keeping 14 nights and 4 weeks. It leaves out the Google logins Gemini uses, because each works like a
+password. It does not cover `data/attachments`, which also holds Skool sessions,
 and nothing leaves the mini.
 
 Its nightly job, `com.haus.local-backup`, was not installed when checked on 2026-12-22. Look for a
@@ -157,6 +158,9 @@ docker run --rm --network none -v haus_runner_data:/data \
   "$(docker inspect --format '{{.Config.Image}}' haus-postgres)" \
   -c 'rm -rf /data/* && tar -xzf /backup/runner-data.tar.gz -C /data'
 ```
+
+The archive holds no Google logins, so after this a person signs in again to each Gemini plan in
+Settings → Models. Until then its Agents fail with that request.
 
 Then start the Server and check `/healthz`:
 
