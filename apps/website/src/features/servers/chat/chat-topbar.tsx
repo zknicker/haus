@@ -9,6 +9,7 @@ import { useAgentMark } from '../../../hooks/members/use-agents.ts';
 import type { ServerDetail } from '../../../lib/haus-server.tsx';
 import { CaptainPanelToggle } from '../../agent-panel/agent-panel-toggle.tsx';
 import { CaptainNewTaskButton } from '../../capy-shell/captain-new-task-button.tsx';
+import { openCaptainProfile } from '../../members/agent-profile/captain-profile-store.ts';
 import { SectionHeader, shellBandIconSize } from '../../shell/section-header.tsx';
 import { ChannelActions } from './channel-actions.tsx';
 import { DmActions } from './dm-actions.tsx';
@@ -51,20 +52,38 @@ export function ChatTopbar({
     return (
         <SectionHeader
             leading={
-                <ChatTopbarIdentity
-                    mark={
-                        chat.kind === 'channel' ? (
-                            <ChannelIconBox size="topbar" />
-                        ) : (
+                peerAgent ? (
+                    <h1 aria-label={peerAgent.displayName} className="flex min-w-0">
+                        <Button
+                            aria-label={`Open ${peerAgent.displayName}’s profile`}
+                            className="max-w-full"
+                            size="sm"
+                            variant="ghost"
+                            onPress={() => openCaptainProfile(peerAgent.id)}
+                        >
                             <EntityAvatar
-                                name={peerAgent?.displayName ?? chatName}
+                                name={peerAgent.displayName}
                                 size={24}
-                                src={peerAgent?.avatarUrl ?? null}
+                                src={peerAgent.avatarUrl}
                             />
-                        )
-                    }
-                    name={chatName}
-                />
+                            <span className="truncate font-semibold">{peerAgent.displayName}</span>
+                            <span className="text-muted truncate font-normal">
+                                @{peerAgent.handle}
+                            </span>
+                        </Button>
+                    </h1>
+                ) : (
+                    <ChatTopbarIdentity
+                        mark={
+                            chat.kind === 'channel' ? (
+                                <ChannelIconBox size="topbar" />
+                            ) : (
+                                <EntityAvatar name={chatName} size={24} src={null} />
+                            )
+                        }
+                        name={chatName}
+                    />
+                )
             }
             meta={<ChatTopbarMeta chat={chat} />}
         >

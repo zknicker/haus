@@ -30,7 +30,7 @@ function render(server: ServerDetail) {
     );
 }
 
-test('an Owner edits the name and description, saves them, and can delete the Captain', () => {
+test('an Owner edits the name and description, saves them, and can manage the Captain', () => {
     const markup = render(owner);
 
     expect(markup).toContain('aria-label="Upload Captain photo"');
@@ -42,7 +42,7 @@ test('an Owner edits the name and description, saves them, and can delete the Ca
         expect(markup).toContain(`>${row}</span>`);
     }
     expect(markup).toContain('>Save</button>');
-    expect(markup).toContain('>Delete Captain</button>');
+    expect(markup).toContain('>Actions</button>');
 });
 
 test('a Member reads the profile as facts, with nothing to save or delete', () => {
@@ -53,5 +53,5 @@ test('a Member reads the profile as facts, with nothing to save or delete', () =
     expect(markup).toContain('Marlow');
     expect(markup).toContain('Keeps the docs honest.');
     expect(markup).not.toContain('>Save</button>');
-    expect(markup).not.toContain('Delete Captain');
+    expect(markup).not.toContain('Actions');
 });

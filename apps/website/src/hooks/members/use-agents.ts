@@ -54,9 +54,14 @@ export function useAgentMark(serverId: string, agentId: string) {
             const agent = agents.find((entry) => entry.id === agentId);
             return (
                 agent
-                    ? { avatarUrl: agent.avatarUrl, displayName: agent.displayName, id: agent.id }
+                    ? {
+                          avatarUrl: agent.avatarUrl,
+                          displayName: agent.displayName,
+                          handle: agent.handle,
+                          id: agent.id,
+                      }
                     : undefined
-            ) satisfies AgentMark | undefined;
+            ) satisfies (AgentMark & Pick<Agent, 'handle'>) | undefined;
         },
         [agentId]
     );

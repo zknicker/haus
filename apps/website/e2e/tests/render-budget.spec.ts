@@ -35,9 +35,12 @@ test('web: idle, realtime messages, a warm switch, and opening a Captain stay wi
         await captainRow(page, 'Orbit').click({ button: 'right' });
         await page.getByRole('menuitem', { exact: true, name: 'Open chat' }).click();
         await expect(
+            page.getByRole('heading', { level: 1, name: 'Orbit', exact: true })
+        ).toBeVisible();
+        await expect(
             page
                 .getByRole('complementary', { name: 'Captain panel' })
-                .getByRole('heading', { level: 2, name: /^Orbit/u })
+                .getByRole('grid', { name: 'Setup' })
         ).toBeVisible();
     });
 

@@ -11,7 +11,6 @@ import type { AgentPanelView } from '../agent-panel-model.ts';
 import { CaptainBlocked } from './captain-blocked.tsx';
 import { CaptainCrew } from './captain-crew.tsx';
 import { CaptainDrive } from './captain-drive.tsx';
-import { CaptainHeader } from './captain-header.tsx';
 import { CaptainSetup } from './captain-setup.tsx';
 
 export function CaptainOverview({
@@ -26,7 +25,6 @@ export function CaptainOverview({
     const landed = useOverviewReadsLanded(server.id, agent.id);
     return (
         <div className="flex min-w-0 flex-col gap-3">
-            <CaptainHeader agent={agent} server={server} />
             <AgentRuntimeIssue agent={agent} canRestart={canRunAgentActions(server.role)} />
             {landed ? (
                 <>
