@@ -80,6 +80,8 @@ export async function relay(ctx) {
             await recordTools(ctx, asker.id, turn);
         }
     }
+    const waitingLines = ctx.tools.filter(({ output }) => output.includes('still waiting for'));
+    facts.waitingShown = waitingLines.length;
     facts.issues = await issuesFiledBy(kit, asker.id, ctx.since);
     facts.tasks = await crewStartedBy(kit, asker.id, ctx.since);
     facts.replies = kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head);

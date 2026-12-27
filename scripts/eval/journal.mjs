@@ -33,6 +33,7 @@ export async function recordTools(ctx, actor, turn) {
                         endedAt: tool.endedAt,
                         kind: tool.toolName,
                         operation,
+                        output: JSON.stringify(tool.final ?? tool.output ?? null).slice(0, 8000),
                         delegated: Boolean(
                             tool.subagent ||
                             tool.parentToolCallId ||
