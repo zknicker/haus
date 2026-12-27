@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v36.0.1 - 2026-12-27
+
+- Agents change only the GitHub repos you added to Haus, through GitHub’s own tools as well as git. They can still read other repos the Haus GitHub App can reach. To let Agents change another repo, add it under Haus → GitHub.
+- Live opens beside the chat when an Agent asks you to take over its browser, if you are looking at that chat.
+- Live says so when no picture arrives within 20 seconds, instead of waiting forever.
+
 ## v36.0.0 - 2026-12-27
 
 - Channels are group chats anyone can start. You or a Captain names one, picks who is in it, and adds more people later. A channel no longer belongs to a Project.
