@@ -23,6 +23,12 @@ export interface HausDesktopBridge {
     authSessionPeek?: () => unknown;
     authSignIn?: (options?: { switchAccount?: boolean }) => Promise<void>;
     authSignOut?: () => Promise<void>;
+    agentBrowser?: (
+        input:
+            | { kind: 'start'; id: string; domains: string[] }
+            | { kind: 'run'; id: string; args: string[] }
+            | { kind: 'stop' | 'dismiss-popup'; id: string }
+    ) => Promise<string | undefined>;
     browserCapture?: (viewId: string) => Promise<unknown>;
     browserCommand?: (command: BrowserCommand) => Promise<unknown>;
     browserLayout?: (placements: readonly BrowserViewPlacement[]) => Promise<void>;

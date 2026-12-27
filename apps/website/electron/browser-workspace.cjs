@@ -13,9 +13,14 @@ const {
 const { createBrowserView } = require('./browser-workspace-view.cjs');
 const { waitForSkoolSession } = require('./skool-login.cjs');
 
+const { agentBrowser } = require('./agent-browser.cjs');
 const maxViews = 20;
 
-function createBrowserWorkspace(window, { WebContentsView, browserSession, page, skoolSession }) {
+function createBrowserWorkspace(
+    window,
+    { WebContentsView, browserSession, page, skoolSession, agentSession }
+) {
+    const shared = new Map();
     const views = new Map();
     let placements = [];
     let mounted = false;
@@ -105,7 +110,14 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
     const close = (id) => {
         detach(id)?.view.webContents.close();
     };
+    function stopSharing() {
+        for (const tab of shared.values()) {
+            tab.stop();
+        }
+        shared.clear();
+    }
     const reset = () => {
+        stopSharing();
         mounted = false;
         for (const id of [...views.keys()]) {
             close(id);
@@ -186,6 +198,7 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
         layout();
     };
     window.on('resize', layout);
+    window.on('close', stopSharing);
     window.on('closed', () => {
         const entries = [...views.values()];
         views.clear();
@@ -195,12 +208,54 @@ function createBrowserWorkspace(window, { WebContentsView, browserSession, page,
     });
     window.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
         if (isMainFrame && !isInPlace) {
+            stopSharing();
             mounted = false;
             placements = [];
             layout();
         }
     });
     return {
+        agent(input) {
+            const id = assertViewId(input.id);
+            if (!mounted || !/^brw_[a-zA-Z0-9_-]{16}$/u.test(id)) {
+                throw new Error('Open the Haus browser in chat.');
+            }
+            const tab = shared.get(id);
+            if (input.kind === 'stop') {
+                tab?.stop();
+                shared.delete(id);
+                return;
+            }
+            if (input.kind === 'start' && !tab && !views.has(id)) {
+                shared.set(
+                    id,
+                    agentBrowser({
+                        window,
+                        WebContentsView,
+                        page,
+                        session: agentSession(id),
+                        domains: input.domains,
+                        show: (entry) => {
+                            if (entry) {
+                                views.set(id, entry);
+                            } else {
+                                views.delete(id);
+                            }
+                            layout();
+                            publish();
+                        },
+                    })
+                );
+                return;
+            }
+            if (input.kind === 'dismiss-popup' && tab) {
+                return tab.dismissPopup();
+            }
+            if (input.kind === 'run' && tab) {
+                return tab.run(input.args);
+            }
+            throw new Error('The shared tab closed.');
+        },
         skoolLogin: (id) => {
             assertViewId(id);
             if (!mounted || views.has(id)) {

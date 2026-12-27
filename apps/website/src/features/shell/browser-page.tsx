@@ -8,7 +8,15 @@ import { cn } from '../../lib/utils.ts';
 import { BrowserFindBar } from './browser-find-bar.tsx';
 import { BrowserWorkspaceToolbar } from './browser-workspace-toolbar.tsx';
 
-export function BrowserPage({ className, tab }: { className?: string; tab: BrowserTab }) {
+export function BrowserPage({
+    className,
+    tab,
+    shared = false,
+}: {
+    className?: string;
+    tab: BrowserTab;
+    shared?: boolean;
+}) {
     const host = React.useRef<HTMLDivElement>(null);
     const snapshot = useBrowserViewBounds(host, tab.id, tab.error !== null);
     return (
@@ -17,7 +25,7 @@ export function BrowserPage({ className, tab }: { className?: string; tab: Brows
             className={cn('bg-background flex min-h-0 flex-col', className)}
             data-browser-page={tab.id}
         >
-            <BrowserWorkspaceToolbar tab={tab} />
+            {shared ? null : <BrowserWorkspaceToolbar tab={tab} />}
             <BrowserFindBar tab={tab} />
             <div
                 className="relative min-h-0 flex-1 overflow-hidden"
@@ -27,7 +35,9 @@ export function BrowserPage({ className, tab }: { className?: string; tab: Brows
                 {snapshot ? <BrowserSnapshot snapshot={snapshot} /> : null}
                 {tab.error ? (
                     <p className="text-muted p-6 text-sm" role="alert">
-                        {tab.error}. Reload or open this page in your default browser.
+                        {shared
+                            ? 'This page couldn’t load in the shared tab.'
+                            : tab.error + '. Reload or open this page in your default browser.'}
                     </p>
                 ) : null}
             </div>

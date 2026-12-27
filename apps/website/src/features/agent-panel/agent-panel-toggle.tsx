@@ -1,7 +1,9 @@
 import { Button, Kbd, Tooltip } from '@heroui/react';
-import { SidebarRightIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { BrowserIcon, SidebarRightIcon } from '@hugeicons-pro/core-stroke-rounded';
 import { Icon } from '../../components/ui/icon.tsx';
 import { TooltipGroupContent } from '../../components/ui/tooltip-group.tsx';
+import { getDesktopBridge } from '../../lib/desktop-bridge.ts';
+import { setBrowserOpen, useBrowserOpen } from './live/live-state.ts';
 import { LiveToggle } from './live/live-toggle.tsx';
 import { type TaskPanelTask, useTaskPanel } from './task/use-task-panel.ts';
 import { useCaptainPanel } from './use-captain-panel.ts';
@@ -25,9 +27,27 @@ function PanelToggle({
     open: boolean;
     panelKey: string;
 }) {
+    const browser = useBrowserOpen(panelKey);
     const label = open ? 'Hide panel' : 'Show panel';
     return (
         <>
+            {getDesktopBridge()?.agentBrowser ? (
+                <Tooltip>
+                    <Button
+                        isIconOnly
+                        aria-label="Haus browser"
+                        aria-pressed={browser}
+                        size="sm"
+                        variant="ghost"
+                        onPress={() => setBrowserOpen(panelKey, !browser)}
+                    >
+                        <Icon icon={BrowserIcon} size={16} />
+                    </Button>
+                    <TooltipGroupContent>
+                        {browser ? 'Close Haus browser' : 'Browse together in Haus'}
+                    </TooltipGroupContent>
+                </Tooltip>
+            ) : null}
             <LiveToggle panelKey={panelKey} />
             <Tooltip>
                 <Button

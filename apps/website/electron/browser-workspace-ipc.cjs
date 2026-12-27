@@ -23,6 +23,7 @@ function registerBrowserWorkspace({
             WebContentsView,
             browserSession,
             page,
+            agentSession: (id) => session.fromPartition('haus-' + id),
             skoolSession: (id) => {
                 const isolated = session.fromPartition(`haus-skool-login-${id}`);
                 isolated.setPermissionRequestHandler((_contents, _permission, callback) =>
@@ -48,6 +49,7 @@ function registerBrowserWorkspace({
         }
         return workspace;
     };
+    ipcMain.handle('desktop:browser:agent', (event, input) => forSender(event).agent(input));
     ipcMain.handle('desktop:browser:command', (event, command) =>
         forSender(event).command(command)
     );

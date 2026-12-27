@@ -13,6 +13,7 @@ const declaredBridge = {
     authSessionPeek: true,
     authSignIn: true,
     authSignOut: true,
+    agentBrowser: true,
     browserCapture: true,
     browserCommand: true,
     browserLayout: true,
