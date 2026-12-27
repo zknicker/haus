@@ -10,6 +10,7 @@ import type { ProcessSlot } from '../turn/process-slots.ts';
 import type { OpenSessionOptions, RuntimeLaunch } from '../turn/runtime-driver.ts';
 import type { AcpClient } from './acp-client.ts';
 import type { AntigravitySettings } from './antigravity-home.ts';
+import type { AntigravityLoginHold, AntigravityLoginUse } from './antigravity-login-use.ts';
 import { AntigravityMessages } from './antigravity-messages.ts';
 import { antigravityModel } from './antigravity-models.ts';
 import {
@@ -29,6 +30,7 @@ export function createAntigravityHarness(options: {
     env?: Readonly<Record<string, string | undefined>>;
     hooks: IdleCompactionHooks<AntigravityThread>;
     log: (line: string) => void;
+    loginUse: AntigravityLoginUse;
     maxAntigravity: number;
     maxWarm: number;
     memory: MemoryRoom;
@@ -40,11 +42,12 @@ export function createAntigravityHarness(options: {
 
     const threadOf = (
         client: AcpClient,
+        hold: AntigravityLoginHold,
         launch: RuntimeLaunch,
         threadId: string,
         tools: McpToolSpecs
     ) =>
-        new AntigravityThread(client, threadId, {
+        new AntigravityThread(client, hold, threadId, {
             compactAtTokens:
                 settings.compactAtTokens ?? antigravityModel(launch.modelId).compactAtTokens,
             effort: launch.reasoningEffort,
@@ -60,8 +63,10 @@ export function createAntigravityHarness(options: {
         { resumeFrom, signal }: OpenSessionOptions,
         slot: ProcessSlot
     ) => {
+        const hold = options.loginUse.hold(launch.connection);
         const client = await openAntigravityProcess({
             account: options.account,
+            hold,
             launch,
             log: options.log,
             settings,
@@ -74,7 +79,7 @@ export function createAntigravityHarness(options: {
             const threadId = await client.opening(signal, () =>
                 openConversation(client, launch, resumeFrom)
             );
-            return threadOf(client, launch, threadId, tools);
+            return threadOf(client, hold, launch, threadId, tools);
         } catch (error) {
             await client.close();
             throw error;
@@ -84,7 +89,7 @@ export function createAntigravityHarness(options: {
     const openSubagent = async (
         launch: RuntimeLaunch,
         tools: McpToolSpecs,
-        { client }: AntigravityThread
+        { client, hold }: AntigravityThread
     ) => {
         const threadId = await openConversation(client, launch, undefined);
         const leave = () =>
@@ -97,7 +102,7 @@ export function createAntigravityHarness(options: {
             isStored: false,
             launch,
             park: leave,
-            thread: threadOf(client, launch, threadId, tools),
+            thread: threadOf(client, hold, launch, threadId, tools),
         });
     };
 
@@ -126,7 +131,18 @@ export function createAntigravityHarness(options: {
                 ),
                 openSubagent: (parent) => openSubagent(launch, tools, parent),
                 openThread: (session, slot) => openThread(launch, tools, session, slot),
-                session: (deps) => antigravitySession({ ...deps, launch }),
+                session(deps) {
+                    const { hold } = deps.thread;
+                    hold.working();
+                    return antigravitySession({
+                        ...deps,
+                        launch,
+                        async park() {
+                            await deps.park();
+                            hold.idle();
+                        },
+                    });
+                },
             };
         },
     });

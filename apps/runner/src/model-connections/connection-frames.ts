@@ -41,10 +41,12 @@ export function createConnectionFrames(input: {
     });
     const logins = createAntigravityLogins({
         dataDir: input.dataDir,
+        leaveLogin: (loginId) => book.loginUse.leave(loginId),
         link,
         log: input.log,
         ...(options.antigravityLogin ? { options: options.antigravityLogin } : {}),
     });
+    let listed: Promise<unknown> = Promise.resolve();
     const report = (error: unknown) =>
         input.log(`Runner could not clean up Google logins: ${String(error)}`);
     return {
@@ -56,7 +58,8 @@ export function createConnectionFrames(input: {
         handle(frame: ConnectionFrame) {
             switch (frame.type) {
                 case 'runner-model-connections':
-                    return void book.replace(frame.connections);
+                    listed = book.replace(frame.connections);
+                    return;
                 case 'runner-connection-credential-ack':
                     return void book.acknowledge(frame, link);
                 case 'runner-sign-in-start':
@@ -69,7 +72,7 @@ export function createConnectionFrames(input: {
                 case 'runner-antigravity-login-code':
                     return logins.submit(frame);
                 case 'runner-antigravity-logins':
-                    return void logins.keepOnly(frame).catch(report);
+                    return void listed.then(() => logins.keepOnly(frame)).catch(report);
                 default:
                     return frame satisfies never;
             }

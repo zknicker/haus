@@ -97,6 +97,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   sends the whole list of logins still in use.
 - **Each launch links the Agent's profile to that login again.** When the CLI refreshes a login it
   replaces the link with its own copy, which would go on working after a new sign-in or a disconnect.
+  So a disconnect ends the processes on that login before it deletes it. A new sign-in lets their
+  turns finish first.
 - **Google's sign-in runs with nothing on its PATH.** The CLI opens Google's page itself, on whichever
   machine the runner is, and on macOS it ignores `BROWSER`.
 - **Haus tells a GPT session once when its tools changed.** Codex swaps the tool list without a word in

@@ -13,6 +13,7 @@ import {
     openAntigravityHome,
     openAntigravityWorkspace,
 } from './antigravity-home.ts';
+import type { AntigravityLoginHold } from './antigravity-login-use.ts';
 import { antigravityModel } from './antigravity-models.ts';
 
 const conversationId = 'antigravity.google/conversation_id';
@@ -39,6 +40,7 @@ export type AntigravityAccount = (
 
 export async function openAntigravityProcess(input: {
     account: AntigravityAccount;
+    hold: AntigravityLoginHold;
     launch: RuntimeLaunch;
     log: (line: string) => void;
     settings: AntigravitySettings;
@@ -70,6 +72,7 @@ export async function openAntigravityProcess(input: {
         });
         const started = startAcpClient({ ...home, cwd, log: input.log });
         client = started;
+        input.hold.started(started);
         void started.exited.then(() => {
             admitted.dismiss();
             slot.release();
@@ -88,6 +91,7 @@ export async function openAntigravityProcess(input: {
     } catch (error) {
         await client?.close();
         pass?.dismiss();
+        input.hold.release();
         slot.release();
         throw error;
     }

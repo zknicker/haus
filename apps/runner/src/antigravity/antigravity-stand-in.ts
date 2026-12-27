@@ -12,6 +12,8 @@ import type { TurnEvent } from '../turn/turn-event.ts';
 import { antigravityAccount } from './antigravity-account.ts';
 import { createAntigravityHarness } from './antigravity-driver.ts';
 import type { AntigravitySettings } from './antigravity-home.ts';
+import { AntigravityLoginUse } from './antigravity-login-use.ts';
+import type { AntigravityAccount } from './antigravity-process.ts';
 import type { AntigravityThread } from './antigravity-thread.ts';
 
 export { captainPolicy, taskPolicy };
@@ -105,7 +107,7 @@ function candidate(parts: readonly GeminiPart[], promptTokenCount = 100) {
     };
 }
 
-const apiKey: RunnerModelConnection = {
+export const apiKey: RunnerModelConnection = {
     credential: { key: 'gemini-test-key', kind: 'api-key' },
     credentialVersion: 1,
     id: 'mc_gemini',
@@ -116,8 +118,10 @@ const apiKey: RunnerModelConnection = {
 };
 
 export async function antigravityRig(input: {
+    account?: (dataDir: string) => AntigravityAccount;
     answer: Answer;
     hooks?: Partial<IdleCompactionHooks<AntigravityThread>>;
+    isConnected?: () => boolean;
     maxAntigravity?: number;
     memory?: MemoryRoom;
     settings?: AntigravitySettings;
@@ -127,11 +131,15 @@ export async function antigravityRig(input: {
 }) {
     const gemini = geminiStandIn(input.answer);
     const logs: string[] = [];
+    const dir = await mkdtemp(join(tmpdir(), 'haus-antigravity-'));
+    const loginUse = new AntigravityLoginUse(input.isConnected ?? (() => true));
     const harness = createAntigravityHarness({
-        account: ({ connection }, profile) =>
-            input.signedIn === false
-                ? Promise.resolve({ env: {} })
-                : antigravityAccount({ connection, dataDir: dir, profile }),
+        account:
+            input.account?.(dir) ??
+            (({ connection }, profile) =>
+                input.signedIn === false
+                    ? Promise.resolve({ env: {} })
+                    : antigravityAccount({ connection, dataDir: dir, profile })),
         hooks: {
             busy: () => false,
             compacted: () => Promise.resolve(),
@@ -141,12 +149,12 @@ export async function antigravityRig(input: {
             ...input.hooks,
         },
         log: (line) => logs.push(line),
+        loginUse,
         maxAntigravity: input.maxAntigravity ?? 2,
         maxWarm: 4,
         memory: input.memory ?? createMemoryRoom(),
         settings: { env: { GOOGLE_GEMINI_BASE_URL: gemini.origin }, ...input.settings },
     });
-    const dir = await mkdtemp(join(tmpdir(), 'haus-antigravity-'));
     cleanups.push(async () => {
         await harness.close();
         await rm(dir, { force: true, recursive: true });
@@ -173,7 +181,7 @@ export async function antigravityRig(input: {
     };
     const open = (resumeFrom?: string, overrides: Partial<RuntimeLaunch> = {}) =>
         harness.factory(launch(overrides)).openSession({ resumeFrom, sessionId: 'agt_1-1' });
-    return { dir, gemini, harness, launch, logs, open, tools };
+    return { dir, gemini, harness, launch, loginUse, logs, open, tools };
 }
 
 export async function ask(

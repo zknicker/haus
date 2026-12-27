@@ -126,6 +126,7 @@ describe('cleaning up logins', () => {
         const { dataDir } = await signedIn('msi_1');
         const restarted = createAntigravityLogins({
             dataDir,
+            leaveLogin: () => Promise.resolve(),
             link: { send: () => undefined },
             log: () => undefined,
         });
@@ -153,6 +154,7 @@ async function loginRunner(options: AntigravityLoginOptions = {}) {
     const waiting = new Map<string, (frame: RunnerUpFrame) => void>();
     const logins = createAntigravityLogins({
         dataDir,
+        leaveLogin: () => Promise.resolve(),
         link: {
             send: (frame) => {
                 frames.push(frame);

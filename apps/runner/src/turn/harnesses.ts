@@ -69,6 +69,7 @@ export function createHarnesses(input: {
             antigravityAccount({ connection, dataDir: config.dataDir, profile }),
         hooks,
         log: input.log,
+        loginUse: input.book.loginUse,
         maxAntigravity: config.maxAntigravity,
         maxWarm: config.maxWarm,
         memory,

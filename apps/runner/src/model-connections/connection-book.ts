@@ -5,6 +5,7 @@ import {
     type RunnerConnectionCredentialAckFrame,
     type RunnerModelConnection,
 } from '@haus/api';
+import { AntigravityLoginUse } from '../antigravity/antigravity-login-use.ts';
 import type { RunnerLink } from '../run-context.ts';
 import {
     acknowledge,
@@ -87,6 +88,9 @@ export function createConnectionBook() {
         list() {
             return [...entries.values()].filter((entry) => entry.listed).map(viewOf);
         },
+        loginUse: new AntigravityLoginUse(
+            (connectionId) => entries.get(connectionId)?.listed === true
+        ),
         replace(snapshot: readonly RunnerModelConnection[]) {
             const incoming = new Map(snapshot.map((connection) => [connection.id, connection]));
             const ids = new Set([...entries.keys(), ...incoming.keys()]);

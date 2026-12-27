@@ -62,6 +62,7 @@ export function startAcpClient(input: {
     let nextId = 0;
     let alive = true;
     let closing = false;
+    let stopped = new Error(stoppedText);
 
     const send = (message: object) => {
         child.stdin.write(`${wellFormedJson({ jsonrpc: '2.0', ...message })}\n`);
@@ -126,16 +127,16 @@ export function startAcpClient(input: {
         if (!closing) {
             input.log(`Antigravity exited with code ${code}.`);
         }
-        const error = new Error(stoppedText);
         for (const pending of waiting.values()) {
-            pending.reject(error);
+            pending.reject(stopped);
         }
         waiting.clear();
-        return error;
+        return stopped;
     });
 
-    const close = async () => {
+    const close = async (reason?: Error) => {
         closing = true;
+        stopped = reason ?? stopped;
         child.kill('SIGKILL');
         await exited;
     };
@@ -167,17 +168,18 @@ export function startAcpClient(input: {
         },
         async opening<Opened>(signal: AbortSignal | undefined, open: () => Promise<Opened>) {
             signal?.throwIfAborted();
-            signal?.addEventListener('abort', close);
+            const onAbort = () => void close();
+            signal?.addEventListener('abort', onAbort);
             try {
                 return await open();
             } finally {
-                signal?.removeEventListener('abort', close);
+                signal?.removeEventListener('abort', onAbort);
             }
         },
         pid: child.pid,
         request(method: string, params: object) {
             if (!alive) {
-                return Promise.reject(new Error(stoppedText));
+                return Promise.reject(stopped);
             }
             nextId += 1;
             const pending = Promise.withResolvers<unknown>();

@@ -2,7 +2,11 @@ import { homedir } from 'node:os';
 import type { ModelConnectionCapacityWindow } from '@haus/api';
 import * as z from 'zod';
 import { antigravityBinary } from './antigravity-binary.ts';
-import { antigravityLoginEnvironment, antigravityLoginFolder } from './antigravity-login-folder.ts';
+import {
+    antigravityLoginEnvironment,
+    antigravityLoginFolder,
+    deleteLoginMadeAgain,
+} from './antigravity-login-folder.ts';
 import { antigravityThisMac, usesThisMac } from './antigravity-login-this-mac.ts';
 
 const readTimeoutMs = 60 * 1000;
@@ -59,6 +63,7 @@ export async function readAntigravityUsage(input: {
         new Response(child.stderr).text(),
         child.exited,
     ]);
+    await deleteLoginMadeAgain(input.dataDir, input.loginId);
     if (exitCode !== 0) {
         throw /please sign in/iu.test(`${stdout}${stderr}`)
             ? new AntigravitySignedOutError()

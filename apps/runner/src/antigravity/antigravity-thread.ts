@@ -12,6 +12,7 @@ import type { RuntimeTokenUsage } from '../turn/turn-event.ts';
 import type { AcpClient } from './acp-client.ts';
 import { antigravityUsage } from './antigravity-events.ts';
 import { reportedFailure } from './antigravity-failure.ts';
+import type { AntigravityLoginHold } from './antigravity-login-use.ts';
 import type { AntigravityMessages } from './antigravity-messages.ts';
 import { antigravityModel } from './antigravity-models.ts';
 import { chooseModel } from './antigravity-process.ts';
@@ -23,6 +24,7 @@ export class AntigravityThread {
 
     constructor(
         readonly client: AcpClient,
+        readonly hold: AntigravityLoginHold,
         readonly threadId: string,
         private input: {
             compactAtTokens: number;
@@ -97,7 +99,8 @@ export class AntigravityThread {
     async compact() {
         const startedAt = new Date();
         const tokensBefore = this.contextTokens;
-        const usage = await this.runCompaction();
+        this.hold.working();
+        const usage = await this.runCompaction().finally(() => this.hold.idle());
         this.sample = null;
         this.messages.compacted();
         const result: IdleCompactionResult = {

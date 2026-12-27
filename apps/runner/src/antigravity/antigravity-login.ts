@@ -25,6 +25,7 @@ export type AntigravityLogins = ReturnType<typeof createAntigravityLogins>;
 
 export function createAntigravityLogins(input: {
     dataDir: string;
+    leaveLogin: (loginId: string) => Promise<void>;
     link: RunnerLink;
     log: (line: string) => void;
     options?: AntigravityLoginOptions;
@@ -34,12 +35,23 @@ export function createAntigravityLogins(input: {
     const running = new Map<string, Running>();
     const unnamed = new Set<string>();
 
-    const discard = (loginId: string) =>
-        deleteLogin(input.dataDir, loginId).catch((error: unknown) =>
-            input.log(
-                `Runner could not delete the Google login ${loginId}: ${error instanceof Error ? error.message : String(error)}`
-            )
-        );
+    const discarding = new Map<string, Promise<void>>();
+
+    const discard = (loginId: string) => {
+        const left = input.leaveLogin(loginId);
+        const discarded =
+            discarding.get(loginId) ??
+            left
+                .then(() => deleteLogin(input.dataDir, loginId))
+                .catch((error: unknown) =>
+                    input.log(
+                        `Runner could not delete the Google login ${loginId}: ${error instanceof Error ? error.message : String(error)}`
+                    )
+                )
+                .finally(() => discarding.delete(loginId));
+        discarding.set(loginId, discarded);
+        return discarded;
+    };
 
     const signIn = async (signInId: string, run: Running) => {
         const folder = await createLoginFolder(input.dataDir, signInId);
@@ -93,11 +105,10 @@ export function createAntigravityLogins(input: {
             for (const loginId of named) {
                 unnamed.delete(loginId);
             }
-            for (const loginId of await listLogins(input.dataDir)) {
-                if (!(named.has(loginId) || running.has(loginId) || unnamed.has(loginId))) {
-                    await discard(loginId);
-                }
-            }
+            const left = (await listLogins(input.dataDir)).filter(
+                (loginId) => !(named.has(loginId) || running.has(loginId) || unnamed.has(loginId))
+            );
+            await Promise.all(left.map(discard));
         },
         async reattached() {
             unnamed.clear();

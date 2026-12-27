@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { chmod, mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -37,6 +38,7 @@ export async function createLoginFolder(dataDir: string, loginId: string) {
     const folder = antigravityLoginFolder(dataDir, loginId);
     await mkdir(folder.geminiDir, { mode: privateMode, recursive: true });
     await chmod(folder.home, privateMode);
+    await mkdir(profilesFolder(dataDir, loginId), { mode: privateMode, recursive: true });
     return folder;
 }
 
@@ -68,6 +70,13 @@ export async function deleteLogin(dataDir: string, loginId: string) {
         }
     }
     await rm(antigravityLoginFolder(dataDir, loginId).home, { force: true, recursive: true });
+}
+
+// WARNING: the CLI makes the folder again when it refreshes a login that was deleted while it ran.
+export async function deleteLoginMadeAgain(dataDir: string, loginId: string) {
+    if (!existsSync(profilesFolder(dataDir, loginId))) {
+        await deleteLogin(dataDir, loginId);
+    }
 }
 
 export function listLogins(dataDir: string) {

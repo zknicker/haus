@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { ModelConnectionCredential, RunnerModelConnection } from '@haus/api';
 import { cleanups, drainCleanups } from '../runner-test-server.ts';
 import { antigravityAccount } from './antigravity-account.ts';
@@ -95,6 +95,17 @@ test("plan usage shows Gemini's two windows, and a signed-out plan says so", asy
     await expect(
         readAntigravityUsage({ command: antigravityCli('signed-out'), dataDir, loginId: 'msi_1' })
     ).rejects.toBeInstanceOf(AntigravitySignedOutError);
+});
+
+test('a login deleted while its plan was read does not come back', async () => {
+    const { dataDir } = await folders();
+    const token = await login(dataDir, 'msi_1');
+    await deleteLogin(dataDir, 'msi_1');
+    await mkdir(dirname(token), { recursive: true });
+    await writeFile(token, 'refreshed');
+
+    await readAntigravityUsage({ command: antigravityCli(), dataDir, loginId: 'msi_1' });
+    expect(await Bun.file(token).exists()).toBe(false);
 });
 
 async function folders() {
