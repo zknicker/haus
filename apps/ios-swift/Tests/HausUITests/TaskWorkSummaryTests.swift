@@ -27,7 +27,7 @@ struct TaskWorkSummaryTests {
 
     @Test func endingsReadLikeDesktop() throws {
         let outline = try outline()
-        #expect(TaskWorkSummary(outline: outline, window: .wholeRun, phase: .failed(reason: nil)).line.lead == "Failed after")
+        #expect(TaskWorkSummary(outline: outline, window: .wholeRun, phase: .failed(kind: nil)).line.lead == "Failed after")
         #expect(TaskWorkSummary(outline: outline, window: .wholeRun, phase: .interrupted).line.lead == "Stopped after")
         #expect(TaskWorkSummary(phase: .running).line.text == "Working")
         #expect(TaskWorkSummary(phase: .running).isQuiet == false)
@@ -36,7 +36,7 @@ struct TaskWorkSummaryTests {
     @Test func aStretchWithNoWorkSaysNothing() throws {
         let empty = TaskWorkWindow(from: start.addingTimeInterval(47), to: nil, isLast: true)
         #expect(TaskWorkSummary(outline: try outline(), window: empty, phase: .completed).isQuiet)
-        #expect(TaskWorkSummary(outline: try outline(), window: empty, phase: .failed(reason: "Timed out")).isQuiet)
+        #expect(TaskWorkSummary(outline: try outline(), window: empty, phase: .failed(kind: "timeout")).isQuiet)
     }
 
     @Test func aLiveStretchLeadsWithWhatItIsDoingNow() throws {

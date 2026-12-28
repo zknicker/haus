@@ -23,6 +23,7 @@ extension AuthenticatedHausView {
         }
         .keepsToolbarItemsWhileTyping()
         .task { try? await store.reloadTaskDetail(taskID: taskID) }
+        .task { await store.loadTaskCheckouts(taskID: taskID) }
     }
 
     private func taskChatDestination(_ taskID: String) -> some View {
@@ -33,10 +34,8 @@ extension AuthenticatedHausView {
             header: store.taskChatHeader(taskID: taskID),
             startedBy: store.taskStartedBy(taskID: taskID),
             details: store.taskDetails(taskID: taskID),
-            onOpenOrigin: {
-                guard let origin else { return }
-                router.open(route(forChatID: origin.chatID, messageID: origin.messageID))
-            },
+            onOpenOrigin: { openTaskStart(taskID) },
+            onOpenPullRequest: { router.open(.pullRequest($0)) },
             messages: { chatID.map { store.messagePresentations(chatID: $0) } ?? [] },
             isLoaded: store.isTaskChatLoaded(chatID: chatID),
             isConnected: store.isConnected,
@@ -64,6 +63,7 @@ extension AuthenticatedHausView {
             runs: store.taskRunsSource,
             taskAgentID: agentID,
             taskActiveRunID: store.taskDetail(taskID: taskID)?.activeRunID,
+            recovery: store.taskRunRecovery(taskID: taskID) { router.openSettings(.models) },
             taskAgentTint: agentID.map { store.agentTint(agentID: $0) },
             mentionOptions: chatID.map { store.mentionOptions(chatID: $0) } ?? [],
             onLoadMentionOptions: {
@@ -77,6 +77,16 @@ extension AuthenticatedHausView {
         )
         .environment(\.composerPoseKey, String(describing: ComposerDestination.task(taskID)))
         .task(id: chatID) { await store.loadWork(.task(taskID), includingFiles: false) }
+    }
+
+    /// Opens where a Task started: the Task that started it, else its origin message.
+    func openTaskStart(_ taskID: String) {
+        guard let task = store.tasks.record(taskID: taskID) else { return }
+        if let parent = task.parentTask {
+            router.open(.task(taskID: parent.id, messageID: parent.originSequence == nil ? nil : task.origin?.messageID))
+        } else if let origin = task.origin {
+            router.open(route(forChatID: origin.chatID, messageID: origin.messageID))
+        }
     }
 
     func viewingTaskChatID(_ taskID: String) -> String? {

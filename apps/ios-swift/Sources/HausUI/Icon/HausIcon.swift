@@ -35,6 +35,7 @@ public enum HausIconName: String, CaseIterable, Sendable {
     case complete = "CheckmarkCircle02Icon"
     case computer = "ComputerIcon"
     case description = "TextAlignLeftIcon"
+    case disconnected = "Unlink02Icon"
     case document = "File01Icon"
     case email = "Mail01Icon"
     case folder = "Folder01Icon"

@@ -18,7 +18,7 @@ extension HausStore {
         )
     }
 
-    /// Started by, Status, Machine and Model; nil until a read names the Task.
+    /// The Task's Details and Setup; nil until a read names the Task.
     func taskDetails(taskID: String) -> TaskDetailsPresentation? {
         taskChatHeader(taskID: taskID).map { taskDetails(taskID: taskID, header: $0) }
     }
@@ -27,14 +27,30 @@ extension HausStore {
         TaskDetailsPresentation(
             startedBy: taskStartedBy(taskID: taskID),
             status: header.disc.label,
-            machine: tasks.record(taskID: taskID)?.computerID.map(taskMachineLabel),
+            checkouts: tasks.checkoutsByTaskID[taskID] ?? [],
+            machine: tasks.record(taskID: taskID).flatMap(taskMachineLabel),
             model: header.model
         )
     }
 
-    /// The Machine's name, with its health when it is not healthy.
-    private func taskMachineLabel(_ computerID: String) -> String {
-        guard let computer = computers?.first(where: { $0.id == computerID }) else { return "Device unavailable" }
+    /// What a failed run's notice names and does.
+    func taskRunRecovery(taskID: String, connect: @escaping () -> Void) -> TaskRunRecovery {
+        let task = tasks.record(taskID: taskID)
+        return TaskRunRecovery(
+            modelID: task?.model,
+            machine: computers?.first { $0.id == task?.computerID }.map(computerLabel),
+            connect: connect,
+            retryCheckout: { [tasks] withoutRepo in
+                try await tasks.retryCheckout(taskID: taskID, withoutRepo: withoutRepo)
+            }
+        )
+    }
+
+    /// The Machine's name, with its health when it is not healthy; nil until
+    /// the Machines load.
+    private func taskMachineLabel(_ task: TaskRecord) -> String? {
+        guard let computers else { return nil }
+        guard let computer = computers.first(where: { $0.id == task.computerID }) else { return "No Machine" }
         let name = computerLabel(computer)
         return computer.health == .healthy ? name : "\(name) · \(computerHealthLabel(computer.health))"
     }

@@ -19,8 +19,8 @@ extension TaskChatView {
         let message = entry.message
         let grouping = entry.grouping
         let candidates = (placement.beforeMessage[message.id] ?? []) + (placement.inTurn[message.id].map { [$0] } ?? [])
-        let leading = showsWork(candidates) ? candidates : []
-        let trailing = isLast && showsWork(placement.trailing) ? placement.trailing : []
+        let leading = showsWork(candidates, placement: placement) ? candidates : []
+        let trailing = isLast && showsWork(placement.trailing, placement: placement) ? placement.trailing : []
         return VStack(alignment: .leading, spacing: 0) {
             switch grouping.divider {
             case .time:
@@ -36,12 +36,12 @@ extension TaskChatView {
             }
             // Work sits one turn gap from the blocks around it, even over a follow-up reply.
             if !leading.isEmpty {
-                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(leading) }
+                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(leading, placement: placement) }
                     .padding(.top, entry.isFirst ? entry.topSpacing : max(entry.topSpacing, Self.workGap))
             }
             messageBody(entry, topSpacing: leading.isEmpty ? entry.topSpacing : Self.workGap)
             if !trailing.isEmpty {
-                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(trailing) }
+                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(trailing, placement: placement) }
                     .padding(.top, Self.workGap)
             }
         }
@@ -123,6 +123,10 @@ extension TaskChatView {
         hasher.combine(runContent.revision)
         hasher.combine(expandedStretchIDs)
         hasher.combine(expandedStepIDs)
+        hasher.combine(expandedFailureRunIDs)
+        hasher.combine(isRetryingCheckout)
+        hasher.combine(recovery?.modelID)
+        hasher.combine(recovery?.machine)
         hasher.combine(visualHeights.revision)
         hasher.combine(attachmentTiles.revision)
         hasher.combine(reactionBoard?.revision)

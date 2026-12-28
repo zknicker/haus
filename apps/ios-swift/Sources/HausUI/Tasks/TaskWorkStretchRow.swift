@@ -27,17 +27,12 @@ struct TaskWorkStretchRow: View {
                         .lineLimit(1)
                 } else {
                     Button(action: onToggle) { header(summary) }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.pressableRow(cornerRadius: HausDensity.radiusSmall))
                         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                     if isExpanded {
                         stepList
                             .transition(.opacity)
                     }
-                }
-                if stretch.window.isLast, case .failed(let reason?) = stretch.run.phase {
-                    Text(reason)
-                        .hausFont(.metadata)
-                        .foregroundStyle(HausPlatformColor.critical)
                 }
             }
             .frame(maxWidth: TranscriptBubbleMetrics.maxWidth, alignment: .leading)
@@ -62,6 +57,14 @@ struct TaskWorkStretchRow: View {
     }
 
     private var steps: [TurnStep]? {
+        Self.steps(stretch: stretch, outline: outline, journal: journal)
+    }
+
+    static func steps(
+        stretch: TaskWorkStretch,
+        outline: AgentExecutionOutline?,
+        journal: AgentExecutionJournal?
+    ) -> [TurnStep]? {
         if let journal { return TurnJournalSteps.steps(journal, window: stretch.window) }
         return outline.map { TurnJournalSteps.steps($0, window: stretch.window) }
     }
@@ -128,7 +131,7 @@ private struct TaskWorkStepRow: View {
                 label
             } else {
                 Button(action: onToggle) { label }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressableRow(cornerRadius: HausDensity.radiusSmall))
                     .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
             }
             if isExpanded, let detail = step.detail {

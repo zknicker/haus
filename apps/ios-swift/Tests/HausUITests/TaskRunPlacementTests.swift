@@ -52,6 +52,42 @@ struct TaskRunPlacementTests {
         #expect(placement == .empty)
     }
 
+    @Test func stuckRunsBetweenTheSameMessagesSayWhyOnce() {
+        let messages = [message("m1", by: person, at: 0), message("m2", by: person, at: 100)]
+        let runs = [
+            settled("run_1", at: 10, phase: .failed(kind: "checkout")),
+            settled("run_2", at: 20, phase: .failed(kind: "checkout")),
+            settled("run_3", at: 110, phase: .failed(kind: "authentication")),
+            settled("run_4", at: 120),
+            settled("run_5", at: 130, phase: .failed(kind: "authentication")),
+        ]
+        let placement = TaskRunPlacement(messages: messages, runs: runs, hasOlderHistory: false)
+
+        #expect(placement.failsAgain == ["run_1", "run_3"])
+        #expect(placement.failureRunIDs == ["run_2", "run_5"])
+        #expect(placement.awaitsRepoRunID == nil)
+    }
+
+    @Test func aRunThatFailsAnyOtherWayAlwaysSaysWhy() {
+        let runs = [
+            settled("run_1", at: 10, phase: .failed(kind: "timeout")),
+            settled("run_2", at: 20, phase: .failed(kind: nil)),
+        ]
+        let placement = TaskRunPlacement(messages: [message("m1", by: person, at: 0)], runs: runs, hasOlderHistory: false)
+
+        #expect(placement.failsAgain.isEmpty)
+        #expect(placement.failureRunIDs == ["run_1", "run_2"])
+    }
+
+    @Test func onlyTheLatestRunWaitsForItsRepo() {
+        let ask = [message("m1", by: person, at: 0)]
+        let unopened = settled("run_1", at: 10, phase: .failed(kind: "checkout"))
+        let live = TaskRun(runID: "run_2", phase: .running, startedAt: nil, endedAt: nil)
+
+        #expect(TaskRunPlacement(messages: ask, runs: [unopened], hasOlderHistory: false).awaitsRepoRunID == "run_1")
+        #expect(TaskRunPlacement(messages: ask, runs: [unopened, live], hasOlderHistory: false).awaitsRepoRunID == nil)
+    }
+
     @Test func theLiveRunAndTheOneSettlingJoinTheTurns() {
         let runs = TaskRun.merged(turns: [], liveRunID: "live", settlingRunID: "settling")
 
@@ -72,6 +108,11 @@ private func message(_ id: String, by author: MessageAuthorPresentation, at offs
     MessagePresentation(id: id, author: author, content: id, createdAt: date(offset), runID: runID)
 }
 
-private func settled(_ runID: String, at offset: TimeInterval, length: TimeInterval = 5) -> TaskRun {
-    TaskRun(runID: runID, phase: .completed, startedAt: date(offset), endedAt: date(offset + length))
+private func settled(
+    _ runID: String,
+    at offset: TimeInterval,
+    length: TimeInterval = 5,
+    phase: TaskRun.Phase = .completed
+) -> TaskRun {
+    TaskRun(runID: runID, phase: phase, startedAt: date(offset), endedAt: date(offset + length))
 }

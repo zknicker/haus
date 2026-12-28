@@ -17,7 +17,7 @@ extension TaskChatView {
         return TaskRunPlacement(messages: messages, runs: runs, hasOlderHistory: history.hasOlder)
     }
 
-    func workStretches(_ stretches: [TaskWorkStretch]) -> some View {
+    func workStretches(_ stretches: [TaskWorkStretch], placement: TaskRunPlacement) -> some View {
         ForEach(stretches) { stretch in
             TaskWorkStretchRow(
                 stretch: stretch,
@@ -30,17 +30,73 @@ extension TaskChatView {
                     withAnimation(.snappy(duration: 0.2)) { expandedStepIDs.formSymmetricDifference([stepID]) }
                 }
             )
+            if let notice = failureNotice(stretch, placement: placement) {
+                failureAlert(notice, stretch: stretch, awaitsRepo: placement.awaitsRepoRunID == stretch.run.runID)
+            }
         }
     }
 
     /// Whether any stretch in the list draws a row, so an empty lead takes no space.
-    func showsWork(_ stretches: [TaskWorkStretch]) -> Bool {
+    func showsWork(_ stretches: [TaskWorkStretch], placement: TaskRunPlacement) -> Bool {
         stretches.contains { stretch in
-            TaskWorkStretchRow.summary(
+            failureNotice(stretch, placement: placement) != nil || TaskWorkStretchRow.summary(
                 stretch: stretch,
                 outline: runContent.outline(runID: stretch.run.runID),
                 journal: runContent.journalsByRunID[stretch.run.runID]
             ).map { !$0.isQuiet } ?? false
+        }
+    }
+
+    /// Why a stretch's run failed, once its journal's read lands: the notice
+    /// says it once, in the run's own words when it has any.
+    private func failureNotice(_ stretch: TaskWorkStretch, placement: TaskRunPlacement) -> TaskRunFailureNotice? {
+        let runID = stretch.run.runID
+        guard placement.showsFailure(stretch), runContent.hasReadJournal(runID: runID),
+              case .failed(let kind) = stretch.run.phase
+        else { return nil }
+        let journal = runContent.journalsByRunID[runID]
+        let steps = TaskWorkStretchRow.steps(stretch: stretch, outline: runContent.outline(runID: runID), journal: journal)
+        return TaskRunFailureNotice(
+            failureKind: kind,
+            cause: TaskRunFailureCause(journal: journal),
+            failedStep: steps?.last(where: \.isFailed),
+            machine: recovery?.machine,
+            modelID: recovery?.modelID
+        )
+    }
+
+    private func failureAlert(_ notice: TaskRunFailureNotice, stretch: TaskWorkStretch, awaitsRepo: Bool) -> some View {
+        TaskRunFailureAlert(
+            notice: notice,
+            isExpanded: expandedFailureRunIDs.contains(stretch.run.runID),
+            checkout: awaitsRepo && recovery != nil
+                ? TaskRunFailureAlert.Checkout(isRetrying: isRetryingCheckout, retry: retryCheckout)
+                : nil,
+            onConnect: { recovery?.connect() },
+            onToggleDetail: {
+                withAnimation(.snappy(duration: 0.2)) {
+                    expandedFailureRunIDs.formSymmetricDifference([stretch.run.runID])
+                }
+            },
+            onShowStep: {
+                withAnimation(.snappy(duration: 0.2)) {
+                    expandedStretchIDs.insert(stretch.id)
+                    if let stepID = notice.failedStepID { expandedStepIDs.insert(stepID) }
+                }
+            }
+        )
+    }
+
+    private func retryCheckout(withoutRepo: Bool) {
+        guard let recovery, !isRetryingCheckout else { return }
+        isRetryingCheckout = true
+        Task {
+            do {
+                try await recovery.retryCheckout(withoutRepo)
+            } catch {
+                editFailure = error.localizedDescription
+            }
+            isRetryingCheckout = false
         }
     }
 
@@ -68,6 +124,13 @@ extension TaskChatView {
                 }
                 isStopping = false
             }
+        }
+    }
+
+    func loadFailureJournals(_ runIDs: [String]) async {
+        guard let runs, let taskAgentID else { return }
+        for runID in runIDs where !runContent.hasReadJournal(runID: runID) {
+            await runs.loadJournal(taskAgentID, runID, runContent)
         }
     }
 
