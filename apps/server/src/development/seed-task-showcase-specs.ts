@@ -181,7 +181,7 @@ export const finishedTask: ShowcaseTask = {
                 {
                     at: 70,
                     content:
-                        'Added an Inbox group to the shortcuts sheet with all four keys. It rides along with the next release.',
+                        'Added an Inbox group to the shortcuts sheet with all four keys:\n\n```ts\nexport const inboxShortcuts = [\n    { keys: ["j", "↓"], label: "Next" },\n    { keys: ["k", "↑"], label: "Previous" },\n    { keys: ["Enter"], label: "Open" },\n    { keys: ["e"], label: "Archive" },\n];\n```\n\nIt rides along with the next release.',
                 },
             ],
             steps: [
