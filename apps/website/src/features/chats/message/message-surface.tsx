@@ -8,6 +8,7 @@ import {
     useTranscriptRenderContextOptional,
 } from '../chat-transcript-render-context.tsx';
 import { ReactionPile } from '../reactions/reaction-pile.tsx';
+import { SentMessageLinks } from '../sent-message-links.tsx';
 import { MessageContextMenu } from './message-context-menu.tsx';
 import { underBubbleRowClassName } from './under-bubble.ts';
 
@@ -36,6 +37,9 @@ export function MessageSurface({
             row={row}
         >
             {children}
+            {row.message.channelPosts?.length ? (
+                <SentMessageLinks posts={row.message.channelPosts} />
+            ) : null}
             {row.taskPreviews?.length && context?.turnDetails?.serverId ? (
                 <div className="task-message-footer">
                     <TaskOriginPreviews

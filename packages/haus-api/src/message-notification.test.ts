@@ -9,6 +9,7 @@ import {
 
 const channel: MessageNotificationFacts = {
     authorUserId: null,
+    betweenCaptains: false,
     conversationKind: 'channel',
     mentionedUserIds: [],
     notifiedUserIds: [],
@@ -80,6 +81,16 @@ test('a Captain chat message notifies its subscribed members, and others only wh
         })
     ).toBeNull();
     expect(messageNotificationReason(channel, 'usr_ada', { subscribed: true })).toBeNull();
+});
+
+test('what one Captain sends another notifies nobody it does not name', () => {
+    const between = { ...channel, betweenCaptains: true, conversationKind: 'captain' } as const;
+    expect(messageNotificationReason(between, 'usr_ada', { subscribed: true })).toBeNull();
+    expect(
+        messageNotificationReason({ ...between, mentionedUserIds: ['usr_ada'] }, 'usr_ada', {
+            subscribed: true,
+        })
+    ).toBe('mention');
 });
 
 test('a message in a Task notifies the author of its origin Message without a mention', () => {

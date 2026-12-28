@@ -7,7 +7,7 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { chatMessagesTable } from '../postgres/schema.ts';
 import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import { readMessageBodies } from './message-bodies.ts';
-import { readMessageChannelPosts } from './message-channel-posts.ts';
+import { type MessageExchange, readMessageExchanges } from './message-exchanges.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readInlineReplyContext } from './reply-context.ts';
 
@@ -21,7 +21,7 @@ export async function readMessageRelations(
     const reactions = await readChatMessageReactions(db, serverId, [messageId]);
     const taskLinks = await readMessageTaskLinks(db, serverId, [messageId]);
     const bodies = await readMessageBodies(db, serverId, [messageId]);
-    const channelPosts = await readMessageChannelPosts(db, serverId, [messageId]);
+    const exchanges = await readMessageExchanges(db, serverId, [messageId]);
     const citations = await readMessageDriveCitations(db, serverId, [messageId]);
     const [message] = await db
         .select({
@@ -33,18 +33,17 @@ export async function readMessageRelations(
         .where(and(eq(chatMessagesTable.serverId, serverId), eq(chatMessagesTable.id, messageId)))
         .limit(1);
     return {
+        ...exchanges.get(messageId),
         attachments: attachments.get(messageId) ?? [],
         body: bodies.get(messageId),
-        channelPosts: channelPosts.get(messageId),
         driveCitations: citations.get(messageId) ?? [],
         imageGenerations: images.get(messageId) ?? [],
         reactions: reactions.get(messageId),
         reply: message ? await readInlineReplyContext(db, serverId, message) : null,
         taskLinks: taskLinks.get(messageId) ?? [],
-    } satisfies {
+    } satisfies Partial<MessageExchange> & {
         attachments: AttachmentMetadata[];
         body: MessageBody | undefined;
-        channelPosts: ChatMessage['channelPosts'] | undefined;
         driveCitations: ChatMessage['driveCitations'];
         imageGenerations: ChatMessage['imageGenerations'];
         reactions: ChatMessage['reactions'] | undefined;

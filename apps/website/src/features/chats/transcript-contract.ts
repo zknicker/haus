@@ -97,6 +97,7 @@ export interface TranscriptMessage {
     sender: string;
     senderType: 'agent' | 'system' | 'user';
     sendNonce?: string | null;
+    sentFrom?: ChatMessage['sentFrom'];
     sourceSessionId?: string | null;
     sourceSessionKey: string;
     taskLinks?: readonly TaskLink[];

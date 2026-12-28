@@ -19,6 +19,7 @@ export function getMessageCopyText(
 }
 
 export interface TranscriptRenderContextValue {
+    betweenCaptains?: boolean;
     canRequestMention: boolean;
     chatId?: string;
     composerId?: string;

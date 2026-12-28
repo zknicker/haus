@@ -1,10 +1,10 @@
-import { formatAgentReferenceTarget } from '@haus/api';
+import { and, eq } from 'drizzle-orm';
 import { archiveChannel } from '../channels/archive-channel.ts';
 import type { ChannelActor } from '../channels/channel-actor.ts';
 import { createChannel } from '../channels/create-channel.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { createOpaqueId } from '../postgres/opaque-id.ts';
-import { messageCausesTable } from '../postgres/schema.ts';
+import { chatMessagesTable, messageCausesTable } from '../postgres/schema.ts';
 import { lockServerRow } from '../servers/server-lock.ts';
 import { findInboxSeedContext, type InboxSeedContext } from './seed-inbox-context.ts';
 import { appendSeedMessages } from './seed-inbox-messages.ts';
@@ -23,30 +23,57 @@ export async function seedDevelopmentChannels(
             return;
         }
         const now = new Date();
-        await seedAnsweredQuestion(tx, context, now);
+        await seedCaptainExchange(tx, context, now);
         await seedArchivedChannel(tx, context, now);
         await seedUnjoinedChannel(tx, context, now);
         await openChannel(tx, context, { agentIds: [], name: 'design-review' });
     });
 }
 
-async function seedAnsweredQuestion(tx: HausDatabase, context: InboxSeedContext, now: Date) {
-    const { blippyDmChatId, blippyId, serverId, tinyId, userId } = context;
-    const chatId = await openChannel(tx, context, {
-        actor: { agentId: blippyId, kind: 'agent' },
-        agentIds: [tinyId],
-        name: 'release-check',
-        userIds: [userId],
-    });
-    if (!chatId) {
+async function seedCaptainExchange(tx: HausDatabase, context: InboxSeedContext, now: Date) {
+    const { blippyDmChatId, blippyId, serverId, tinyDmChatId, tinyId, userId } = context;
+    const [seeded] = await tx
+        .select({ id: chatMessagesTable.id })
+        .from(chatMessagesTable)
+        .where(
+            and(
+                eq(chatMessagesTable.serverId, serverId),
+                eq(chatMessagesTable.chatId, blippyDmChatId),
+                eq(chatMessagesTable.nonce, 'dev-captains-asked')
+            )
+        )
+        .limit(1);
+    if (seeded) {
         return;
     }
     const ids = {
+        answer: createOpaqueId('msg'),
         approval: createOpaqueId('msg'),
         asked: createOpaqueId('msg'),
         doubt: createOpaqueId('msg'),
         question: createOpaqueId('msg'),
     };
+    await appendSeedMessages(tx, {
+        chatId: tinyDmChatId,
+        messages: [
+            {
+                authorAgentId: blippyId,
+                content:
+                    'The migration check has failed three times since Tuesday. Is that a real failure, or can Thursday’s release go out?',
+                createdAt: before(now, 78 * minute),
+                id: ids.question,
+                nonce: 'dev-captains-question',
+            },
+            {
+                authorAgentId: blippyId,
+                content: 'Yes, please do.',
+                createdAt: before(now, 70 * minute),
+                id: ids.approval,
+                nonce: 'dev-captains-approval',
+            },
+        ],
+        serverId,
+    });
     await appendSeedMessages(tx, {
         chatId: blippyDmChatId,
         messages: [
@@ -55,20 +82,7 @@ async function seedAnsweredQuestion(tx: HausDatabase, context: InboxSeedContext,
                 content: 'Can we still ship Thursday with the migration check failing?',
                 createdAt: before(now, 80 * minute),
                 id: ids.asked,
-                nonce: 'dev-channels-asked',
-            },
-        ],
-        serverId,
-    });
-    await appendSeedMessages(tx, {
-        chatId,
-        messages: [
-            {
-                authorAgentId: blippyId,
-                content: `[@tiny](${formatAgentReferenceTarget(tinyId)}) the migration check has failed three times since Tuesday. Is that a real failure, or can Thursday’s release go out?`,
-                createdAt: before(now, 78 * minute),
-                id: ids.question,
-                nonce: 'dev-channels-question',
+                nonce: 'dev-captains-asked',
             },
             {
                 authorAgentId: tinyId,
@@ -76,23 +90,29 @@ async function seedAnsweredQuestion(tx: HausDatabase, context: InboxSeedContext,
                     'Not sure yet. It fails on the Tasks backfill, and the check’s own database has no old Tasks. Should I run it against a copy of production?',
                 createdAt: before(now, 71 * minute),
                 id: ids.doubt,
-                nonce: 'dev-channels-doubt',
-            },
-            {
-                authorAgentId: blippyId,
-                content: 'Yes, please do.',
-                createdAt: before(now, 70 * minute),
-                id: ids.approval,
-                nonce: 'dev-channels-approval',
-                reply: { rootMessageId: ids.doubt, toMessageId: ids.doubt },
+                nonce: 'dev-captains-doubt',
             },
             {
                 authorAgentId: tinyId,
                 content:
                     'It passed on the copy: 38,000 rows in 41 seconds. The check’s database is the problem, so Thursday can go.',
                 createdAt: before(now, 50 * minute),
-                nonce: 'dev-channels-answer',
-                reply: { rootMessageId: ids.doubt, toMessageId: ids.approval },
+                id: ids.answer,
+                nonce: 'dev-captains-answer',
+            },
+            {
+                authorAgentId: blippyId,
+                content:
+                    'Yes. Tiny ran the migration against a copy of production and it passed. The check fails because its own database has no old Tasks, so it needs a fix, but it doesn’t block Thursday.',
+                createdAt: before(now, 48 * minute),
+                nonce: 'dev-captains-person-answered',
+                reply: { rootMessageId: ids.asked, toMessageId: ids.asked },
+            },
+            {
+                authorUserId: userId,
+                content: 'Good, let’s ship it Thursday.',
+                createdAt: before(now, 46 * minute),
+                nonce: 'dev-captains-person-settled',
             },
         ],
         serverId,
@@ -100,7 +120,9 @@ async function seedAnsweredQuestion(tx: HausDatabase, context: InboxSeedContext,
     await tx.insert(messageCausesTable).values(
         [
             { askedChatId: blippyDmChatId, askedMessageId: ids.asked, messageId: ids.question },
-            { askedChatId: chatId, askedMessageId: ids.question, messageId: ids.doubt },
+            { askedChatId: tinyDmChatId, askedMessageId: ids.question, messageId: ids.doubt },
+            { askedChatId: blippyDmChatId, askedMessageId: ids.doubt, messageId: ids.approval },
+            { askedChatId: tinyDmChatId, askedMessageId: ids.approval, messageId: ids.answer },
         ].map((cause) => ({
             ...cause,
             attribution: 'inferred' as const,
@@ -108,26 +130,6 @@ async function seedAnsweredQuestion(tx: HausDatabase, context: InboxSeedContext,
             serverId,
         }))
     );
-    await appendSeedMessages(tx, {
-        chatId: blippyDmChatId,
-        messages: [
-            {
-                authorAgentId: blippyId,
-                content:
-                    'Yes. Tiny ran the migration against a copy of production and it passed. The check fails because its own database has no old Tasks, so it needs a fix, but it doesn’t block Thursday.',
-                createdAt: before(now, 48 * minute),
-                nonce: 'dev-channels-person-answered',
-                reply: { rootMessageId: ids.asked, toMessageId: ids.asked },
-            },
-            {
-                authorUserId: userId,
-                content: 'Good, let’s ship it Thursday.',
-                createdAt: before(now, 46 * minute),
-                nonce: 'dev-channels-person-settled',
-            },
-        ],
-        serverId,
-    });
 }
 
 async function seedArchivedChannel(tx: HausDatabase, context: InboxSeedContext, now: Date) {

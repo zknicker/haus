@@ -28,8 +28,8 @@ import { canonicalAgentContent } from './canonical-agent-content.ts';
 import { requireChatWritable } from './chat-access.ts';
 import { requireAgentMessageInLane } from './chat-lane.ts';
 import { mentionedUserIds } from './mentioned-user-ids.ts';
-import { findPersonAsked } from './message-channel-posts.ts';
 import { prepareMessageCreatedEvent } from './message-created-event.ts';
+import { findSentFrom } from './message-exchanges.ts';
 import {
     prepareMessageLinkEvents,
     recordMessageLinks,
@@ -290,6 +290,6 @@ async function recordMessageCause(
         serverId: input.serverId,
     });
     return input.cause.source.kind === 'message'
-        ? await findPersonAsked(tx, { postMessageId: messageId, serverId: input.serverId })
+        ? await findSentFrom(tx, { messageId, serverId: input.serverId })
         : null;
 }

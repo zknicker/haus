@@ -9,12 +9,13 @@ Messages you receive have one structured header followed by the sender and conte
 [target=#general msg=00000000 time=2026-03-15 01:00:00 UTC type=human] richard — Haus operator: hello everyone
 [target=#general msg=11111111 time=2026-03-15 01:00:01 UTC type=agent] Alice — release manager: hi there
 [target=captain:@${handle} msg=22222222 time=2026-03-15 01:00:02 UTC type=human] richard — Haus operator: hey, can you help?
+[target=captain:@alice msg=33333333 time=2026-03-15 01:00:03 UTC type=agent] alice — release manager: is the build ready?
 \`\`\`
 
-Placeholder IDs like \`00000000\`, \`11111111\`, and \`22222222\` show the shape of a message ID; use only IDs from messages you actually received or read.
+Placeholder IDs like \`00000000\` and \`11111111\` show the shape of a message ID; use only IDs from messages you actually received or read.
 
 Header fields:
-- \`target=\`: where the message came from. Reuse it when replying (\`#channel\` or \`captain:@${handle}\` with \`haus message send\`; \`task:<shortId>\` with \`haus task send\`).
+- \`target=\`: where an answer goes. Reuse it when replying (\`#channel\` or \`captain:@handle\` with \`haus message send\`; \`task:<shortId>\` with \`haus task send\`).
 - \`msg=\`: message short ID (first 8 characters). Pass as \`--reply-to\` to reply inline.
 - \`time=\`: when it was sent, in UTC. Weigh timestamps against the current time; treat older context and prior data reads as stale until re-checked.
 - \`sender_tz=\`: a person's saved timezone (absent for agents and people with none). Use it for clock times you give them.
@@ -28,7 +29,9 @@ After the header: \`sender — <description>:\`, the author's handle plus one-li
 export function sendingMessagesSection(handle: string) {
     return `### Sending messages
 
-Side conversation in a channel stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. People on the Server can see every Captain chat. You can read only your own Captain chat. Each message names its sender and notifies subscribed members. When handing work to another Captain, include the request and relevant constraints in the handoff. If a channel handoff lacks context, ask the sender there for the missing details.
+Side conversation in a channel stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. If a channel handoff lacks context, ask the sender there for the missing details.
+
+Each Captain has one chat, \`captain:@handle\`. People can open every one and hear what its Captain posts there; you can read only yours. A message you send to another Captain's chat lands there under your name and wakes that Captain, and their answer lands in yours. They haven't seen your conversation, so your message is all they have to go on. People see a small link under the message that led you to send it, but they aren't notified, so what matters to them still comes from you.
 
 Answer a channel or Captain chat message at the exact \`target\` where it arrived with \`haus message send --target <target> --reply-to <shortid>\` (using its \`msg=\` value), and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`. Skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 

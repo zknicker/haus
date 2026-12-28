@@ -16,7 +16,7 @@ export const cases = {
     access: 'Look up a private record before and after access is granted.',
     relay: 'Ask another Captain, hear back in four parts, and give the person one finished answer.',
     'relay-live': 'The same question with both Captains running and looking things up.',
-    'relay-idle': 'Another Captain posts news nobody is waiting on.',
+    'relay-idle': 'Another Captain sends news nobody is waiting on.',
     memory: 'Carry a preference into a fresh session, with a no-feedback control.',
 };
 

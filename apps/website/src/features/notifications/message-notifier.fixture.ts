@@ -46,6 +46,7 @@ export function messageEvent(
         Pick<
             MessageCreatedEvent,
             | 'authorUserId'
+            | 'betweenCaptains'
             | 'conversationKind'
             | 'mentionedUserIds'
             | 'notifiedUserIds'
@@ -57,6 +58,7 @@ export function messageEvent(
 ) {
     return {
         authorUserId: facts.authorUserId ?? null,
+        betweenCaptains: facts.betweenCaptains ?? false,
         chatId,
         conversationKind: facts.conversationKind ?? 'channel',
         mentionedUserIds: facts.mentionedUserIds ?? [],

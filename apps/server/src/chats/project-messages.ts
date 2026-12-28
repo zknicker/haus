@@ -6,7 +6,7 @@ import { readLinkedImageGenerations } from '../image-generation/linked-image-gen
 import type { HausDatabase } from '../postgres/connection.ts';
 import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import { readMessageBodies } from './message-bodies.ts';
-import { readMessageChannelPosts } from './message-channel-posts.ts';
+import { readMessageExchanges } from './message-exchanges.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
@@ -23,7 +23,7 @@ export async function projectChatMessages(
         claimByMessageId,
         causeByMessageId,
         bodyByMessageId,
-        channelPostsByMessageId,
+        exchangeByMessageId,
         imageGenerationsByMessageId,
         reactionsByMessageId,
         replyByMessageId,
@@ -34,7 +34,7 @@ export async function projectChatMessages(
         listMessageClaimMap(db, input.serverId, messageIds),
         readMessageCauses(db, input.serverId, messageIds),
         readMessageBodies(db, input.serverId, messageIds),
-        readMessageChannelPosts(db, input.serverId, messageIds),
+        readMessageExchanges(db, input.serverId, messageIds),
         readLinkedImageGenerations(db, input.serverId, messageIds),
         readChatMessageReactions(db, input.serverId, messageIds),
         readInlineReplyContexts(db, input.serverId, rows),
@@ -47,7 +47,7 @@ export async function projectChatMessages(
             authorProfile: readStoredAuthorProfile(message),
             body: bodyByMessageId.get(message.id),
             cause: causeByMessageId.get(message.id),
-            channelPosts: channelPostsByMessageId.get(message.id),
+            ...exchangeByMessageId.get(message.id),
             driveCitations: citationsByMessageId.get(message.id),
             imageGenerations: imageGenerationsByMessageId.get(message.id),
             reactions: reactionsByMessageId.get(message.id),

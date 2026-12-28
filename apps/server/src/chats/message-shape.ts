@@ -119,6 +119,7 @@ export interface StoredChatMessageRelations {
     imageGenerations?: ChatMessage['imageGenerations'];
     reactions?: ChatMessage['reactions'];
     reply?: ChatMessage['reply'];
+    sentFrom?: ChatMessage['sentFrom'];
     taskLinks?: ChatMessage['taskLinks'];
 }
 
@@ -136,6 +137,7 @@ export function toChatMessage(
         imageGenerations = [],
         reactions = [],
         reply = null,
+        sentFrom,
         taskLinks = [],
     } = related;
     return {
@@ -154,6 +156,7 @@ export function toChatMessage(
         runId: message.runId,
         reactions,
         reply,
+        ...(sentFrom ? { sentFrom } : {}),
         sequence: message.sequence,
         serverId: message.serverId,
         sessionGeneration: message.sessionGeneration,

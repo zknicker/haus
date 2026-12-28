@@ -31,16 +31,18 @@ export function formatInboxTargetRow(row: InboxTargetSummary) {
 
 function formatInboxTags(row: InboxTargetSummary) {
     const tags = [
-        targetTag(row.target),
+        targetTag(row),
         row.claimNumber === null ? null : `claim #${row.claimNumber}`,
         row.mentioned ? 'you were mentioned' : null,
     ].filter(Boolean);
     return tags.length > 0 ? ` · ${tags.join(' · ')}` : '';
 }
 
-function targetTag(target: string) {
+function targetTag({ latestSender, target }: InboxTargetSummary) {
     if (target.startsWith('captain:')) {
-        return 'your Captain chat';
+        return target === `captain:@${latestSender.replace(/^@/u, '')}`
+            ? 'sent to your Captain chat'
+            : 'your Captain chat';
     }
     return target.startsWith('task:') ? 'task' : null;
 }

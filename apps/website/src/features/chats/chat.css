@@ -170,7 +170,7 @@
 
     /* Under the message it belongs to, on that bubble's side. On a person's side the hover time would
        land on the link, so it moves beside the bubble. */
-    .channel-post-links {
+    .sent-message-links {
         display: flex;
         flex-wrap: wrap;
         gap: 0 0.5rem;
@@ -181,14 +181,65 @@
         line-height: var(--text-xs--line-height);
     }
 
-    [data-from="user"] + .channel-post-links {
+    [data-from="user"] + .sent-message-links {
         justify-content: flex-end;
     }
 
-    [data-from="user"]:has(+ .channel-post-links) .transcript-hover-time {
+    [data-from="user"]:has(+ .sent-message-links) .transcript-hover-time {
         top: auto;
         right: calc(100% + 8px);
         bottom: 0;
+    }
+
+    /* What another Captain sent here: one line that opens in place. */
+    .captain-message {
+        width: 100%;
+        max-width: var(--transcript-bubble-max-width);
+    }
+
+    .captain-message__head {
+        display: flex;
+        align-items: center;
+        gap: calc(var(--spacing) * 0.5);
+    }
+
+    .captain-message__trigger {
+        justify-content: flex-start;
+        gap: calc(var(--spacing) * 2);
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        padding: calc(var(--spacing) * 1.5) calc(var(--spacing) * 2);
+        font-weight: 400;
+    }
+
+    .captain-message__preview {
+        overflow: hidden;
+        min-width: 0;
+        color: var(--muted);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .captain-message__trigger[aria-expanded="true"] .captain-message__preview {
+        visibility: hidden;
+    }
+
+    .captain-message__origin {
+        display: flex;
+        flex-shrink: 0;
+        padding: calc(var(--spacing) * 1.5);
+        border-radius: var(--radius);
+        color: var(--muted);
+        cursor: var(--cursor-interactive);
+    }
+
+    .captain-message__origin:hover {
+        color: var(--foreground);
+    }
+
+    .captain-message__body {
+        padding: 0 calc(var(--spacing) * 2) calc(var(--spacing) * 2) calc(var(--spacing) * 9);
     }
 
     /* The author's name above a bubble

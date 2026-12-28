@@ -19,7 +19,6 @@ export async function resolveAgentSendTarget(
     return await requireAgentPosts(db, runner, await resolveAgentTarget(db, runner, target));
 }
 
-/** Like a send target, and any Captain's chat too: messages are how Captains reach each other. */
 export async function resolveAgentMessageTarget(
     db: HausDatabase,
     runner: ResolvedRunner,

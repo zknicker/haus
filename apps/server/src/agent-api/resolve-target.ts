@@ -100,7 +100,6 @@ export function formatCaptainTarget(handle: string) {
     return `${captainTargetPrefix}${handle}`;
 }
 
-/** Where an answer to a message goes: back to the Captain who sent it, or to the chat it is in. */
 export function replyTarget(message: Pick<HausAgentMessage, 'sender'>, chatTarget: string) {
     const { handle, type } = message.sender;
     return type === 'agent' && handle && chatTarget.startsWith(captainTargetPrefix)

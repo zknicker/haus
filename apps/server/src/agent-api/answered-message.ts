@@ -4,16 +4,9 @@ import type { HausDatabase } from '../postgres/connection.ts';
 import { chatsTable } from '../postgres/schema.ts';
 import { findAgentMessage } from './message-read.ts';
 
-/**
- * A Captain answers another Captain in the other's chat, where the message it answers is not. That
- * answer is linked to the message; every other reply is quoted in the chat they share.
- */
-export async function linkAnsweredMessage<Input extends { from?: string; replyToMessageId?: string }>(
-    db: HausDatabase,
-    runner: ResolvedRunner,
-    chatId: string,
-    input: Input
-) {
+export async function linkAnsweredMessage<
+    Input extends { from?: string; replyToMessageId?: string },
+>(db: HausDatabase, runner: ResolvedRunner, chatId: string, input: Input) {
     if (!input.replyToMessageId) {
         return input;
     }

@@ -13,7 +13,8 @@
  * The caller owns access: the rule assumes the human can see the Chat. A DM
  * is only visible to its members, so a DM message seen by a human is theirs.
  * A Captain chat is visible to everyone, so only its subscribed members hear
- * every message (`subscribed`); the Server adds them from the chat itself.
+ * every message (`subscribed`); the Server adds them from the chat itself. What
+ * another Captain sends there is for its Captain, so it notifies nobody.
  *
  * The text a Task writes while its turn runs is `progress`: only the people it
  * mentions hear it. When the turn ends, its last text is announced again and
@@ -30,6 +31,8 @@ export type MessageNotificationReason = (typeof messageNotificationReasons)[numb
 /** The addressing facts `message.created` carries for a new message. */
 export interface MessageNotificationFacts {
     authorUserId: string | null;
+    /** One Captain wrote it in another Captain's chat: only a mention or a reply notifies. */
+    betweenCaptains: boolean;
     conversationKind: 'channel' | 'dm' | 'captain';
     mentionedUserIds: readonly string[];
     notifiedUserIds: readonly string[];
@@ -70,7 +73,9 @@ export function messageNotificationReason(
         return 'reply' satisfies MessageNotificationReason | null;
     }
     return (
-        message.conversationKind === 'captain' && viewer.subscribed ? 'subscribed' : null
+        message.conversationKind === 'captain' && viewer.subscribed && !message.betweenCaptains
+            ? 'subscribed'
+            : null
     ) satisfies MessageNotificationReason | null;
 }
 

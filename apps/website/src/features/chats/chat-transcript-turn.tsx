@@ -1,6 +1,8 @@
+import { CaptainMessageTurn, isCaptainMessageTurn } from './captain-message-turn.tsx';
 import { ChatTranscriptActivity } from './chat-transcript-activity.tsx';
 import { AgentTurn } from './chat-transcript-agent-turn.tsx';
 import type { ConversationMessageLayout, TranscriptEntry } from './chat-transcript-model.ts';
+import { useTranscriptRenderContext } from './chat-transcript-render-context.tsx';
 import type { SessionNoticeRow } from './chat-transcript-row-model.ts';
 import { RuntimeNoticeEntry } from './chat-transcript-system-step.tsx';
 import { UserTurn } from './chat-transcript-user-turn.tsx';
@@ -30,6 +32,7 @@ export function TranscriptEntryView({
     sessionNotice?: SessionNoticeRow | null;
     turnStartedAt?: string | null;
 }) {
+    const context = useTranscriptRenderContext();
     if (entry.kind === 'system') {
         if (entry.item.kind === 'row' && entry.item.row.kind === 'message') {
             return <SystemMessageEntry row={entry.item.row} />;
@@ -62,6 +65,10 @@ export function TranscriptEntryView({
                 sharesQuote={sharesQuote}
             />
         );
+    }
+
+    if (isCaptainMessageTurn(entry, context)) {
+        return <CaptainMessageTurn entry={entry} />;
     }
 
     return (

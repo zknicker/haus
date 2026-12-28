@@ -34,6 +34,7 @@ const emptyPendingMessages: readonly PendingChatMessage[] = [];
 export function useChatTranscript({
     agentMessages = 'bubble',
     agentNames,
+    betweenCaptains,
     chatId,
     canReact = true,
     messageActions = 'full',
@@ -130,6 +131,7 @@ export function useChatTranscript({
     const renderContext = React.useMemo(
         () =>
             ({
+                betweenCaptains,
                 canRequestMention: true,
                 chatId,
                 conversationLayout: conversationLayouts[agentMessages],
@@ -203,6 +205,7 @@ export function useChatTranscript({
         [
             agentMessages,
             agentsById,
+            betweenCaptains,
             chatId,
             handleSelectInlineReply,
             humans,
