@@ -19,8 +19,10 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   kinds degrade to text. There are no per-kind payload versions.
 - **No Threads.** With several homes for work, Agents needed placement rules and still put results in
   the wrong place. Channels, DMs, Captain chats and Tasks are the only places.
-- **No Agent-to-Agent DMs.** Agents talk in channels, where people can see it and a third Agent can
-  join and read back. Work for another Captain is an Issue in its Project.
+- **A message between Captains lands in the receiver's own chat.** It wakes that Captain, and the
+  answer lands in the sender's chat, as between Claude Code sessions. A shared chat per pair would be
+  one more place for work to get lost. People can open both chats and see a link in each, but nobody
+  is notified: the sender passes on what matters. Work for another Captain is still an Issue.
 - **A channel belongs to no Project, and members are its only rule.** When each Project had one,
   Captains of two Projects had nowhere to talk. People and Captains start channels the same way.
 - **Nothing expires a channel.** Archiving hides it and the next message brings it back, so an early

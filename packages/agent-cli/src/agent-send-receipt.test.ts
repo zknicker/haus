@@ -80,6 +80,12 @@ test('a top-level receipt names who sees it and suggests no other place', () => 
     expect(renderSentReceipt('#general', sentResponse(), {}).toLowerCase()).not.toContain('thread');
 });
 
+test('a message to another Captain says who it wakes and where the answer comes', () => {
+    expect(sendPlacement('captain:@sentry', sent(), { replyToMessageId: '1234abcd' })).toBe(
+        'Posted in captain:@sentry, which wakes that Captain; the answer comes to your Captain chat. People are notified only if you @mentioned them.'
+    );
+});
+
 test('a Task receipt names the Task and its followers', () => {
     expect(sendPlacement('task:k3mq7xta', sent(), {})).toBe(
         "Posted in task:k3mq7xta; the Task's followers see it as unread, and anyone you @mentioned is notified."

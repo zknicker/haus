@@ -110,6 +110,7 @@ test('Server messages and durable events keep stable Server and Chat identity', 
 
     const created = messageCreatedEventSchema.parse({
         authorUserId: 'usr_human',
+        betweenCaptains: false,
         chatId: message.chatId,
         conversationKind: 'channel',
         mentionedUserIds: [],
@@ -158,6 +159,7 @@ test('Server messages and durable events keep stable Server and Chat identity', 
 test('A Task message and a Task read name the Task, and nothing names a parent anchor', () => {
     const created = {
         authorUserId: 'usr_human',
+        betweenCaptains: false,
         chatId: 'cht_task',
         conversationKind: 'channel' as const,
         mentionedUserIds: [],

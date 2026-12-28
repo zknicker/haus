@@ -1,3 +1,4 @@
+import { Button, Disclosure } from '@heroui/react';
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -7,6 +8,7 @@ import {
 } from './use-chat-message-navigation.ts';
 
 const target = { id: 'm1', sequence: 1 };
+const foldedTarget = { id: 'm2', sequence: 2 };
 
 function NavigationFixture() {
     const transcript = React.useRef<HTMLDivElement | null>(null);
@@ -20,7 +22,7 @@ function NavigationFixture() {
         chatId: 'chat_one',
         fetchOlderHistory: () => Promise.reject(new Error('Unexpected history request')),
         hasOlderHistory: false,
-        messages: [target],
+        messages: [target, foldedTarget],
         scroller,
         transcript,
     });
@@ -40,6 +42,9 @@ function NavigationFixture() {
             <button type="button" onClick={() => revealMessage(target)}>
                 Jump to message
             </button>
+            <button type="button" onClick={() => revealMessage(foldedTarget)}>
+                Jump to folded message
+            </button>
             <div data-message-id="m1" id="duplicate">
                 Other transcript
             </div>
@@ -49,6 +54,16 @@ function NavigationFixture() {
                         Transcript message
                     </div>
                 </div>
+                <Disclosure>
+                    <Disclosure.Heading>
+                        <Button slot="trigger">Folded row</Button>
+                    </Disclosure.Heading>
+                    <Disclosure.Content>
+                        <div data-message-id="m2" id="folded">
+                            Folded message
+                        </div>
+                    </Disclosure.Content>
+                </Disclosure>
             </div>
             <output id="result">{directResult}</output>
             <output id="jump">{jump}</output>

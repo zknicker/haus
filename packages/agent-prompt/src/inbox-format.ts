@@ -18,7 +18,7 @@ export interface PendingCounts {
     issueItems?: AgentIssueWakeNotice;
 }
 
-const targetLine = "Each message's `target` is the conversation it was posted in.";
+const targetLine = "Each message's `target` is where an answer to it goes.";
 
 function deliveryTrailer(recipient: 'captain' | 'task' | null) {
     const respond =
@@ -154,7 +154,7 @@ function formatEnvelope(item: AgentInboxItem, postsOwnText: boolean) {
         : '';
     const mention = item.mentioned ? ' mentioned=true' : '';
     return (
-        `[target=${item.target} msg=${shortInboxId(item.id)} ${formatInboxTimeFields(item.createdAt, item.senderType === 'human' ? item.senderTimezone : null)} type=${item.senderType}${claim}${mention}] ` +
+        `[target=${item.replyTarget ?? item.target} msg=${shortInboxId(item.id)} ${formatInboxTimeFields(item.createdAt, item.senderType === 'human' ? item.senderTimezone : null)} type=${item.senderType}${claim}${mention}] ` +
         `${sender}: ${inboxBodyText(item.id, item.content)}${formatAttachmentSuffix(messageAttachments(item))}${formatInlineReplyContext(item.reply)}${item.askedIn ? `\n${formatMessageAskedIn(item.askedIn)}` : ''}`
     );
 }

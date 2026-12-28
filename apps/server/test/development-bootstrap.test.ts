@@ -84,7 +84,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
             .select({ userId: captainChatMembersTable.userId })
             .from(captainChatMembersTable)
     ).toEqual([{ userId }, { userId }]);
-    expect(await connection.db.select().from(chatsTable)).toHaveLength(28);
+    expect(await connection.db.select().from(chatsTable)).toHaveLength(27);
     const reseededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);

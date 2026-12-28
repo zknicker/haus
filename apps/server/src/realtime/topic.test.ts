@@ -16,6 +16,7 @@ test('prepare rejects a malformed event before anything is published', () => {
     expect(() =>
         messageCreatedTopic.prepare({
             authorUserId: null,
+            betweenCaptains: false,
             chatId: 'cht_task',
             conversationKind: 'channel',
             mentionedUserIds: [],

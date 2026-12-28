@@ -102,6 +102,8 @@ export const agentInboxItemSchema = z
         pullRequestNotice: pullRequestChangeSchema.optional(),
         /** Bounded direct-parent and chain-root context for an inline reply. */
         reply: chatMessageReplySchema.nullable().optional(),
+        /** Where an answer goes, when that is not the chat this message is in. */
+        replyTarget: z.string().trim().min(1).max(200).optional(),
         senderDescription: z.string().trim().max(500).optional(),
         senderHandle: z.string().trim().min(1).max(128),
         /** The human sender's saved IANA zone; absent for Agents and humans without one. */

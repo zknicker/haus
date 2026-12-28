@@ -17,6 +17,7 @@ export interface ChatTranscriptInput {
     onReferenceActivate?: ReferenceActivation;
     onSelectInlineReply?: (message: ChatMessage) => void;
     onStartDm?: (userId: string) => void;
+    betweenCaptains?: boolean;
     ownerAgentId?: string;
     pendingMessages?: readonly PendingChatMessage[];
     replyTargetMessageId?: string;

@@ -54,6 +54,7 @@ export function projectChatMessage(message: ChatMessage, directories: ChatMessag
             reactions: message.reactions,
             reply: message.reply,
             sendNonce: message.nonce,
+            ...(message.sentFrom ? { sentFrom: message.sentFrom } : {}),
             claim: messageClaim(message.claim, directories.handleByAgentId),
             taskLinks: message.taskLinks,
             timestamp: message.createdAt,

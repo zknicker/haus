@@ -65,7 +65,7 @@ test('the rendered prompt carries no em dash outside the real envelope header ex
         initialRole: 'Keeps release notes current.',
     });
     const dashed = prompt.split('\n').filter((line) => line.includes('—'));
-    expect(dashed).toHaveLength(4);
+    expect(dashed).toHaveLength(5);
     for (const line of dashed) {
         expect(
             line.startsWith('[target=') ||

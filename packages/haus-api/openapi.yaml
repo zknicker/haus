@@ -1973,6 +1973,8 @@ components:
               properties:
                 message_id: { type: string, minLength: 1 }
                 target: { type: string, minLength: 1 }
+            reply_target:
+              type: string
             sender:
               $ref: '#/components/schemas/AgentSender'
     AgentSearchResult:

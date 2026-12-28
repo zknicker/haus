@@ -1,3 +1,4 @@
+import { sameExchange } from './captain-exchanges.ts';
 import type { TranscriptActor, TranscriptEntry, TranscriptItem } from './chat-transcript-model.ts';
 import type { TranscriptRenderRow } from './chat-transcript-row-model.ts';
 
@@ -57,6 +58,7 @@ function areEntriesEqual(previous: TranscriptEntry, next: TranscriptEntry) {
         previous.participant === next.participant &&
         previous.continuesPrevious === next.continuesPrevious &&
         areActorsEqual(previous.actor, next.actor) &&
+        sameExchange(previous.exchange, next.exchange) &&
         previous.items.length === next.items.length &&
         previous.items.every((item, index) => areItemsEqual(item, next.items[index]))
     );

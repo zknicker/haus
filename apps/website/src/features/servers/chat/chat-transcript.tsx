@@ -34,10 +34,14 @@ export function ChatTranscript({
         renderWindowRef?: React.RefObject<TranscriptRenderWindowHandle | null>;
         scrollContentRef?: React.RefObject<HTMLDivElement | null>;
     }) {
-    const { downloadError, renderContext, rows } = useChatTranscript(input);
+    const { captainPosts, downloadError, renderContext, rows } = useChatTranscript(input);
     const transcriptEntries = React.useMemo(
-        () => buildBrokenTranscriptEntries(rows, turnBreaks),
-        [rows, turnBreaks]
+        () =>
+            buildBrokenTranscriptEntries(rows, turnBreaks, {
+                ownerAgentId: input.ownerAgentId,
+                posts: captainPosts,
+            }),
+        [captainPosts, input.ownerAgentId, rows, turnBreaks]
     );
     const sequenceByEntryId = React.useMemo(
         () => getTranscriptEntrySequences(transcriptEntries, input.messages ?? []),
@@ -57,6 +61,7 @@ export function ChatTranscript({
                 />
             ) : null}
             <ChatTranscriptPresentation
+                captainPosts={captainPosts}
                 leadingContent={
                     <>
                         {leadingContent}

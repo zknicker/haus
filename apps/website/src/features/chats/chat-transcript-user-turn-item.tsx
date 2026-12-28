@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { ChannelPostLinks } from './channel-post-links.tsx';
 import { TranscriptMessageBlock } from './chat-transcript-message-block.tsx';
 import { ChatTranscriptMessageContent } from './chat-transcript-message.tsx';
 import type { TranscriptItem } from './chat-transcript-model.ts';
@@ -63,9 +62,6 @@ function UserTurnItemView({ from, item }: UserTurnItemProps) {
             >
                 {body}
             </TranscriptMessageBlock>
-            {message.channelPosts?.length ? (
-                <ChannelPostLinks posts={message.channelPosts} />
-            ) : null}
         </InlineReplyMessageSurface>
     );
 }

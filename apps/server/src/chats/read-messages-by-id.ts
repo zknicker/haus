@@ -13,7 +13,7 @@ import {
 } from '../postgres/schema.ts';
 import { readMessageTaskLinks } from '../tasks/task-reference-links.ts';
 import { readMessageBodies } from './message-bodies.ts';
-import { readMessageChannelPosts } from './message-channel-posts.ts';
+import { readMessageExchanges } from './message-exchanges.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
@@ -59,7 +59,7 @@ export async function readMessagesById(db: HausDatabase, serverId: string, messa
         claims,
         causes,
         bodies,
-        channelPosts,
+        exchanges,
         images,
         reactions,
         replies,
@@ -70,7 +70,7 @@ export async function readMessagesById(db: HausDatabase, serverId: string, messa
         listMessageClaimMap(db, serverId, foundIds),
         readMessageCauses(db, serverId, foundIds),
         readMessageBodies(db, serverId, foundIds),
-        readMessageChannelPosts(db, serverId, foundIds),
+        readMessageExchanges(db, serverId, foundIds),
         readLinkedImageGenerations(db, serverId, foundIds),
         readChatMessageReactions(db, serverId, foundIds),
         readInlineReplyContexts(db, serverId, rows),
@@ -86,7 +86,7 @@ export async function readMessagesById(db: HausDatabase, serverId: string, messa
                     authorProfile: readStoredAuthorProfile(row),
                     body: bodies.get(row.id),
                     cause: causes.get(row.id),
-                    channelPosts: channelPosts.get(row.id),
+                    ...exchanges.get(row.id),
                     driveCitations: citations.get(row.id),
                     imageGenerations: images.get(row.id),
                     reactions: reactions.get(row.id),

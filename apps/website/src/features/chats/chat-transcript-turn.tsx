@@ -1,3 +1,5 @@
+import { CaptainExchangeRow } from './captain-exchange-row.tsx';
+import { isCaptainExchange } from './captain-exchanges.ts';
 import { ChatTranscriptActivity } from './chat-transcript-activity.tsx';
 import { AgentTurn } from './chat-transcript-agent-turn.tsx';
 import type { ConversationMessageLayout, TranscriptEntry } from './chat-transcript-model.ts';
@@ -62,6 +64,10 @@ export function TranscriptEntryView({
                 sharesQuote={sharesQuote}
             />
         );
+    }
+
+    if (isCaptainExchange(entry)) {
+        return <CaptainExchangeRow entry={entry} />;
     }
 
     return (

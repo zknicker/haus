@@ -4,14 +4,34 @@ import { requireAgentPostsInLane } from '../chats/chat-lane.ts';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { agentsTable, chatsTable, tasksTable } from '../postgres/schema.ts';
-import { AgentTargetError, resolveAgentTarget } from './resolve-target.ts';
+import {
+    AgentTargetError,
+    captainTargetPrefix,
+    resolveAgentTarget,
+    resolveCaptainTarget,
+} from './resolve-target.ts';
 
 export async function resolveAgentSendTarget(
     db: HausDatabase,
     runner: ResolvedRunner,
     target: string
 ) {
-    const chatId = await resolveAgentTarget(db, runner, target);
+    return await requireAgentPosts(db, runner, await resolveAgentTarget(db, runner, target));
+}
+
+export async function resolveAgentMessageTarget(
+    db: HausDatabase,
+    runner: ResolvedRunner,
+    target: string
+) {
+    if (!target.startsWith(captainTargetPrefix)) {
+        return await resolveAgentSendTarget(db, runner, target);
+    }
+    const { chatId } = await resolveCaptainTarget(db, runner.serverId, target);
+    return await requireAgentPosts(db, runner, chatId);
+}
+
+async function requireAgentPosts(db: HausDatabase, runner: ResolvedRunner, chatId: string) {
     const [chat] = await db
         .select({
             kind: chatsTable.kind,

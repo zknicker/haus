@@ -6,6 +6,7 @@ import { useAgentAppearances } from '../../../hooks/members/use-agents.ts';
 import { readChatMessageEntity } from '../../../hooks/servers/chat-message-entities.ts';
 import { useAttachedWorkIds } from '../../../hooks/servers/use-attached-work-ids.ts';
 import { useAttachmentDownload } from '../../../hooks/servers/use-attachment-download.ts';
+import { useCaptainPosts } from '../../../hooks/servers/use-captain-posts.ts';
 import { useChatMessageReaction } from '../../../hooks/servers/use-chat-message-reaction.ts';
 import { useHumanDirectory } from '../../../hooks/servers/use-human-directory.ts';
 import type { TranscriptMessage } from '../../chats/chat-transcript-message.tsx';
@@ -34,6 +35,7 @@ const emptyPendingMessages: readonly PendingChatMessage[] = [];
 export function useChatTranscript({
     agentMessages = 'bubble',
     agentNames,
+    betweenCaptains,
     chatId,
     canReact = true,
     messageActions = 'full',
@@ -72,6 +74,7 @@ export function useChatTranscript({
         attachedWork: useAttachedWorkIds(messageList),
         entries: messageList,
     });
+    const captainPosts = useCaptainPosts(messageList, betweenCaptains === true);
     const projectMessageEntity = useChatMessageEntityProjector(agentList);
     const pendingRows = React.useMemo(
         () => (viewerUserId ? projectPendingChatMessageRows(pendingMessages, viewerUserId) : []),
@@ -130,6 +133,7 @@ export function useChatTranscript({
     const renderContext = React.useMemo(
         () =>
             ({
+                betweenCaptains,
                 canRequestMention: true,
                 chatId,
                 conversationLayout: conversationLayouts[agentMessages],
@@ -203,6 +207,7 @@ export function useChatTranscript({
         [
             agentMessages,
             agentsById,
+            betweenCaptains,
             chatId,
             handleSelectInlineReply,
             humans,
@@ -228,7 +233,12 @@ export function useChatTranscript({
         ]
     );
 
-    return { downloadError: download.error?.message ?? null, renderContext, rows };
+    return {
+        captainPosts: betweenCaptains ? captainPosts : undefined,
+        downloadError: download.error?.message ?? null,
+        renderContext,
+        rows,
+    };
 }
 
 function useLatestRef<T>(value: T) {

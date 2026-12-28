@@ -20,6 +20,8 @@ export interface AgentInboxItem {
     message?: Record<string, unknown>;
     pullRequestNotice?: PullRequestChange;
     reply?: ChatMessageReply | null;
+    /** Where an answer goes, when that is not the chat this message is in. */
+    replyTarget?: string;
     senderDescription?: string;
     senderHandle: string;
     /** The human sender's saved IANA zone; absent for Agents and humans without one. */

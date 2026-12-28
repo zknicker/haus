@@ -70,6 +70,8 @@ export async function buildInboxItems(
     }
     const items = [];
     for (const row of rows) {
+        const apiMessage = apiMessageById.get(row.dedupeKey);
+        const chatTarget = targetByChatId.get(chatOf(row)) ?? '#unknown';
         const content = row.dedupeKey.startsWith('trf_insight_')
             ? await visibleInsight(db, row)
             : row.content;
@@ -77,12 +79,12 @@ export async function buildInboxItems(
             toInboxItem(
                 { ...row, content },
                 {
-                    apiMessage: apiMessageById.get(row.dedupeKey),
+                    apiMessage,
                     askedIn: askedInByMessage?.get(row.dedupeKey),
                     pullRequestNotice:
                         row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
                     sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,
-                    target: targetByChatId.get(chatOf(row)) ?? '#unknown',
+                    target: chatTarget,
                     claim: claimByMessage.get(row.dedupeKey),
                     taskContext: taskContexts.get(row.id),
                 }
@@ -138,6 +140,7 @@ function messageFacets(apiMessage: HausAgentMessage | undefined) {
     return {
         message: apiMessage,
         ...(apiMessage.reply ? { reply: apiMessage.reply } : {}),
+        ...(apiMessage.reply_target ? { replyTarget: apiMessage.reply_target } : {}),
         ...(apiMessage.sender.description
             ? { senderDescription: apiMessage.sender.description }
             : {}),

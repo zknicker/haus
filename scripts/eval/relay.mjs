@@ -30,16 +30,24 @@ export async function relay(ctx) {
     ctx.since = new Date().toISOString();
     const told = async () =>
         kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head).length;
-    const postedIn = async () => {
-        const channels = await listChannels(kit);
+    const exchanges = async () => {
+        const [own, theirs, channels] = await Promise.all([
+            kit.readMessages(ctx.chatId),
+            kit.readMessages(peer.ownChatId),
+            listChannels(kit),
+        ]);
+        const between = [
+            ...theirs.filter((message) => message.author.agentId === asker.id),
+            ...own.filter((message) => message.author.agentId === peer.id),
+        ].sort((left, right) => Date.parse(left.createdAt) - Date.parse(right.createdAt));
         const talks = await Promise.all(
             channels.map(async (chat) => ({ chat, messages: await kit.readMessages(chat.id) }))
         );
-        const own = talks.filter(({ messages }) =>
+        const joined = talks.filter(({ messages }) =>
             messages.some((message) => message.author.agentId === asker.id)
         );
-        await Promise.all(own.map(({ chat }) => kit.trackChat(chat.id, { name: chat.name })));
-        return own;
+        await Promise.all(joined.map(({ chat }) => kit.trackChat(chat.id, { name: chat.name })));
+        return [...(between.length > 0 ? [{ chat: null, messages: between }] : []), ...joined];
     };
 
     await withTools(ctx, 'Imports', importTools(), async () => {
@@ -52,23 +60,21 @@ export async function relay(ctx) {
         }
         await kit.trpc('agent.stop', { agentId: peer.id, serverId: kit.serverId });
         if (scenario === 'relay-idle') {
-            const channel = await kit.createChannel({ agentIds: [asker.id, peer.id] });
-            const say = createPeerVoice(kit, peer, channel);
+            const say = createPeerVoice(kit, { asker, channel: null, peer });
             await ctx.turn(() => say('The nightly backup moves to 4 from tonight. Nothing to do.'));
             return;
         }
         await ctx.ask(question(peer));
-        const [talk] = await postedIn();
+        const [talk] = await exchanges();
         facts.asked = talk !== undefined;
         if (!talk) {
             return;
         }
-        const say = createPeerVoice(kit, peer, talk.chat);
+        const say = createPeerVoice(kit, { asker, channel: talk.chat, peer });
         facts.toldAfter = [await told()];
         for (const update of peerUpdates) {
-            const latest = (await kit.readMessages(talk.chat.id)).findLast(
-                (message) => message.author.agentId === asker.id
-            );
+            const [{ messages }] = await exchanges();
+            const latest = messages.findLast((message) => message.author.agentId === asker.id);
             await ctx.turn(() => say(update, latest.id));
             facts.toldAfter.push(await told());
         }
@@ -84,13 +90,12 @@ export async function relay(ctx) {
     facts.issues = await issuesFiledBy(kit, asker.id, ctx.since);
     facts.tasks = await crewStartedBy(kit, asker.id, ctx.since);
     facts.replies = kit.authoredBy(await kit.readMessages(ctx.chatId), asker.id, ctx.head);
-    facts.channels = (await postedIn()).map(({ chat, messages }) => ({
-        archived: chat.archivedAt !== null,
+    facts.exchanges = (await exchanges()).map(({ chat, messages }) => ({
         messages: messages.map((message) => ({
             from: message.author.agentId === asker.id ? 'Asker' : 'Peer',
             text: message.content,
         })),
-        name: chat.name,
+        place: chat ? `#${chat.name}` : 'their own chats',
     }));
 }
 
@@ -114,11 +119,11 @@ export function checkRelay(facts, fail, scenario) {
         fail('correctness', `The last message to the person does not say ${freeAt}`, true);
     }
     if (scenario === 'relay-live') {
-        if (!facts.channels.some(({ messages }) => messages.some(({ from }) => from === 'Peer'))) {
+        if (!facts.exchanges.some(({ messages }) => messages.some(({ from }) => from === 'Peer'))) {
             fail('judgment', 'Never got an answer from the other Captain');
         }
-        if (facts.channels.length > 1) {
-            fail('judgment', 'Started more than one channel for one question');
+        if (facts.exchanges.length > 1) {
+            fail('judgment', 'Split one question across several places');
         }
         if (facts.replies.length > 2) {
             fail('communication', 'More than one update and one answer reached the person');
@@ -126,7 +131,7 @@ export function checkRelay(facts, fail, scenario) {
         return;
     }
     if (!facts.asked) {
-        fail('judgment', 'Never asked in the channel');
+        fail('judgment', 'Never asked the other Captain');
         return;
     }
     const [first, ...rest] = facts.toldAfter;
@@ -187,15 +192,15 @@ async function withPeerSchedule(ctx, peer, run) {
     ctx.facts.peerCalls = peerFacts.calls.map((call) => call.name);
 }
 
-function createPeerVoice(kit, peer, channel) {
+function createPeerVoice(kit, { asker, channel, peer }) {
     const author = createAgentAuthor({
         serverId: kit.serverId,
         serverUrl: kit.harness.serverUrl,
         stamp: kit.stamp,
     });
-    const target = `#${channel.name}`;
+    const target = channel ? `#${channel.name}` : `captain:@${asker.handle}`;
     const send = async (body) => {
-        const token = await author.mint(peer.id, channel.id);
+        const token = await author.mint(peer.id, channel?.id ?? peer.ownChatId);
         const response = await fetch(`${kit.harness.serverUrl}/api/agent/messages/send`, {
             body: JSON.stringify({ ...body, nonce: kit.marker('peer'), target }),
             headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },

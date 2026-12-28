@@ -25,6 +25,7 @@ export function formatHistoryLine(message: AgentCliMessage) {
         `time=${formatUtcTime(message.created_at)}`,
         ...senderTimezoneField(message),
         `type=${message.sender.type}`,
+        ...(message.reply_target ? [`target=${message.reply_target}`] : []),
     ];
     return `[${attributes.join(' ')}] ${formatSender(message)}: ${indentContinuationLines(message.content)}${messageSuffixes(message)}${formatInlineReplyContext(message.reply)}${askedInLine(message)}`;
 }

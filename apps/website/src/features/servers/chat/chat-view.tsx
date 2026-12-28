@@ -169,6 +169,7 @@ export function ChatView({
                 scrollerRef={scrollerRef}
                 renderTimelineContent={(scrollContentRef) => (
                     <ChatTranscript
+                        betweenCaptains={chat.kind === 'captain'}
                         canReact={canPostIn(chat, server.viewerUserId)}
                         chatId={chat.id}
                         messages={transcriptMessages}

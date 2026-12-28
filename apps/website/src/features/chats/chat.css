@@ -170,7 +170,7 @@
 
     /* Under the message it belongs to, on that bubble's side. On a person's side the hover time would
        land on the link, so it moves beside the bubble. */
-    .channel-post-links {
+    .sent-message-links {
         display: flex;
         flex-wrap: wrap;
         gap: 0 0.5rem;
@@ -181,14 +181,85 @@
         line-height: var(--text-xs--line-height);
     }
 
-    [data-from="user"] + .channel-post-links {
+    [data-from="user"] + .sent-message-links {
         justify-content: flex-end;
     }
 
-    [data-from="user"]:has(+ .channel-post-links) .transcript-hover-time {
+    [data-from="user"]:has(+ .sent-message-links) .transcript-hover-time {
         top: auto;
         right: calc(100% + 8px);
         bottom: 0;
+    }
+
+    /* What two Captains said to each other: one row at the bubbles' edge that opens in place. */
+    .captain-exchange {
+        width: fit-content;
+        max-width: var(--transcript-bubble-max-width);
+        margin-inline-start: var(--transcript-rail);
+        border: 1px solid var(--border);
+        border-radius: var(--transcript-bubble-radius);
+        corner-shape: round;
+    }
+
+    .captain-exchange__trigger {
+        justify-content: flex-start;
+        gap: calc(var(--spacing) * 2);
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        padding: var(--transcript-bubble-padding-block) var(--transcript-bubble-padding-inline)
+            var(--transcript-bubble-padding-block) calc(var(--spacing) * 2.5);
+        --button-bg-hover: transparent;
+        --button-bg-pressed: transparent;
+        border-radius: var(--transcript-bubble-radius);
+        font-weight: 400;
+    }
+
+    .captain-exchange__faces {
+        display: flex;
+        flex-shrink: 0;
+    }
+
+    .captain-exchange__faces > :last-child {
+        margin-inline-start: calc(var(--spacing) * -1.5);
+        box-shadow: 0 0 0 2px var(--background);
+    }
+
+    .captain-exchange__latest {
+        overflow: hidden;
+        flex: 1;
+        min-width: 0;
+        color: var(--muted);
+        text-align: start;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .captain-exchange__trigger[aria-expanded="true"] .captain-exchange__latest {
+        visibility: hidden;
+    }
+
+    .captain-exchange .disclosure__body {
+        padding: 0;
+    }
+
+    .captain-exchange__body {
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--spacing) * 3);
+        padding: calc(var(--spacing) * 1.5) var(--transcript-bubble-padding-inline)
+            calc(var(--spacing) * 3.5) calc(var(--spacing) * 2.5);
+    }
+
+    .captain-exchange__line {
+        display: flex;
+        gap: calc(var(--spacing) * 2.5);
+    }
+
+    .captain-exchange__name {
+        color: var(--captain-ink, var(--foreground));
+        font-size: var(--text-sm);
+        font-weight: 600;
     }
 
     /* The author's name above a bubble

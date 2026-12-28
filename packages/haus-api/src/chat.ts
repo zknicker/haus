@@ -27,7 +27,21 @@ export { idSchema } from './chat-contract-primitives.ts';
 export * from './chat-message-context.ts';
 export * from './chat-message-reactions.ts';
 export const messageChannelPostSchema = z
-    .object({ channelName: z.string().min(1), chatId: idSchema, messageId: idSchema })
+    .object({
+        /** The Captain whose chat it went to, with what was sent; absent for a channel. */
+        captain: z
+            .object({
+                agentId: idSchema,
+                content: z.string().max(chatMessageAuthoredContentMaxLength),
+                createdAt: timestampSchema,
+            })
+            .strict()
+            .optional(),
+        /** The channel's name, or the Captain's. */
+        channelName: z.string().min(1),
+        chatId: idSchema,
+        messageId: idSchema,
+    })
     .strict();
 
 export type MessageChannelPost = z.infer<typeof messageChannelPostSchema>;
@@ -39,7 +53,7 @@ export const chatMessageSchema = z
         body: messageBodySchema,
         /** Why an Agent wrote this: the Trigger or Reminder fire it answered. */
         cause: messageCauseSchema.optional(),
-        /** What Agents posted in channels because of this message, for the reader who wrote it. */
+        /** What Captains sent to other chats because of this message. */
         channelPosts: z.array(messageChannelPostSchema).default([]),
         chatId: idSchema,
         claim: messageClaimSchema.nullable().optional(),
@@ -59,6 +73,8 @@ export const chatMessageSchema = z
         reply: chatMessageReplySchema.nullable().default(null),
         /** The real Server-assigned Agent run; human messages are null. */
         runId: idSchema.nullable(),
+        /** The message in another chat that this one was sent because of. */
+        sentFrom: z.object({ chatId: idSchema, messageId: idSchema }).strict().optional(),
         sequence: z.number().int().positive(),
         /**
          * The Agent session generation that wrote this message, as execution

@@ -6,6 +6,7 @@ export async function prepareMessageCreatedEvent(
     db: Pick<HausDatabase, 'execute'>,
     message: {
         asked?: { chatId: string; messageId: string } | null;
+        authorAgentId: string | null;
         authorUserId: string | null;
         chatId: string;
         id: string;
@@ -24,6 +25,10 @@ export async function prepareMessageCreatedEvent(
     return messageCreatedTopic.prepare({
         ...(message.asked ? { asked: message.asked } : {}),
         authorUserId: message.authorUserId,
+        betweenCaptains:
+            conversation.kind === 'captain' &&
+            message.authorAgentId !== null &&
+            message.authorAgentId !== conversation.captainAgentId,
         chatId: message.chatId,
         conversationKind: conversation.kind,
         mentionedUserIds: message.mentionedUserIds,
@@ -44,6 +49,7 @@ async function readConversation(
 ) {
     const rows = (await db.execute(sql`
         select case chat.kind when 'task' then 'channel' else chat.kind end as kind,
+            chat.captain_agent_id as captain_agent_id,
             task.id as task_id,
             origin.author_user_id as origin_author_user_id
         from chats chat
@@ -55,6 +61,7 @@ async function readConversation(
             and origin.id = task.origin_message_id
         where chat.server_id = ${input.serverId} and chat.id = ${input.chatId}
     `)) as Array<{
+        captain_agent_id: string | null;
         kind: string;
         origin_author_user_id: string | null;
         task_id: string | null;
@@ -64,10 +71,12 @@ async function readConversation(
         throw new Error(`Chat ${input.chatId} has no Channel, DM or Captain chat conversation.`);
     }
     return {
+        captainAgentId: rows[0]?.captain_agent_id ?? null,
         kind,
         originAuthorUserId: rows[0]?.origin_author_user_id ?? null,
         taskId: rows[0]?.task_id ?? null,
     } satisfies {
+        captainAgentId: string | null;
         kind: 'captain' | 'channel' | 'dm';
         originAuthorUserId: string | null;
         taskId: string | null;

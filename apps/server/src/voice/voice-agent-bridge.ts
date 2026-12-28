@@ -3,6 +3,7 @@ import { publishRealtime } from '../realtime/topic.ts';
 import { VoiceDelegations } from './live-events.ts';
 import type { VoiceCallOptions } from './voice-call.ts';
 import { readVoiceActivity, readVoiceMessages, readVoiceTarget } from './voice-context.ts';
+import { otherCaptainMessage } from './voice-text.ts';
 
 export type VoiceContextAppend = (
     type: 'session.thinking.append' | 'session.commentary.append',
@@ -73,7 +74,7 @@ export async function createVoiceAgentBridge(
                 } else {
                     append(
                         'session.thinking.append',
-                        `A human message in the DM: ${message.content}`
+                        `${message.agentId ? otherCaptainMessage : 'A human message in the DM:'} ${message.content}`
                     );
                 }
                 sequence = message.sequence;

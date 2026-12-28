@@ -111,14 +111,13 @@ test('unread follows the subscription, and leaving clears it', async () => {
     expect(left.captainChat).toEqual({ member: false, subscribed: false });
 });
 
-test('only the Captain posts in its chat; another agent gets INVALID_TARGET', async () => {
+test('a Captain posts in another Captain’s chat, and no agent posts in a DM', async () => {
     const peer = await fixture.mintRunner(
         'run_captain_chat_peer',
         fixture.peerAgentId,
         scoutingChannelId
     );
-    const refused = await sendAs(peer, 'captain:@orbit', 'captain-chat-peer');
-    expect(refused).toMatchObject({ body: { code: 'INVALID_TARGET' }, status: 404 });
+    expect((await sendAs(peer, 'captain:@orbit', 'captain-chat-peer')).status).toBe(200);
     expect(await sendAs(peer, 'dm:@bree', 'captain-chat-dm')).toMatchObject({
         body: { code: 'INVALID_TARGET' },
         status: 404,

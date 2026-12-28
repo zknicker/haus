@@ -32,7 +32,7 @@ test('seeds joined, archived, unjoined and empty channels, and a question two Ca
         from chats chat
         join channel_members member on member.chat_id = chat.id
         left join agents agent on agent.id = member.agent_id
-        where chat.name in ('backup-move', 'design-review', 'launch-week', 'release-check')
+        where chat.name in ('backup-move', 'design-review', 'launch-week')
         group by chat.id
         order by chat.name
     `)) as unknown;
@@ -52,13 +52,6 @@ test('seeds joined, archived, unjoined and empty channels, and a question two Ca
             messages: 3,
             name: 'launch-week',
         },
-        {
-            archived: false,
-            captains: ['blippy', 'tiny'],
-            joined: true,
-            messages: 4,
-            name: 'release-check',
-        },
     ]);
 
     const links = (await connection.db.execute(sql`
@@ -68,11 +61,13 @@ test('seeds joined, archived, unjoined and empty channels, and a question two Ca
         join chat_messages asked on asked.id = cause.asked_message_id
         join chats asked_chat on asked_chat.id = cause.asked_chat_id
         where cause.kind = 'message'
-        order by post.sequence
+        order by post.created_at
     `)) as unknown;
     expect(links).toEqual([
-        { asked: 'dev-channels-asked', asked_in: 'captain', post: 'dev-channels-question' },
-        { asked: 'dev-channels-question', asked_in: 'channel', post: 'dev-channels-doubt' },
+        { asked: 'dev-captains-asked', asked_in: 'captain', post: 'dev-captains-question' },
+        { asked: 'dev-captains-question', asked_in: 'captain', post: 'dev-captains-doubt' },
+        { asked: 'dev-captains-asked', asked_in: 'captain', post: 'dev-captains-approval' },
+        { asked: 'dev-captains-question', asked_in: 'captain', post: 'dev-captains-answer' },
     ]);
 });
 

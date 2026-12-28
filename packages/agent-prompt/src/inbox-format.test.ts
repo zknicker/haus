@@ -10,7 +10,7 @@ test('projects structured inbox rows into the specified drain envelope', () => {
             '[target=#general msg=first time=2026-07-27 00:00:00 UTC type=human] zach — Product owner: Ship it',
             '',
             'Respond as appropriate. Complete all your work before stopping.',
-            "Each message's `target` is the conversation it was posted in.",
+            "Each message's `target` is where an answer to it goes.",
         ].join('\n')
     );
 });
@@ -200,7 +200,7 @@ test('leaves an ordinary text message envelope free of work markers', () => {
             '[target=#general msg=first time=2026-07-27 00:00:00 UTC type=human] zach: Ship it',
             '',
             'Respond as appropriate. Complete all your work before stopping.',
-            "Each message's `target` is the conversation it was posted in.",
+            "Each message's `target` is where an answer to it goes.",
         ].join('\n')
     );
 });

@@ -159,7 +159,7 @@ function transcript(transcriptRows: TranscriptRow[], runs: TaskRun[]) {
         outlines,
         placement,
         serverId: 'srv_1',
-        task: { computerId: null, model: null },
+        task: { computerId: null, id: 'tsk_1', model: null },
         turnBreaks: new Set(readTurnBreaks(placement, outlines)),
     };
     return value;

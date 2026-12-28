@@ -1376,6 +1376,7 @@ export interface components {
                 message_id: string;
                 target: string;
             };
+            reply_target?: string;
             sender: components["schemas"]["AgentSender"];
         };
         AgentSearchResult: components["schemas"]["AgentMessage"] & {

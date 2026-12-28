@@ -24,7 +24,7 @@ import type { HausUser } from '../users/haus-user.ts';
 import { requireChatAccess } from './chat-access.ts';
 import { visibleChats } from './chat-visibility.ts';
 import { readMessageBodies } from './message-bodies.ts';
-import { readMessageChannelPosts } from './message-channel-posts.ts';
+import { readMessageExchanges } from './message-exchanges.ts';
 import { readChatMessageReactions } from './message-reactions.ts';
 import { readStoredAuthorProfile, toChatMessage } from './message-shape.ts';
 import { readInlineReplyContexts } from './reply-context.ts';
@@ -134,7 +134,7 @@ export async function searchChatMessages(
         attachments,
         causes,
         bodies,
-        channelPosts,
+        exchanges,
         images,
         reactions,
         replies,
@@ -144,7 +144,7 @@ export async function searchChatMessages(
         readMessageAttachments(db, input.serverId, messageIds),
         readMessageCauses(db, input.serverId, messageIds),
         readMessageBodies(db, input.serverId, messageIds),
-        readMessageChannelPosts(db, input.serverId, messageIds),
+        readMessageExchanges(db, input.serverId, messageIds),
         readLinkedImageGenerations(db, input.serverId, messageIds),
         readChatMessageReactions(db, input.serverId, messageIds),
         readInlineReplyContexts(db, input.serverId, rows),
@@ -158,7 +158,7 @@ export async function searchChatMessages(
             authorProfile: readStoredAuthorProfile(message),
             body: bodies.get(message.id),
             cause: causes.get(message.id),
-            channelPosts: channelPosts.get(message.id),
+            ...exchanges.get(message.id),
             driveCitations: citations.get(message.id),
             imageGenerations: images.get(message.id),
             reactions: reactions.get(message.id),
