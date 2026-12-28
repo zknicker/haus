@@ -24,6 +24,7 @@ struct TaskListRow: View {
     let now: Date
 
     @Environment(\.isDenseList) private var isDense
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) private var denseMark: CGFloat = 16
     @ScaledMetric(relativeTo: .body) private var regularMark: CGFloat = 18
     @ScaledMetric(relativeTo: .footnote) private var photo: CGFloat = 16
@@ -78,7 +79,7 @@ struct TaskListRow: View {
                     Text(task.title)
                         .hausFont(.reading)
                         .foregroundStyle(HausPlatformColor.ink)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
                     Spacer(minLength: 0)
                     failedChip
                     Text(age)
@@ -104,20 +105,31 @@ struct TaskListRow: View {
             .opacity(task.isArchived ? 0.5 : 1)
     }
 
-    /// The Project's name gives way before the line it shares.
+    /// The Project's name gives way before the line it shares. At accessibility
+    /// sizes the starter's name takes a line of its own before it is cut.
     private var createdLine: some View {
         ViewThatFits(in: .horizontal) {
             createdLine(namesProject: true)
             createdLine(namesProject: false)
+            if dynamicTypeSize.isAccessibilitySize, starter != nil {
+                VStack(alignment: .leading, spacing: 3) {
+                    createdLine(namesProject: false, namesStarter: false)
+                    Text(starterAndProgress)
+                }
+            }
         }
     }
 
-    private func createdLine(namesProject: Bool) -> some View {
+    private var starterAndProgress: String {
+        [starter?.name, task.progressDetail].compactMap(\.self).joined(separator: " · ")
+    }
+
+    private func createdLine(namesProject: Bool, namesStarter: Bool = true) -> some View {
         HStack(spacing: 4) {
             if let starter {
                 Text("Created by").fixedSize()
                 starterPhoto(starter)
-                Text([starter.name, task.progressDetail].compactMap(\.self).joined(separator: " · "))
+                if namesStarter { Text(starterAndProgress) }
             } else if let detail = task.progressDetail {
                 Text(detail)
             }

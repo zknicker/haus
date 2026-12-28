@@ -16,7 +16,16 @@ enum ListLead {
 extension View {
     /// Seats a row's lead in the shared column, centered on the title's first line.
     func listLeadSlot() -> some View {
-        frame(width: ListLead.width, height: ListLead.titleLineHeight, alignment: .leading)
+        modifier(ListLeadSlot())
+    }
+}
+
+private struct ListLeadSlot: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var width = ListLead.width
+    @ScaledMetric(relativeTo: .body) private var height = ListLead.titleLineHeight
+
+    func body(content: Content) -> some View {
+        content.frame(width: width, height: height, alignment: .leading)
     }
 }
 
