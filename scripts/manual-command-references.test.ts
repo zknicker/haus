@@ -7,23 +7,16 @@ import {
     renderAgentInstructions,
     renderClaudeTaskNote,
     renderCodexTaskNote,
-    renderTaskInstructions,
 } from '../packages/agent-prompt/src/index.ts';
 
-const taskSession = {
-    agentId: 'test',
-    machine: 'test',
-    runtimeVersion: 'test',
-    task: {
-        captainHandle: 'orbit',
-        driveFolders: ['agents/orbit/reports/k3mq7xta'],
-        issues: [{ code: 'GEN-12', description: 'Fix it.', title: 'Fix login' }],
-        repo: { name: 'acme/app', ref: null },
-        shortId: 'k3mq7xta',
-        startedByPerson: false,
-        title: 'Fix login',
-    },
-    workspacePath: '/workspace',
+const task = {
+    captainHandle: 'orbit',
+    driveFolders: ['agents/orbit/reports/k3mq7xta'],
+    issues: [{ code: 'GEN-12', description: 'Fix it.', title: 'Fix login' }],
+    repo: { name: 'acme/app', ref: null },
+    shortId: 'k3mq7xta',
+    startedByPerson: false,
+    title: null,
 };
 
 const scopes: Record<string, SubCommand[]>[] = [commandGroups];
@@ -41,9 +34,8 @@ test('Manual and prompt guidance reference registered Haus subcommands and flags
             runtimeVersion: 'test',
             workspacePath: '/workspace',
         }),
-        renderTaskInstructions(taskSession),
-        renderClaudeTaskNote({ ...taskSession.task, title: null }),
-        renderCodexTaskNote({ ...taskSession.task, title: null }),
+        renderClaudeTaskNote(task),
+        renderCodexTaskNote(task),
     ];
     let references = 0;
     const recovery = [

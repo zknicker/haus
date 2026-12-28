@@ -19,7 +19,7 @@ test('ChatTranscript renders hover time and copy action without session or usage
                 content: 'Investigating the issue now.',
                 id: 'message-1',
                 metadata: {
-                    model: 'openrouter/anthropic/claude-3.7-sonnet',
+                    model: 'anthropic/claude-3.7-sonnet',
                     usage: {
                         cacheRead: 28_672,
                         input: 524,

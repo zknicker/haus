@@ -19,7 +19,7 @@ test('getChatContextFullness reads latest agent usage against model context wind
                 id: 'message-1',
                 metadata: {
                     model: 'gpt-5.5',
-                    provider: 'openrouter',
+                    provider: 'kimi',
                     usage: {
                         totalTokens: 50_000,
                     },
@@ -38,12 +38,12 @@ test('getChatContextFullness reads latest agent usage against model context wind
             capability: 'agent',
             contextWindow: 200_000,
             framework: 'haus',
-            id: 'openrouter/gpt-5.5',
+            id: 'kimi/gpt-5.5',
             modelId: 'gpt-5.5',
             name: 'GPT-5.5',
-            provider: 'openrouter',
+            provider: 'kimi',
             reasoning: null,
-            ref: 'openrouter/gpt-5.5',
+            ref: 'kimi/gpt-5.5',
         },
     ] satisfies Array<ContextWindowModel & Record<string, unknown>>;
 

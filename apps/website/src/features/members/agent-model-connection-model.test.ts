@@ -79,18 +79,11 @@ test('the issue is the connection the Agent actually runs on, only when it faile
 });
 
 test("removing the Agent's only connection for its provider warns that none is left", () => {
-    const grok = { desiredModelId: 'grok-4', modelConnectionId: 'mcn_grok' };
-    const superGrok = testConnection({
-        authKind: 'oauth',
-        id: 'mcn_grok',
-        label: 'SuperGrok',
-        provider: 'xai',
-        webSearch: true,
-    });
-    expect(agentConnectionIssue(grok, onRunner([claudeTeam, superGrok]))).toBeNull();
-    expect(agentConnectionIssue(grok, onRunner([claudeTeam]))).toEqual({
+    const sol = { desiredModelId: 'gpt-5.1', modelConnectionId: 'mcn_gpt' };
+    expect(agentConnectionIssue(sol, onRunner([claudeTeam, chatgpt]))).toBeNull();
+    expect(agentConnectionIssue(sol, onRunner([claudeTeam]))).toEqual({
         kind: 'missing',
-        providerName: 'xAI',
+        providerName: 'ChatGPT',
     });
     expect(
         agentConnectionIssue(
@@ -137,6 +130,16 @@ test('a Captain pinned to a turned-off connection warns by its label; an unpinne
             onRunner([offTeam])
         )
     ).toEqual({ kind: 'missing', providerName: 'Claude' });
+});
+
+test('a model no provider serves names itself, never another provider', () => {
+    for (const desiredModelId of ['grok-4.7', 'z-ai/glm-5.3']) {
+        const agent = { desiredModelId, modelConnectionId: null };
+        expect(agentConnectionChoice(agent, connections)).toEqual({ kind: 'unserved' });
+        const issue = agentConnectionIssue(agent, onRunner(connections));
+        expect(issue).toEqual({ kind: 'unserved', modelId: desiredModelId });
+        expect(issue && connectionIssueTitle(issue)).toBe(`Haus does not offer ${desiredModelId}`);
+    }
 });
 
 test('the Default key saves as no choice', () => {

@@ -8,7 +8,7 @@ import {
     providerConfigAliasIds,
 } from './model-provider-presets.ts';
 
-export type ModelAccessId = 'anthropic' | 'claude' | 'codex' | 'kimi' | 'openai' | 'openrouter';
+export type ModelAccessId = 'anthropic' | 'claude' | 'codex' | 'kimi' | 'openai';
 
 export interface ModelProviderConfig {
     accessDisplayName: string;

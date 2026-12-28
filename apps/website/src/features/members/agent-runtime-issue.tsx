@@ -68,6 +68,7 @@ function AgentConnectionAlert({
     slug: string | undefined;
 }) {
     const fix = connectionIssueFix[issue.kind];
+    const linksToModels = slug !== undefined && issue.kind !== 'unserved';
     return (
         <Alert status="warning">
             <Alert.Indicator />
@@ -78,9 +79,9 @@ function AgentConnectionAlert({
                         {`${issue.connection.label}: ${issue.connection.statusDetail ?? 'the provider refused it.'}`}
                     </Alert.Description>
                 ) : null}
-                {slug ? null : <Alert.Description>{`${fix}.`}</Alert.Description>}
+                {linksToModels ? null : <Alert.Description>{`${fix}.`}</Alert.Description>}
             </Alert.Content>
-            {slug ? (
+            {linksToModels ? (
                 <Link
                     className={buttonVariants({ size: 'sm', variant: 'outline' })}
                     to={serverSettingsSectionRoute(slug, 'models')}
@@ -92,7 +93,7 @@ function AgentConnectionAlert({
     );
 }
 
-const connectionIssueAction: Record<AgentConnectionIssue['kind'], string> = {
+const connectionIssueAction: Record<Exclude<AgentConnectionIssue['kind'], 'unserved'>, string> = {
     disabled: 'Turn on',
     failed: 'Reconnect',
     missing: 'Connect',

@@ -50,14 +50,11 @@ export const keys: RunnerModelConnection[] = [
         webSearch: true,
     },
     {
-        credential: {
-            credential: { access: 'xai-access', expires: farFuture, refresh: 'xai-refresh' },
-            kind: 'oauth',
-        },
+        credential: { key: 'sk-connection-key', kind: 'api-key' },
         credentialVersion: 1,
-        id: 'mc_supergrok',
-        label: 'SuperGrok',
-        provider: 'xai',
+        id: 'mc_openai',
+        label: 'OpenAI key',
+        provider: 'chatgpt',
         serverId: 'srv_1',
         webSearch: true,
     },

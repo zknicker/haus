@@ -36,7 +36,7 @@ struct SettingsYouTests {
         #expect(failed.statusLabel == "Needs attention")
         #expect(failed.detailLine == "Sign in again.")
 
-        let off = SettingsModelConnection(id: "o", provider: .xai, label: "Grok", isEnabled: false, isReady: false)
+        let off = SettingsModelConnection(id: "o", provider: .gemini, label: "Google", isEnabled: false, isReady: false)
         #expect(off.statusLabel == "Off")
         #expect(off.detailLine == nil)
     }

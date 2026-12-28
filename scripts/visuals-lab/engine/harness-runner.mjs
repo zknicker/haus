@@ -28,7 +28,7 @@ export async function createHarnessRunner({
         link: login.link,
         log: (line) => process.stderr.write(`${line}\n`),
     });
-    const harness = harnessFor({ modelId, provider: login.connection.provider });
+    const harness = harnessFor(login.connection);
     const runId = crypto.randomUUID();
     const driver = harnesses.factory({
         agentDir: path.join(runnerRoot, agentId),

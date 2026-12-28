@@ -1,7 +1,6 @@
-import { formatTaskTarget } from '@haus/api';
-import type { TaskPromptRenderInput } from './task-session-instructions.ts';
+import { formatTaskTarget, type RunnerSessionPolicy } from '@haus/api';
 
-type NoteTask = TaskPromptRenderInput['task'];
+type NoteTask = NonNullable<RunnerSessionPolicy['task']>;
 
 const claudeNote = {
     paths: '',

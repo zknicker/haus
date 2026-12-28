@@ -1,4 +1,3 @@
-import { reasoningChangeResetsSession } from '@haus/api';
 import type { HausDatabase } from '../postgres/connection.ts';
 import { type AgentDispatchConfig, readAgentDispatchConfig } from './dispatch-config.ts';
 import type { AgentDeliveryRow } from './store.ts';
@@ -24,10 +23,7 @@ export function changesConfiguration(config: DesiredConfiguration, run: RunConfi
 export function changesSession(config: DesiredConfiguration, run: RunConfiguration) {
     return (
         config.desiredModelId !== run.activeRunModelId ||
-        config.desiredRuntimeId !== run.activeRunRuntimeId ||
-        (config.desiredReasoningEffort !== run.activeRunReasoningEffort &&
-            config.desiredRuntimeId !== null &&
-            reasoningChangeResetsSession(config.desiredRuntimeId))
+        config.desiredRuntimeId !== run.activeRunRuntimeId
     );
 }
 

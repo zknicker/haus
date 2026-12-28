@@ -67,15 +67,15 @@ describe('model login', () => {
     });
 
     test('the provider matches the Server for every runner model family', () => {
-        for (const modelId of [
-            'claude-opus-5-5',
-            'gpt-6.1-terra',
-            'grok-4.7',
-            'gemini-3.8-flash',
-            'z-ai/glm-5.3',
-        ]) {
+        for (const modelId of ['claude-opus-5-5', 'gpt-6.1-terra', 'gemini-3.8-flash']) {
             expect(providerForModel(modelId)).toBe(modelProviderFor(modelId));
         }
+    });
+
+    test('a model no provider serves is refused by name', () => {
+        expect(() => providerForModel('grok-4.7')).toThrow(
+            'Haus has no provider for the model grok-4.7.'
+        );
     });
 });
 

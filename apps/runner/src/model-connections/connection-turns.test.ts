@@ -1,78 +1,80 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import type { OAuthAuth } from '@earendil-works/pi-ai';
-import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
-import { fauxProviderAs } from '../pi/pi-faux-run.ts';
+import { chatGptAuthStandIn } from '../codex/chatgpt-auth-stand-in.ts';
+import {
+    apiKeyConnection,
+    chatGptConnection,
+    chatGptCredential,
+    chatGptPlan,
+    chatGptRun,
+} from '../codex/codex-connections.fixture.ts';
+import { type Answer, inTurn, says } from '../codex/codex-stand-in.ts';
 import { drainCleanups } from '../runner-test-server.ts';
 import { connectedRunner } from './connection-test-host.ts';
-import { answered, chatgptPlan, farFuture, refused, xaiKey } from './connection-turns.fixture.ts';
 
 afterEach(drainCleanups);
 
+const refused = () =>
+    Response.json({ error: { message: 'Incorrect API key provided.' } }, { status: 401 });
+
 describe('model connections in turns', () => {
     test('a run without a connection for its model fails as access and never calls a model', async () => {
-        const faux = fauxProviderAs('xai', xaiProvider().auth, ['grok-faux']);
-        const runner = await connectedRunner(faux.provider);
+        const runner = await connectedRunner(() => says('msg_1', 'Hello.'));
         runner.server.send({
-            connections: [chatgptPlan('access-1', 'refresh-1', farFuture)],
+            connections: [chatGptConnection('first')],
             type: 'runner-model-connections',
         });
 
-        runner.server.start({ modelId: 'grok-faux', runId: 'run_1' });
-        expect(await runner.server.frame('turn')).toMatchObject({
-            failureCode: 'authentication-required',
-            failureKind: 'authentication',
-            outputProduced: false,
-            runId: 'run_1',
-            status: 'failed',
-        });
-        runner.server.start({
-            modelConnectionId: 'mc_chatgpt',
-            modelId: 'grok-faux',
-            runId: 'run_2',
-        });
-        expect(await runner.server.frame('turn')).toMatchObject({
-            failureCode: 'authentication-required',
-            runId: 'run_2',
-            status: 'failed',
-        });
+        for (const [runId, start] of [
+            ['run_1', { modelId: chatGptRun.modelId }],
+            ['run_2', { modelConnectionId: 'mc_chatgpt', modelId: 'gemini-4-neon' }],
+            ['run_3', { modelConnectionId: 'mc_chatgpt', modelId: 'grok-4.7' }],
+        ] as const) {
+            runner.server.start({ ...start, runId });
+            expect(await runner.server.frame('turn')).toMatchObject({
+                failureCode: 'authentication-required',
+                failureKind: 'authentication',
+                outputProduced: false,
+                runId,
+                status: 'failed',
+            });
+        }
 
-        expect(faux.core.state.callCount).toBe(0);
+        expect(runner.openAi.requests).toEqual([]);
         expect(runner.unread('runner-connection-status')).toEqual([]);
     });
 
-    test('a Pi turn on an API key connection sends that key and reports the connection ready', async () => {
-        const seen: (string | undefined)[] = [];
-        const faux = fauxProviderAs('xai', xaiProvider().auth, ['grok-faux']);
-        faux.core.setResponses([answered(seen, 'Hello.')]);
-        const runner = await connectedRunner(faux.provider);
-        runner.server.send({ connections: [xaiKey], type: 'runner-model-connections' });
+    test('a turn on an API key connection sends that key and reports the connection ready', async () => {
+        const runner = await connectedRunner(() => says('msg_1', 'Hello.'));
+        runner.server.send({
+            connections: [apiKeyConnection('sk-connection-key')],
+            type: 'runner-model-connections',
+        });
 
-        runner.server.start({ modelConnectionId: 'mc_xai', modelId: 'grok-faux' });
+        runner.server.start(chatGptRun);
 
         expect(await runner.server.frame('runner-connection-status')).toEqual({
-            connectionId: 'mc_xai',
+            connectionId: 'mc_chatgpt',
             status: 'ready',
             type: 'runner-connection-status',
         });
         expect(await runner.server.frame('turn')).toMatchObject({ status: 'completed' });
-        expect(seen).toEqual(['xai-connection-key']);
+        expect(runner.openAi.requests.map(({ authorization }) => authorization)).toEqual([
+            'Bearer sk-connection-key',
+        ]);
     });
 
     test('status goes up once per change: failed on a refusal, silent on a repeat, ready on recovery', async () => {
-        const seen: (string | undefined)[] = [];
-        const faux = fauxProviderAs('xai', xaiProvider().auth, ['grok-faux']);
-        faux.core.setResponses([
-            refused('401 Unauthorized: invalid api key'),
-            refused('401 Unauthorized: invalid api key'),
-            answered(seen, 'Back.'),
-        ]);
-        const runner = await connectedRunner(faux.provider);
-        runner.server.send({ connections: [xaiKey], type: 'runner-model-connections' });
+        const provider: { answer: Answer } = { answer: refused };
+        const runner = await connectedRunner((request) => provider.answer(request));
+        runner.server.send({
+            connections: [apiKeyConnection('sk-connection-key')],
+            type: 'runner-model-connections',
+        });
 
-        runner.server.start({ modelConnectionId: 'mc_xai', modelId: 'grok-faux', runId: 'run_1' });
+        runner.server.start({ ...chatGptRun, runId: 'run_1' });
         expect(await runner.server.frame('runner-connection-status')).toEqual({
-            connectionId: 'mc_xai',
-            detail: '401 Unauthorized: invalid api key',
+            connectionId: 'mc_chatgpt',
+            detail: expect.stringContaining('Incorrect API key provided.'),
             status: 'failed',
             type: 'runner-connection-status',
         });
@@ -81,16 +83,17 @@ describe('model connections in turns', () => {
             runId: 'run_1',
         });
 
-        runner.server.start({ modelConnectionId: 'mc_xai', modelId: 'grok-faux', runId: 'run_2' });
+        runner.server.start({ ...chatGptRun, runId: 'run_2' });
         expect(await runner.server.frame('turn')).toMatchObject({
             failureCode: 'authentication-required',
             runId: 'run_2',
         });
         expect(runner.unread('runner-connection-status')).toEqual([]);
 
-        runner.server.start({ modelConnectionId: 'mc_xai', modelId: 'grok-faux', runId: 'run_3' });
+        provider.answer = () => says('msg_1', 'Back.');
+        runner.server.start({ ...chatGptRun, runId: 'run_3' });
         expect(await runner.server.frame('runner-connection-status')).toEqual({
-            connectionId: 'mc_xai',
+            connectionId: 'mc_chatgpt',
             status: 'ready',
             type: 'runner-connection-status',
         });
@@ -98,19 +101,14 @@ describe('model connections in turns', () => {
             runId: 'run_3',
             status: 'completed',
         });
-        expect(seen).toEqual(['xai-connection-key']);
     });
 
     test('a turn the provider refuses reads the plan capacity right away', async () => {
-        const oauth: OAuthAuth = {
-            login: () => Promise.reject(new Error('Sign-in is not part of this test.')),
-            name: 'ChatGPT plan',
-            refresh: () => Promise.reject(new Error('Refresh is not part of this test.')),
-            toAuth: (credential) => Promise.resolve({ apiKey: credential.access }),
-        };
-        const faux = fauxProviderAs('openai-codex', { oauth }, ['gpt-faux']);
-        faux.core.setResponses([refused('401 Unauthorized: token revoked')]);
-        const runner = await connectedRunner(faux.provider, {
+        const auth = chatGptAuthStandIn({
+            token: () => Response.json({ error: 'invalid_grant' }, { status: 400 }),
+        });
+        const runner = await connectedRunner(refused, {
+            authUrl: auth.url,
             usageRoutes: {
                 '/backend-api/wham/usage': () =>
                     Response.json({
@@ -121,11 +119,11 @@ describe('model connections in turns', () => {
             },
         });
         runner.server.send({
-            connections: [chatgptPlan('access-1', 'refresh-1', farFuture)],
+            connections: [chatGptConnection('first')],
             type: 'runner-model-connections',
         });
 
-        runner.server.start({ modelConnectionId: 'mc_chatgpt', modelId: 'gpt-faux' });
+        runner.server.start(chatGptRun);
 
         expect(await runner.server.frame('runner-connection-status')).toMatchObject({
             connectionId: 'mc_chatgpt',
@@ -140,32 +138,38 @@ describe('model connections in turns', () => {
         });
     });
 
-    test('a refresh the provider refuses fails the turn as access and marks the connection failed', async () => {
-        const oauth: OAuthAuth = {
-            login: () => Promise.reject(new Error('Sign-in is not part of this test.')),
-            name: 'ChatGPT plan',
-            refresh: () => Promise.reject(new Error('invalid_grant')),
-            toAuth: (credential) => Promise.resolve({ apiKey: credential.access }),
-        };
-        const faux = fauxProviderAs('openai-codex', { oauth }, ['gpt-faux']);
-        const runner = await connectedRunner(faux.provider);
+    test('a refresh the provider refuses fails the turn as access, marks the connection failed, and shows no token', async () => {
+        const auth = chatGptAuthStandIn({
+            token: ({ refresh_token: refresh }) =>
+                Response.json(
+                    { error: 'invalid_grant', error_description: `No such token ${refresh}` },
+                    { status: 400 }
+                ),
+        });
+        const runner = await connectedRunner(inTurn(), { authUrl: auth.url });
         runner.server.send({
-            connections: [chatgptPlan('access-1', 'refresh-1', 0)],
+            connections: [chatGptPlan(chatGptCredential('first', 0))],
             type: 'runner-model-connections',
         });
 
-        runner.server.start({ modelConnectionId: 'mc_chatgpt', modelId: 'gpt-faux' });
+        runner.server.start(chatGptRun);
 
-        expect(await runner.server.frame('runner-connection-status')).toEqual({
+        const status = await runner.server.frame('runner-connection-status');
+        expect(status).toEqual({
             connectionId: 'mc_chatgpt',
-            detail: 'OAuth refresh failed for openai-codex: invalid_grant',
+            detail: 'OAuth refresh failed for openai-codex: OpenAI Codex token refresh failed (400): invalid_grant',
             status: 'failed',
             type: 'runner-connection-status',
         });
-        expect(await runner.server.frame('turn')).toMatchObject({
+        const turn = await runner.server.frame('turn');
+        expect(turn).toMatchObject({
             failureCode: 'authentication-required',
+            failureKind: 'authentication',
+            status: 'failed',
         });
-        expect(faux.core.state.callCount).toBe(0);
+        expect(JSON.stringify([status, turn])).not.toContain('refresh-first');
+        expect(auth.sent('token')).toHaveLength(1);
+        expect(runner.openAi.requests).toEqual([]);
         expect(runner.unread('runner-connection-credential')).toEqual([]);
     });
 });

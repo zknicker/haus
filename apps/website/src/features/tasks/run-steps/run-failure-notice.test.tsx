@@ -27,6 +27,24 @@ test('a run that needs a model connection says which provider is disconnected an
     assert.equal(unplaced.description, 'Claude is disconnected.');
 });
 
+test('a run on a model Haus dropped says so, with nothing to connect', () => {
+    assert.deepEqual(
+        describeRunFailure({
+            failure: null,
+            failureKind: 'authentication',
+            machineLabel: "Zach's MacBook Pro",
+            modelId: 'grok-4.7',
+        }),
+        {
+            description: 'Haus does not offer grok-4.7.',
+            detail: null,
+            kind: 'failed',
+            showsOutput: false,
+            title: 'Agent could not reply',
+        }
+    );
+});
+
 test('a starting repo that did not open names the repo and the reason', () => {
     const reason = 'Could not clone acme/app: the Haus GitHub App needs access. Ask an Admin.';
     assert.deepEqual(

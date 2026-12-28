@@ -9,7 +9,7 @@ import {
 } from './antigravity-login.ts';
 import { idSchema, timestampSchema } from './chat-contract-primitives.ts';
 
-export const modelProviderSchema = z.enum(['claude', 'chatgpt', 'xai', 'gemini', 'openrouter']);
+export const modelProviderSchema = z.enum(['claude', 'chatgpt', 'gemini']);
 export type ModelProvider = z.infer<typeof modelProviderSchema>;
 
 export const modelConnectionAuthKindSchema = z.enum([
@@ -25,16 +25,12 @@ export const modelProviderAuthKinds = {
     chatgpt: ['oauth', 'api-key'],
     claude: ['setup-token'],
     gemini: ['antigravity-login', 'api-key'],
-    openrouter: ['api-key'],
-    xai: ['oauth', 'api-key'],
 } as const satisfies Record<ModelProvider, readonly ModelConnectionAuthKind[]>;
 
-/** The providers whose own search a connection can turn on: native search, or OpenRouter's web server tool. Claude keeps its native WebSearch outside this switch. */
+/** The providers whose own search a connection can turn on. Claude keeps its native WebSearch outside this switch. */
 export const modelProvidersWithWebSearch = [
     'chatgpt',
-    'xai',
     'gemini',
-    'openrouter',
 ] as const satisfies readonly ModelProvider[];
 
 export function providerSearchesWeb(provider: ModelProvider) {
@@ -42,7 +38,7 @@ export function providerSearchesWeb(provider: ModelProvider) {
 }
 
 /** The providers that sign in with a device code. */
-export const modelSignInProviderSchema = z.enum(['chatgpt', 'xai']);
+export const modelSignInProviderSchema = z.enum(['chatgpt']);
 export type ModelSignInProvider = z.infer<typeof modelSignInProviderSchema>;
 
 /** Every provider whose plan a person signs in to: with a device code, or with a code brought back from Google. */
@@ -54,7 +50,7 @@ export type ModelConnectionStatus = z.infer<typeof modelConnectionStatusSchema>;
 
 export const modelConnectionLabelSchema = z.string().trim().min(1).max(80);
 
-/** Pi's stored OAuth credential: the token pair, its expiry in epoch ms, and provider extras such as `accountId`. */
+/** A stored OAuth credential: the token pair, its expiry in epoch ms, and provider extras such as `accountId`. */
 export const modelOAuthCredentialSchema = z
     .object({
         access: z.string().min(1).max(16_384),
@@ -121,7 +117,7 @@ export const runnerModelConnectionsFrameSchema = z
 export type RunnerModelConnectionsFrame = z.infer<typeof runnerModelConnectionsFrameSchema>;
 
 /**
- * Runner → Server: Pi rotated an OAuth credential from the Server's `baseVersion`. Stored only if
+ * Runner → Server: the runner rotated an OAuth credential from the Server's `baseVersion`. Stored only if
  * `previousRefresh` still matches; the Server answers with `runner-connection-credential-ack`.
  */
 export const runnerConnectionCredentialFrameSchema = z
@@ -258,27 +254,22 @@ export const runnerModelConnectionUpFrameSchemas = [
     runnerAntigravityLoginFinishedFrameSchema,
 ] as const;
 
-/** Which provider's connection a model needs. The Server resolves an Agent's connection with it, and the runner opens that provider. */
+/** Which provider's connection a model needs, or null when Haus connects to none that serves it. The Server resolves an Agent's connection with it, and the runner opens that provider. */
 export const modelProviderNames: Record<ModelProvider, string> = {
     chatgpt: 'ChatGPT',
     claude: 'Claude',
     gemini: 'Gemini',
-    openrouter: 'OpenRouter',
-    xai: 'xAI',
 };
 
 export function modelProviderFor(modelId: string) {
-    if (modelId.includes('/')) {
-        return 'openrouter' satisfies ModelProvider;
-    }
     if (modelId.startsWith('claude-')) {
         return 'claude' satisfies ModelProvider;
-    }
-    if (modelId.startsWith('grok-')) {
-        return 'xai' satisfies ModelProvider;
     }
     if (modelId.startsWith('gemini-')) {
         return 'gemini' satisfies ModelProvider;
     }
-    return 'chatgpt' satisfies ModelProvider;
+    if (modelId.startsWith('gpt-')) {
+        return 'chatgpt' satisfies ModelProvider;
+    }
+    return null;
 }

@@ -10,7 +10,7 @@ import {
 } from './model-connection.fixture.ts';
 
 const firstToken = 'sk-ant-oat01-first-setup-token';
-const xaiKey = 'xai-secret-api-key-value';
+const geminiKey = 'gemini-secret-api-key-value';
 let harness: HausServerHarness;
 let seed: ConnectionServer;
 let other: ConnectionServer;
@@ -34,9 +34,9 @@ describe('model connections', () => {
     test('the Owner adds connections that every member sees without a credential', async () => {
         const claude = await addClaudeConnection(seed, 'Zach plan', firstToken);
         await seed.owner.trpc.modelConnections.add.mutate({
-            credential: { key: xaiKey, kind: 'api-key' },
-            label: 'xAI key',
-            provider: 'xai',
+            credential: { key: geminiKey, kind: 'api-key' },
+            label: 'Gemini key',
+            provider: 'gemini',
             serverId: seed.serverId,
         });
 
@@ -53,14 +53,14 @@ describe('model connections', () => {
         const seen = await member.trpc.modelConnections.list.query({ serverId: seed.serverId });
         expect(seen.connections.map(({ label, provider }) => ({ label, provider }))).toEqual([
             { label: 'Zach plan', provider: 'claude' },
-            { label: 'xAI key', provider: 'xai' },
+            { label: 'Gemini key', provider: 'gemini' },
         ]);
         const [row] = await harness.sql`
             select sealed_credential from model_connections where id = ${claude.id}
         `;
         for (const exposed of [JSON.stringify(seen), JSON.stringify(row), JSON.stringify(claude)]) {
             expect(exposed).not.toContain(firstToken);
-            expect(exposed).not.toContain(xaiKey);
+            expect(exposed).not.toContain(geminiKey);
         }
         expect(Object.keys(row?.sealed_credential ?? {}).toSorted()).toEqual([
             'ct',
@@ -144,7 +144,7 @@ describe('model connections', () => {
             serverId: seed.serverId,
         });
         const teamMax = connections.find((connection) => connection.label === 'Team Max');
-        const xai = connections.find((connection) => connection.provider === 'xai');
+        const gemini = connections.find((connection) => connection.provider === 'gemini');
         const foreign = await addClaudeConnection(other, 'Other plan', 'sk-ant-oat01-other-token');
         const assign = (connectionId: string | null) =>
             seed.owner.trpc.modelConnections.assignAgent.mutate({
@@ -153,7 +153,7 @@ describe('model connections', () => {
                 serverId: seed.serverId,
             });
 
-        await expect(assign(xai?.id ?? null)).rejects.toMatchObject({
+        await expect(assign(gemini?.id ?? null)).rejects.toMatchObject({
             data: { code: 'BAD_REQUEST' },
             message: "That connection does not serve this Agent's model.",
         });

@@ -107,8 +107,8 @@ struct ModelSheetPresentationTests {
 
     @Test func modelWithoutEffortChoiceOffersNoDrillIn() {
         let fixed = ModelSheetOption(
-            runtimeID: "grok-build",
-            model: SettingsRuntimeModel(id: "grok", label: "Grok", reasoningEfforts: [.default])
+            runtimeID: "gemini",
+            model: SettingsRuntimeModel(id: "gemini-4-neon", label: "Neon", reasoningEfforts: [.default])
         )
 
         #expect(!fixed.offersEffortChoice)

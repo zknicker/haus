@@ -8,7 +8,6 @@ import {
     renderClaudeTaskNote,
     renderCodexTaskNote,
     renderSkillListing,
-    renderTaskInstructions,
     runnerMachineFacts,
     runnerRuntimeVersions,
     type SkillListingEntry,
@@ -26,9 +25,7 @@ export function composeInstructions(
     const skillListing = renderSkillListing(skills);
     const task = policy?.kind === 'task' ? policy.task : null;
     const instructions = [
-        task
-            ? renderTask(start, harness, task).trimEnd()
-            : renderCaptainInstructions(start, harness),
+        task ? renderTask(harness, task).trimEnd() : renderCaptainInstructions(start, harness),
         skillListing,
     ]
         .filter(Boolean)
@@ -36,11 +33,7 @@ export function composeInstructions(
     return { instructions: `${instructions}\n`, skillListing };
 }
 
-function renderTask(
-    start: AgentStartCommand,
-    harness: HarnessId,
-    task: NonNullable<RunnerSessionPolicy['task']>
-) {
+function renderTask(harness: HarnessId, task: NonNullable<RunnerSessionPolicy['task']>) {
     switch (harness) {
         case 'antigravity':
             return renderAntigravityTaskNote(task);
@@ -49,12 +42,7 @@ function renderTask(
         case 'codex-app-server':
             return renderCodexTaskNote(task);
         default:
-            return renderTaskInstructions({
-                ...runnerMachineFacts,
-                task,
-                agentId: start.agentId,
-                runtimeVersion: runnerRuntimeVersions[harness],
-            });
+            return harness satisfies never;
     }
 }
 

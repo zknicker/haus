@@ -105,11 +105,11 @@ describe('plan capacity readers', () => {
         expect(accounts).toEqual(['acct_1']);
     });
 
-    test('API keys and SuperGrok have no reader, so nothing is read or sent', async () => {
+    test('API keys have no reader, so nothing is read or sent', async () => {
         const { reader, server } = await capacityRunner(keys);
 
         await reader.sweep();
-        await reader.afterAccessFailure('mc_supergrok');
+        await reader.afterAccessFailure('mc_openai');
 
         expect(reads(server)).toEqual([]);
         expect(await capacityFrames(server)).toEqual([]);

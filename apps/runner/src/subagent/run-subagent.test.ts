@@ -1,9 +1,16 @@
 import { afterEach, describe, expect, jest, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { fauxAssistantMessage, fauxToolCall } from '@earendil-works/pi-ai';
-import { agentDir, fauxHarness, launch } from '../pi/pi-faux-run.ts';
-import type { RunTools, ToolOutcome } from '../run-context.ts';
+import { apiKeyConnection } from '../codex/codex-connections.fixture.ts';
+import {
+    captainPolicy,
+    codexRig,
+    inTurn,
+    responds,
+    says,
+    toolCall,
+} from '../codex/codex-stand-in.ts';
+import type { ToolOutcome } from '../run-context.ts';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 import { createSubagentRunner } from './run-subagent.ts';
 import { isSubagentHausCommandAllowed, subagentTools } from './subagent-tools.ts';
@@ -46,54 +53,31 @@ describe('ephemeral subagents', () => {
     });
 
     test('runs an ephemeral turn, returns its final text, enforces read-only haus, and cleans up its temp dir', async () => {
-        const { run } = await startedRun();
-        const dir = await agentDir();
-        const seenBash: string[] = [];
-        const baseTools: RunTools = {
-            ...run.tools,
-            bash: (_id, input) => {
-                seenBash.push(input.command);
-                return Promise.resolve({
-                    content: [{ text: '2XL Navy: in stock', type: 'text' }],
-                    isError: false,
-                } satisfies ToolOutcome);
-            },
-        };
-        const harness = fauxHarness([
-            fauxAssistantMessage(
-                [
-                    fauxToolCall(
-                        'bash',
-                        { command: "haus message send --target '#all' <<< 'hi'" },
-                        { id: 'c_send' }
-                    ),
-                    fauxToolCall(
-                        'subagent',
-                        { description: 'nested', prompt: 'recurse' },
-                        { id: 'c_nest' }
-                    ),
-                    fauxToolCall('bash', { command: 'echo check-stock' }, { id: 'c_ok' }),
-                ],
-                { stopReason: 'toolUse' }
+        const ran: (readonly string[])[] = [];
+        const { dir, subagent } = await subagentOn({
+            answer: inTurn(
+                () =>
+                    responds([
+                        toolCall('c_send', 'shell', {
+                            command: ['bash', '-lc', "haus message send --target '#all' <<< 'hi'"],
+                        }),
+                        toolCall('c_nest', 'subagent', {
+                            description: 'nested',
+                            prompt: 'recurse',
+                        }),
+                        toolCall('c_ok', 'shell', { command: ['echo', 'check-stock'] }),
+                    ]),
+                () => says('msg_1', 'Navy 2XL is in stock at Printful.')
             ),
-            fauxAssistantMessage('Navy 2XL is in stock at Printful.'),
-        ]);
-        const parentLaunch = launch(dir, baseTools);
-        const subagent = createSubagentRunner({
-            agentDir: dir,
-            connection: parentLaunch.connection,
-            factory: harness.factory,
-            harness: 'pi-durable',
-            kind: 'captain',
-            reasoningEffort: 'default',
-            start: {
-                agentId: 'agt_1',
-                modelId: 'faux-1',
-                runId: 'run_1',
-                runtimeId: 'pi-durable',
-                sessionGeneration: 1,
+            tools: {
+                shell: (_id, input) => {
+                    ran.push(input.command);
+                    return Promise.resolve({
+                        content: [{ text: '2XL Navy: in stock', type: 'text' }],
+                        isError: false,
+                    } satisfies ToolOutcome);
+                },
             },
-            tools: baseTools,
         });
 
         const outcome = await subagent(
@@ -106,38 +90,20 @@ describe('ephemeral subagents', () => {
             content: [{ text: 'Navy 2XL is in stock at Printful.', type: 'text' }],
             isError: false,
         });
-        expect(seenBash).toEqual(['echo check-stock']);
+        expect(ran).toEqual([['echo', 'check-stock']]);
         expect(existsSync(join(dir, 'subagents', 'run_1-toolu_sub_1'))).toBe(false);
     });
 
     test('a subagent that works for an hour returns its whole answer', async () => {
-        const { run } = await startedRun();
-        const dir = await agentDir();
         const asked = Promise.withResolvers<void>();
         const answer = Promise.withResolvers<void>();
         const long = 'Found it. '.repeat(5000);
-        const harness = fauxHarness([
-            async () => {
+        const { subagent } = await subagentOn({
+            answer: async () => {
                 asked.resolve();
                 await answer.promise;
-                return fauxAssistantMessage(long);
+                return says('msg_1', long);
             },
-        ]);
-        const subagent = createSubagentRunner({
-            agentDir: dir,
-            connection: launch(dir, run.tools).connection,
-            factory: harness.factory,
-            harness: 'pi-durable',
-            kind: 'captain',
-            reasoningEffort: 'default',
-            start: {
-                agentId: 'agt_1',
-                modelId: 'faux-1',
-                runId: 'run_1',
-                runtimeId: 'pi-durable',
-                sessionGeneration: 1,
-            },
-            tools: run.tools,
         });
         jest.useFakeTimers();
 
@@ -153,6 +119,25 @@ describe('ephemeral subagents', () => {
         expect(await outcome).toEqual({
             content: [{ text: long.trim(), type: 'text' }],
             isError: false,
+        });
+    });
+
+    test('a subagent whose sign-in is refused reports the failure instead of an empty answer', async () => {
+        const { subagent } = await subagentOn({
+            answer: () =>
+                Response.json({ error: { message: 'Incorrect API key.' } }, { status: 401 }),
+            connection: apiKeyConnection('sk-proj-test-0123456789abcdef'),
+        });
+
+        const outcome = await subagent(
+            'toolu_sub_3',
+            { description: 'Audit', prompt: 'Audit it.' },
+            live()
+        );
+
+        expect(outcome.isError).toBe(true);
+        expect(outcome.content[0]).not.toMatchObject({
+            text: expect.stringContaining('no text output'),
         });
     });
 
@@ -181,3 +166,26 @@ describe('ephemeral subagents', () => {
         });
     });
 });
+
+async function subagentOn(input: Parameters<typeof codexRig>[0]) {
+    const rig = await codexRig(input);
+    await rig.open(undefined, { policy: captainPolicy });
+    const agentDir = join(rig.dir, 'agt_1');
+    const subagent = createSubagentRunner({
+        agentDir,
+        connection: rig.connection,
+        factory: rig.harness.factory,
+        harness: 'codex-app-server',
+        kind: 'captain',
+        reasoningEffort: 'default',
+        start: {
+            agentId: 'agt_1',
+            modelId: 'gpt-6.2-sol',
+            runId: 'run_1',
+            runtimeId: 'codex',
+            sessionGeneration: 1,
+        },
+        tools: rig.tools,
+    });
+    return { dir: agentDir, subagent };
+}

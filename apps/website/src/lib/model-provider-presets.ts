@@ -1,11 +1,6 @@
 import { Atom02Icon, ChatGptIcon, Globe02Icon } from '@hugeicons-pro/core-stroke-rounded';
 import type { ModelProviderConfig } from './model-provider-config.ts';
-import {
-    anthropicProviderLogo,
-    kimiLogo,
-    openAiLogo,
-    openRouterLogo,
-} from './model-provider-logo-presets.ts';
+import { anthropicProviderLogo, kimiLogo, openAiLogo } from './model-provider-logo-presets.ts';
 
 export { logoModelProviderPresets } from './model-provider-logo-presets.ts';
 
@@ -54,15 +49,6 @@ export const configuredModelProviders = [
         displayName: 'Kimi Code',
         icon: Atom02Icon,
         logo: kimiLogo,
-    },
-    {
-        accessDisplayName: 'OpenRouter',
-        accessId: 'openrouter',
-        color: '#8B5CF6',
-        configName: 'openrouter',
-        displayName: 'OpenRouter',
-        icon: Globe02Icon,
-        logo: openRouterLogo,
     },
 ] as const satisfies readonly ModelProviderConfig[];
 
@@ -117,9 +103,5 @@ export const providerConfigAliasIds = [
     {
         aliases: ['qwen', 'qwen-oauth', 'qwen-oauth-portal'],
         providerId: 'qwen',
-    },
-    {
-        aliases: ['xai', 'xai-grok', 'xai-grok-oauth', 'xai-oauth', 'grok', 'grok-oauth'],
-        providerId: 'xai',
     },
 ] as const;

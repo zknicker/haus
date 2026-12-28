@@ -78,8 +78,12 @@ test('a member cannot change web search', async () => {
 
 test('new connections start with web search only where the provider has it', async () => {
     const claude = await addClaudeConnection(seed, 'Zach plan', 'sk-ant-oat01-search-token');
-    const openrouter = await addKey('openrouter', 'OpenRouter key', 'sk-or-v1-search-key');
-    const xai = await addKey('xai', 'xAI key', 'xai-search-api-key');
+    const openai = await seed.owner.trpc.modelConnections.add.mutate({
+        credential: { key: 'openai-search-api-key', kind: 'api-key' },
+        label: 'OpenAI key',
+        provider: 'chatgpt',
+        serverId: seed.serverId,
+    });
     const chatgpt = await signInConnection(seed, runner, {
         credential: { access: 'access-1', expires: 1, refresh: 'refresh-1' },
         label: 'ChatGPT plan',
@@ -90,8 +94,7 @@ test('new connections start with web search only where the provider has it', asy
         [chatgpt]: true,
         [claude.id]: false,
         [geminiId]: true,
-        [openrouter.id]: true,
-        [xai.id]: true,
+        [openai.id]: true,
     });
 
     await expect(setWebSearch(claude.id, true)).rejects.toMatchObject({
@@ -99,18 +102,9 @@ test('new connections start with web search only where the provider has it', asy
         message: 'Web search cannot be turned on for this provider.',
     });
     expect(await setWebSearch(claude.id, false)).toMatchObject({ webSearch: false });
-    expect(await setWebSearch(openrouter.id, false)).toMatchObject({ webSearch: false });
-    expect(await setWebSearch(openrouter.id, true)).toMatchObject({ webSearch: true });
+    expect(await setWebSearch(openai.id, false)).toMatchObject({ webSearch: false });
+    expect(await setWebSearch(openai.id, true)).toMatchObject({ webSearch: true });
 });
-
-function addKey(provider: 'openrouter' | 'xai', label: string, key: string) {
-    return seed.owner.trpc.modelConnections.add.mutate({
-        credential: { key, kind: 'api-key' },
-        label,
-        provider,
-        serverId: seed.serverId,
-    });
-}
 
 function setWebSearch(connectionId: string, enabled: boolean) {
     return seed.owner.trpc.modelConnections.setWebSearch.mutate({

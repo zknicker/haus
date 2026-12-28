@@ -42,7 +42,7 @@ test('two stamps for the same millisecond still differ once mkUniqueResultsDir r
 
 test('mkUniqueResultsDir creates missing parent directories', async () => {
     const root = await scratch();
-    const parent = path.join(root, 'grok', 'nested');
+    const parent = path.join(root, 'sol', 'nested');
     const stamp = stampFor();
 
     const dir = await mkUniqueResultsDir(parent, stamp);

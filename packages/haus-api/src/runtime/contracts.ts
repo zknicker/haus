@@ -96,13 +96,7 @@ export const agentRuntimeAgentBindingSchema = z.object({
     agentId: z.string().trim().min(1),
 });
 
-export const agentRuntimeModelAccessIdSchema = z.enum([
-    'anthropic',
-    'claude',
-    'codex',
-    'openai',
-    'openrouter',
-]);
+export const agentRuntimeModelAccessIdSchema = z.enum(['anthropic', 'claude', 'codex', 'openai']);
 export const agentRuntimeModelAccessStateSchema = z.enum(['error', 'live', 'needs-auth']);
 
 export const agentRuntimeModelAccessStatusSchema = z.object({
@@ -183,23 +177,9 @@ export const agentRuntimeModelProviderOAuthSubmitSchema = z.object({
     status: z.enum(['approved', 'denied', 'error', 'expired', 'pending']),
 });
 
-const agentRuntimeOpenRouterKeySchema = z
-    .string()
-    .trim()
-    .min(20, 'Enter a valid OpenRouter key.')
-    .regex(/^sk-or(?:-v1)?-[A-Za-z0-9_-]+$/u, 'Enter a valid OpenRouter key.');
-
 function isOpenAiApiKey(value: string) {
     return /^sk-[A-Za-z0-9_-]{20,}$/u.test(value);
 }
-
-export const agentRuntimeOpenRouterSettingsSchema = z.object({
-    apiKey: z.string(),
-    hasApiKey: z.boolean(),
-    hasManagementApiKey: z.boolean(),
-    managementApiKey: z.string(),
-    updatedAt: z.string().datetime().nullable(),
-});
 
 export const agentRuntimeOpenAiSettingsSchema = z.object({
     apiKey: z.string(),
@@ -210,16 +190,6 @@ export const agentRuntimeOpenAiSettingsSchema = z.object({
 export const agentRuntimeSaveOpenAiSettingsSchema = z.object({
     apiKey: z.string().trim().refine(isOpenAiApiKey, 'Enter an OpenAI API key.'),
 });
-
-export const agentRuntimeSaveOpenRouterSettingsSchema = z
-    .object({
-        apiKey: agentRuntimeOpenRouterKeySchema.optional(),
-        managementApiKey: agentRuntimeOpenRouterKeySchema.optional(),
-    })
-    .refine(
-        (value) => value.apiKey !== undefined || value.managementApiKey !== undefined,
-        'Enter an OpenRouter key.'
-    );
 
 export const agentRuntimeModelNameSchema = z.object({
     baseUrl: z.string().trim().url().optional(),
@@ -266,7 +236,7 @@ export const agentRuntimeSaveTimezoneSettingsResultSchema =
     });
 
 const agentRuntimeReservedEnvPrefixes = ['HAUS_'] as const;
-const agentRuntimeReservedEnvNames = new Set(['OPENAI_API_KEY', 'OPENROUTER_API_KEY']);
+const agentRuntimeReservedEnvNames = new Set(['OPENAI_API_KEY']);
 
 function isAgentRuntimeReservedEnvName(name: string) {
     return (
@@ -1751,7 +1721,6 @@ export type AgentRuntimeModelProviderOAuthSubmit = z.infer<
 >;
 export type AgentRuntimeOpenAiSettings = z.infer<typeof agentRuntimeOpenAiSettingsSchema>;
 export type AgentRuntimeSaveOpenAiSettings = z.infer<typeof agentRuntimeSaveOpenAiSettingsSchema>;
-export type AgentRuntimeOpenRouterSettings = z.infer<typeof agentRuntimeOpenRouterSettingsSchema>;
 export type AgentRuntimeModelName = z.infer<typeof agentRuntimeModelNameSchema>;
 export type AgentRuntimeModelCategory = z.infer<typeof agentRuntimeModelCategorySchema>;
 export type AgentRuntimeModelCategorySelection = z.infer<
@@ -1835,9 +1804,6 @@ export type AgentRuntimeUpdateToolEnabled = z.infer<typeof agentRuntimeUpdateToo
 export type AgentRuntimeMacApp = z.infer<typeof agentRuntimeMacAppSchema>;
 export type AgentRuntimeMacAppList = z.infer<typeof agentRuntimeMacAppListSchema>;
 export type AgentRuntimeSkillUpdatedEvent = z.infer<typeof agentRuntimeSkillUpdatedEventSchema>;
-export type AgentRuntimeSaveOpenRouterSettings = z.infer<
-    typeof agentRuntimeSaveOpenRouterSettingsSchema
->;
 export type AgentRuntimeFrontend = z.infer<typeof agentRuntimeFrontendSchema>;
 export type AgentRuntimeAgentActivityEntry = z.infer<typeof agentRuntimeAgentActivityEntrySchema>;
 export type AgentRuntimeAgentActivityKind = z.infer<typeof agentRuntimeAgentActivityKindSchema>;

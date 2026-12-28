@@ -18,10 +18,6 @@ export const openAiLogo = {
     dark: 'https://svgl.app/library/openai_dark.svg',
     light: 'https://svgl.app/library/openai.svg',
 };
-export const openRouterLogo = {
-    dark: 'https://svgl.app/library/openrouter_dark.svg',
-    light: 'https://svgl.app/library/openrouter_light.svg',
-};
 const openCodeLogo = {
     dark: 'https://svgl.app/library/opencode-dark.svg',
     light: 'https://svgl.app/library/opencode.svg',
@@ -67,6 +63,7 @@ export const logoModelProviderPresets = [
         '#4285F4',
         { light: 'https://svgl.app/library/google-cloud.svg' },
     ],
+    ['grok-build', 'Grok Build', '#111827', xaiLogo],
     ['groq', 'Groq', '#F55036', { light: 'https://svgl.app/library/groq.svg' }],
     [
         'huggingface',
@@ -149,8 +146,6 @@ export const logoModelProviderPresets = [
         '#FF6900',
         { light: 'https://thesvg.org/icons/xiaomi-mimo/default.svg' },
     ],
-    ['xai', 'xAI', '#111827', xaiLogo],
-    ['xai-oauth', 'xAI Grok OAuth', '#111827', xaiLogo],
     ['zai', 'Z.AI / GLM', '#111827', { light: 'https://thesvg.org/icons/zdotai/default.svg' }],
 ] as const satisfies readonly [
     configName: string,

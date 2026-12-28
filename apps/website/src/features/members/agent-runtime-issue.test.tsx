@@ -10,9 +10,9 @@ import { AgentRuntimeIssue } from './agent-runtime-issue.tsx';
 import { testAgent } from './agent.fixture.ts';
 
 const serverId = 'srv_1';
-const grokAgent = testAgent({ desiredModelId: 'grok-4', serverId });
-const pausedGrokAgent = testAgent({
-    desiredModelId: 'grok-4',
+const chatgptAgent = testAgent({ desiredModelId: 'gpt-5.1', serverId });
+const pausedChatgptAgent = testAgent({
+    desiredModelId: 'gpt-5.1',
     serverId,
     wakePause: {
         failureCount: 3,
@@ -24,7 +24,7 @@ const pausedGrokAgent = testAgent({
 
 function renderProfileWarning(
     connections: ModelConnection[],
-    { agent = grokAgent }: { agent?: Agent } = {}
+    { agent = chatgptAgent }: { agent?: Agent } = {}
 ) {
     const queryClient = new QueryClient();
     queryClient.setQueryData(getQueryKey(hausTrpc.computer.list, { serverId }, 'query'), []);
@@ -42,24 +42,29 @@ function renderProfileWarning(
     );
 }
 
-test('a Grok Agent with no xAI connection warns on its profile and links to Settings → Models', () => {
+test('a ChatGPT Agent with no ChatGPT connection warns on its profile and links to Settings → Models', () => {
     const html = renderProfileWarning([testConnection()]);
-    expect(html).toContain('>No xAI connection<');
+    expect(html).toContain('>No ChatGPT connection<');
     expect(html).toContain('href="/s/team-room/settings/models"');
     expect(html).toContain('>Connect<');
 });
 
-test('the warning is gone once the list holds an xAI connection', () => {
+test('the warning is gone once the list holds a ChatGPT connection', () => {
     const html = renderProfileWarning([
         testConnection(),
-        testConnection({ authKind: 'oauth', id: 'mcn_grok', label: 'SuperGrok', provider: 'xai' }),
+        testConnection({
+            authKind: 'oauth',
+            id: 'mcn_gpt',
+            label: 'ChatGPT plan',
+            provider: 'chatgpt',
+        }),
     ]);
     expect(html).toBe('');
 });
 
 test('on the runner a paused Agent with no connection shows both the fix and Restart', () => {
-    const html = renderProfileWarning([], { agent: pausedGrokAgent });
-    expect(html).toContain('>No xAI connection<');
+    const html = renderProfileWarning([], { agent: pausedChatgptAgent });
+    expect(html).toContain('>No ChatGPT connection<');
     expect(html).toContain('data-testid="agent-wake-pause"');
     expect(html).toContain('>Restart</button>');
 });
@@ -70,13 +75,22 @@ test('a Captain pinned to a turned-off connection names it and links to turn it 
             testConnection({
                 authKind: 'oauth',
                 enabled: false,
-                id: 'mcn_grok',
-                label: 'SuperGrok',
-                provider: 'xai',
+                id: 'mcn_gpt',
+                label: 'ChatGPT plan',
+                provider: 'chatgpt',
             }),
         ],
-        { agent: testAgent({ desiredModelId: 'grok-4', modelConnectionId: 'mcn_grok', serverId }) }
+        { agent: testAgent({ desiredModelId: 'gpt-5.1', modelConnectionId: 'mcn_gpt', serverId }) }
     );
-    expect(html).toContain('>SuperGrok is turned off<');
+    expect(html).toContain('>ChatGPT plan is turned off<');
     expect(html).toContain('>Turn on<');
+});
+
+test('a Captain left on a Grok model says Haus does not offer it, with nothing to connect', () => {
+    const html = renderProfileWarning([testConnection()], {
+        agent: testAgent({ desiredModelId: 'grok-4.7', serverId }),
+    });
+    expect(html).toContain('>Haus does not offer grok-4.7<');
+    expect(html).toContain('>Choose another model.<');
+    expect(html).not.toContain('href=');
 });

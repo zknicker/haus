@@ -34,7 +34,7 @@ If this disagrees with the code, trust the code and fix this file.
 owns each step:
 
 - What wakes an Agent: `apps/server/src/agent-delivery/`
-- How a turn starts and runs: `apps/runner/src/turn/` and `dispatch/`, then `claude/` or `pi/`
+- How a turn starts and runs: `apps/runner/src/turn/` and `dispatch/`, then `claude/`, `codex/` or `antigravity/`
 - What the model reads: `packages/agent-prompt/src/`
 - What a send does: `apps/server/src/agent-api/message-send-route.ts`
 

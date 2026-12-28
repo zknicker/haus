@@ -36,8 +36,3 @@ export function modelDefaultReasoningEffort(model: {
         (efforts.includes('medium') ? 'medium' : (efforts[0] ?? 'medium'))
     );
 }
-
-/** Grok's ACP adapter includes its effort launch argument in resume compatibility. */
-export function reasoningChangeResetsSession(runtimeId: string) {
-    return runtimeId === 'grok-build';
-}

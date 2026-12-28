@@ -157,7 +157,7 @@ export function createPooledHarness<Thread extends PooledThread>(options: {
                 return thread.close();
             },
             isResume: session.resumeFrom !== undefined,
-            isStored: session.resumeFrom !== undefined || session.history !== undefined,
+            isStored: session.resumeFrom !== undefined,
             park() {
                 leave();
                 return park(launch, prepared.launchKey, thread);

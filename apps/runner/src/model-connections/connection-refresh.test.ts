@@ -1,147 +1,110 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import type { OAuthAuth } from '@earendil-works/pi-ai';
-import { fauxProviderAs } from '../pi/pi-faux-run.ts';
+import { chatGptAuthStandIn, issues } from '../codex/chatgpt-auth-stand-in.ts';
+import {
+    chatGptConnection,
+    chatGptCredential,
+    chatGptPlan,
+    chatGptRun,
+    chatGptToken,
+} from '../codex/codex-connections.fixture.ts';
+import { inTurn, says } from '../codex/codex-stand-in.ts';
 import { drainCleanups } from '../runner-test-server.ts';
 import { connectedRunner } from './connection-test-host.ts';
-import { answered, chatgptPlan, farFuture, refused } from './connection-turns.fixture.ts';
 
 afterEach(drainCleanups);
 
-describe('OAuth refresh in turns', () => {
-    test('a Pi OAuth refresh goes up from the Server’s version, and a snapshot after the ack wins', async () => {
-        const seen: (string | undefined)[] = [];
-        const refreshedFrom: string[] = [];
-        const oauth: OAuthAuth = {
-            login: () => Promise.reject(new Error('Sign-in is not part of this test.')),
-            name: 'ChatGPT plan',
-            refresh: (credential) => {
-                refreshedFrom.push(credential.refresh);
-                return Promise.resolve({
-                    access: 'access-2',
-                    accountId: 'acct_1',
-                    expires: farFuture,
-                    refresh: 'refresh-2',
-                    type: 'oauth',
-                });
-            },
-            toAuth: (credential) => Promise.resolve({ apiKey: credential.access }),
-        };
-        const faux = fauxProviderAs('openai-codex', { oauth }, ['gpt-faux']);
-        faux.core.setResponses([answered(seen, 'First.'), answered(seen, 'Second.')]);
-        const runner = await connectedRunner(faux.provider);
+describe('ChatGPT refresh in turns', () => {
+    test('a refresh goes up from the Server’s version, and a snapshot after the ack wins in the next process', async () => {
+        const auth = chatGptAuthStandIn({ token: issues('second') });
+        const runner = await connectedRunner(() => says('msg_1', 'Done.'), { authUrl: auth.url });
         runner.server.send({
-            connections: [chatgptPlan('access-1', 'refresh-1', 0)],
+            connections: [chatGptPlan(chatGptCredential('first', 0))],
             type: 'runner-model-connections',
         });
 
-        runner.server.start({
-            modelConnectionId: 'mc_chatgpt',
-            modelId: 'gpt-faux',
-            runId: 'run_1',
-        });
+        runner.server.start({ ...chatGptRun, runId: 'run_1' });
         const rotation = await runner.server.frame('runner-connection-credential');
+        if (rotation.type !== 'runner-connection-credential') {
+            throw new Error(`Expected a rotation, got ${rotation.type}.`);
+        }
         expect(rotation).toEqual({
             baseVersion: 1,
             connectionId: 'mc_chatgpt',
-            credential: {
-                access: 'access-2',
-                accountId: 'acct_1',
-                expires: farFuture,
-                refresh: 'refresh-2',
-            },
-            previousRefresh: 'refresh-1',
+            credential: chatGptCredential('second', rotation.credential.expires),
+            previousRefresh: 'refresh-first',
             rotationId: expect.stringMatching(/^[0-9a-f-]{36}$/u),
             type: 'runner-connection-credential',
         });
-        expect(await runner.server.frame('turn')).toMatchObject({ runId: 'run_1' });
-        expect(runner.book.get('mc_chatgpt')).toEqual(
-            chatgptPlan('access-2', 'refresh-2', farFuture)
-        );
+        expect(await runner.server.frame('turn')).toMatchObject({
+            runId: 'run_1',
+            status: 'completed',
+        });
+        expect(runner.book.get('mc_chatgpt')).toEqual(chatGptPlan(rotation.credential));
 
         runner.server.send({
             connectionId: 'mc_chatgpt',
             credentialVersion: 2,
             result: 'stored',
-            rotationId: rotation?.type === 'runner-connection-credential' && rotation.rotationId,
+            rotationId: rotation.rotationId,
             type: 'runner-connection-credential-ack',
         });
         runner.server.send({
-            connections: [chatgptPlan('access-3', 'refresh-3', farFuture, 3)],
+            connections: [chatGptPlan(chatGptCredential('third'), { credentialVersion: 3 })],
             type: 'runner-model-connections',
         });
-        runner.server.start({
-            modelConnectionId: 'mc_chatgpt',
-            modelId: 'gpt-faux',
-            runId: 'run_2',
-        });
+        await runner.codex.release('agt_1');
+        runner.server.start({ ...chatGptRun, runId: 'run_2' });
         expect(await runner.server.frame('turn')).toMatchObject({
             runId: 'run_2',
             status: 'completed',
         });
 
-        expect(seen).toEqual(['access-2', 'access-3']);
-        expect(refreshedFrom).toEqual(['refresh-1']);
+        expect(runner.openAi.requests.map(({ authorization }) => authorization)).toEqual([
+            `Bearer ${chatGptToken('second')}`,
+            `Bearer ${chatGptToken('third')}`,
+        ]);
+        expect(auth.sent('token').map((body) => body.refresh_token)).toEqual(['refresh-first']);
     });
 
-    test('a token the provider revokes before it expires is refreshed on the next turn', async () => {
-        const seen: (string | undefined)[] = [];
-        const refreshedFrom: string[] = [];
-        const oauth: OAuthAuth = {
-            login: () => Promise.reject(new Error('Sign-in is not part of this test.')),
-            name: 'ChatGPT plan',
-            refresh: (credential) => {
-                refreshedFrom.push(credential.refresh);
-                return Promise.resolve({
-                    access: 'access-2',
-                    accountId: 'acct_1',
-                    expires: farFuture,
-                    refresh: 'refresh-2',
-                    type: 'oauth',
-                });
-            },
-            toAuth: (credential) => Promise.resolve({ apiKey: credential.access }),
-        };
-        const faux = fauxProviderAs('openai-codex', { oauth }, ['gpt-faux']);
-        faux.core.setResponses([
-            refused('Your authentication token has expired. Please try refreshing it.'),
-            answered(seen, 'Back.'),
-        ]);
-        const runner = await connectedRunner(faux.provider);
+    test('a token the provider revokes before it expires is refreshed within the turn, and the next turn keeps the new one', async () => {
+        const auth = chatGptAuthStandIn({ token: issues('second') });
+        const runner = await connectedRunner(
+            inTurn(
+                () =>
+                    Response.json(
+                        { error: { message: 'Your authentication token has expired.' } },
+                        { status: 401 }
+                    ),
+                () => says('msg_1', 'Done.'),
+                () => says('msg_2', 'Again.')
+            ),
+            { authUrl: auth.url }
+        );
         runner.server.send({
-            connections: [chatgptPlan('access-1', 'refresh-1', farFuture)],
+            connections: [chatGptConnection('first')],
             type: 'runner-model-connections',
         });
 
-        runner.server.start({
-            modelConnectionId: 'mc_chatgpt',
-            modelId: 'gpt-faux',
-            runId: 'run_1',
-        });
-        expect(await runner.server.frame('runner-connection-status')).toMatchObject({
-            connectionId: 'mc_chatgpt',
-            status: 'failed',
+        runner.server.start({ ...chatGptRun, runId: 'run_1' });
+        expect(await runner.server.frame('runner-connection-credential')).toMatchObject({
+            credential: { access: chatGptToken('second'), refresh: 'refresh-second' },
+            previousRefresh: 'refresh-first',
         });
         expect(await runner.server.frame('turn')).toMatchObject({
-            failureKind: 'authentication',
             runId: 'run_1',
-            status: 'failed',
+            status: 'completed',
         });
-        expect(refreshedFrom).toEqual([]);
-
-        runner.server.start({
-            modelConnectionId: 'mc_chatgpt',
-            modelId: 'gpt-faux',
-            runId: 'run_2',
-        });
-        expect(await runner.server.frame('runner-connection-credential')).toMatchObject({
-            credential: { access: 'access-2', refresh: 'refresh-2' },
-            previousRefresh: 'refresh-1',
-        });
+        runner.server.start({ ...chatGptRun, runId: 'run_2' });
         expect(await runner.server.frame('turn')).toMatchObject({
             runId: 'run_2',
             status: 'completed',
         });
-        expect(refreshedFrom).toEqual(['refresh-1']);
-        expect(seen).toEqual(['access-2']);
+
+        expect(auth.sent('token').map((body) => body.refresh_token)).toEqual(['refresh-first']);
+        expect(runner.openAi.requests.map(({ authorization }) => authorization)).toEqual([
+            `Bearer ${chatGptToken('first')}`,
+            `Bearer ${chatGptToken('second')}`,
+            `Bearer ${chatGptToken('second')}`,
+        ]);
     });
 });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { runnerToolDescriptions } from '@haus/agent-prompt';
 import type { RunnerUpFrame } from '@haus/api';
-import { PiToolBinding, piTools } from '../pi/pi-tools.ts';
+import { antigravityToolSpecs } from '../antigravity/antigravity-tools.ts';
+import { codexToolSpecs } from '../codex/codex-tools.ts';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 import { computerTargetDescription } from './computer-target.ts';
 
@@ -137,11 +137,11 @@ describe('per-call Computer target', () => {
         expect((await upload).invocation).toBe('offline');
     });
 
-    test('every Pi machine tool declares the computer field and the web tools do not', () => {
-        const declared = [
-            ...piTools('gpt', 'off', new PiToolBinding(), runnerToolDescriptions),
-            ...piTools('text-editor', 'hosted', new PiToolBinding(), runnerToolDescriptions),
-        ].map((tool) => [tool.name, propertiesOf(tool.parameters).computer?.description ?? null]);
+    test('every machine tool declares the computer field and the others do not', () => {
+        const declared = [...codexToolSpecs(), ...antigravityToolSpecs()].map((tool) => [
+            tool.name,
+            propertiesOf(tool.inputSchema).computer?.description ?? null,
+        ]);
 
         expect(Object.fromEntries(declared)).toEqual({
             apply_patch: computerTargetDescription,
@@ -156,7 +156,6 @@ describe('per-call Computer target', () => {
             subagent: null,
             view_image: computerTargetDescription,
             web_fetch: null,
-            web_search: null,
         });
     });
 });

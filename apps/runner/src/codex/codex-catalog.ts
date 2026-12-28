@@ -5,6 +5,7 @@ const modelSchema = z.looseObject({
     base_instructions: z.string().min(1),
     context_window: z.number().int().positive(),
     slug: z.string(),
+    supported_reasoning_levels: z.array(z.looseObject({ effort: z.string() })),
 });
 
 const catalogSchema = z.looseObject({ models: z.array(modelSchema) });
@@ -26,16 +27,17 @@ const scriptedToolText = [
 
 let bundled: ReturnType<typeof readBundled> | null = null;
 
-export async function codexModel(modelId: string, env: Record<string, string>) {
-    bundled ??= readBundled(env).catch((error: unknown) => {
-        bundled = null;
-        throw error;
-    });
-    const catalog = await bundled;
-    const model = catalog.models.find((candidate) => candidate.slug === modelId);
+export async function bundledCodexModel(modelId: string, env: Record<string, string>) {
+    const model = (await bundledCatalog(env)).models.find(({ slug }) => slug === modelId);
     if (!model) {
         throw new Error(`Codex does not know the model ${modelId}.`);
     }
+    return model;
+}
+
+export async function codexModel(modelId: string, env: Record<string, string>) {
+    const catalog = await bundledCatalog(env);
+    const model = await bundledCodexModel(modelId, env);
     const direct = withHausTools(model);
     return {
         baseInstructions: direct.base_instructions,
@@ -43,6 +45,14 @@ export async function codexModel(modelId: string, env: Record<string, string>) {
         compactAtTokens: Math.floor(model.context_window * compactAtShare),
         contextWindow: model.context_window,
     };
+}
+
+function bundledCatalog(env: Record<string, string>) {
+    bundled ??= readBundled(env).catch((error: unknown) => {
+        bundled = null;
+        throw error;
+    });
+    return bundled;
 }
 
 function withHausTools(model: z.infer<typeof modelSchema>) {

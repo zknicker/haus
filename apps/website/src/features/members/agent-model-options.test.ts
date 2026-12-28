@@ -13,11 +13,11 @@ const catalog: ComputerRuntime[] = [
         models: [{ contextWindow: 1_000_000, id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }],
     },
     {
-        id: 'openrouter',
-        label: 'OpenRouter',
+        id: 'gemini',
+        label: 'Gemini',
         models: [
-            { contextWindow: 262_144, id: 'moonshotai/kimi-k3.1-pro', label: 'Kimi K3.1 Pro' },
-            { contextWindow: 1_048_576, id: 'deepseek/deepseek-v4-pro', label: 'DeepSeek V4 Pro' },
+            { contextWindow: 1_048_576, id: 'gemini-4-neon', label: 'Neon' },
+            { contextWindow: 1_048_576, id: 'gemini-4-argon', label: 'Argon' },
         ],
     },
 ];
@@ -25,15 +25,24 @@ const catalog: ComputerRuntime[] = [
 test('models of providers without an enabled connection are offered but not connected', () => {
     const options = agentModelOptions(catalog, [
         { enabled: true, provider: 'claude' },
-        { enabled: false, provider: 'openrouter' },
+        { enabled: false, provider: 'gemini' },
     ]);
 
     expect(options.map((option) => [option.key, option.connected])).toEqual([
         ['claude-code::claude-opus-5-5', true],
-        ['openrouter::moonshotai/kimi-k3.1-pro', false],
-        ['openrouter::deepseek/deepseek-v4-pro', false],
+        ['gemini::gemini-4-neon', false],
+        ['gemini::gemini-4-argon', false],
     ]);
     expect(agentModelOptions(catalog, null).every((option) => option.connected)).toBe(true);
+});
+
+test('a model no provider serves is never offered', () => {
+    const grok = {
+        id: 'grok-build',
+        label: 'Grok Build',
+        models: [{ id: 'grok-4.7', label: 'Grok 4.7' }],
+    } satisfies ComputerRuntime;
+    expect(agentModelOptions([grok, ...catalog], null)).toEqual(agentModelOptions(catalog, null));
 });
 
 test('sections group by provider in catalog order, or list every model by name', () => {
@@ -46,14 +55,14 @@ test('sections group by provider in catalog order, or list every model by name',
         ])
     ).toEqual([
         ['Claude', ['Claude Opus 5.5']],
-        ['OpenRouter', ['Kimi K3.1 Pro', 'DeepSeek V4 Pro']],
+        ['Gemini', ['Neon', 'Argon']],
     ]);
     expect(
         agentModelSections(options, 'flat').map((section) => [
             section.title,
             section.options.map((option) => option.label),
         ])
-    ).toEqual([[null, ['Claude Opus 5.5', 'DeepSeek V4 Pro', 'Kimi K3.1 Pro']]]);
+    ).toEqual([[null, ['Argon', 'Claude Opus 5.5', 'Neon']]]);
 });
 
 test('context windows read in thousands or millions of tokens', () => {

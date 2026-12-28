@@ -1,16 +1,17 @@
-import type { Provider } from '@earendil-works/pi-ai';
-import type { ModelSignInProvider, RunnerDownFrame } from '@haus/api';
+import type { RunnerDownFrame } from '@haus/api';
 import {
     type AntigravityLoginOptions,
     createAntigravityLogins,
 } from '../antigravity/antigravity-login.ts';
-import { createSignIns } from '../pi/pi-sign-ins.ts';
+import { chatGptAuthUrl } from '../codex/chatgpt-oauth.ts';
+import { createChatGptSignIns } from '../codex/chatgpt-sign-ins.ts';
+import { type InvocationClock, systemInvocationClock } from '../invocations/invocation-clock.ts';
 import type { RunnerLink } from '../run-context.ts';
 import type { ConnectionBook } from './connection-book.ts';
 
 export interface ConnectionFrameOptions {
     readonly antigravityLogin?: AntigravityLoginOptions;
-    readonly signInProvider?: (provider: ModelSignInProvider) => Provider;
+    readonly chatGptSignIn?: { readonly authUrl: string; readonly clock: InvocationClock };
 }
 
 export type ConnectionFrame = Extract<
@@ -35,9 +36,9 @@ export function createConnectionFrames(input: {
     options: ConnectionFrameOptions;
 }) {
     const { book, link, options } = input;
-    const signIns = createSignIns({
+    const signIns = createChatGptSignIns({
         link,
-        ...(options.signInProvider ? { provider: options.signInProvider } : {}),
+        ...(options.chatGptSignIn ?? { authUrl: chatGptAuthUrl, clock: systemInvocationClock }),
     });
     const logins = createAntigravityLogins({
         dataDir: input.dataDir,

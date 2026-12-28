@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { curatedModels } from '../../../apps/runner/src/model-catalog.ts';
+import { runnerModelCatalog } from '../../../apps/runner/src/model-catalog.ts';
 import { stampFor } from '../paths.mjs';
 import { visualsBattery } from './prompts.mjs';
 
@@ -27,9 +27,9 @@ export const resolveRunConfig = () => {
     const items = selectItems(onlyFilter);
     assert(items.length > 0, `--only ${onlyFilter} matched no battery items`);
 
-    const family = curatedModels.find((candidate) => candidate.id === runtimeId);
+    const family = runnerModelCatalog().find((candidate) => candidate.id === runtimeId);
     assert(
-        family?.modelIds.includes(modelId),
+        family?.models.some((model) => model.id === modelId),
         `${runtimeId}/${modelId} is not in the runner's model catalog (apps/runner/src/model-catalog.ts)`
     );
 

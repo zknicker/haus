@@ -167,7 +167,10 @@ export function connectionForRun(
 }
 
 export function missingConnectionMessage(modelId: string) {
-    return `No ${modelProviderNames[modelProviderFor(modelId)]} connection. Connect one in Settings → Models.`;
+    const provider = modelProviderFor(modelId);
+    return provider === null
+        ? `Haus does not offer ${modelId}. Choose another model.`
+        : `No ${modelProviderNames[provider]} connection. Connect one in Settings → Models.`;
 }
 
 function rotatingOf(entry: BookEntry | undefined) {

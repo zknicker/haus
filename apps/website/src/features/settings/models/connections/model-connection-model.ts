@@ -15,14 +15,11 @@ export const modelProviderNames: Record<ModelProvider, string> = {
     chatgpt: 'ChatGPT',
     claude: 'Claude',
     gemini: 'Gemini',
-    openrouter: 'OpenRouter',
-    xai: 'xAI',
 };
 
 export const signInProviderNames: Record<ModelPlanProvider, string> = {
     chatgpt: 'ChatGPT',
     gemini: 'Google',
-    xai: 'SuperGrok',
 };
 
 const apiKeyNames: Record<ModelProvider, string> = { ...modelProviderNames, chatgpt: 'OpenAI' };
@@ -83,16 +80,6 @@ export const connectFlows: Record<ModelProvider, readonly ConnectFlow[]> = {
             signInProvider: 'gemini',
         },
         { choice: 'API key', defaultLabel: 'Gemini API key', kind: 'api-key' },
-    ],
-    openrouter: [{ choice: 'API key', defaultLabel: 'OpenRouter API key', kind: 'api-key' }],
-    xai: [
-        {
-            choice: 'SuperGrok or X Premium',
-            defaultLabel: 'SuperGrok',
-            kind: 'oauth',
-            signInProvider: 'xai',
-        },
-        { choice: 'API key', defaultLabel: 'xAI API key', kind: 'api-key' },
     ],
 };
 

@@ -17,9 +17,6 @@ function text(signIn: Parameters<typeof PlanSignInStatus>[0]['signIn']) {
 
 test('each step of a sign-in reads as what the Owner waits for or does next', () => {
     expect(text({ ...base, state: 'waiting-for-code' })).toBe('Waiting for a code from ChatGPT…');
-    expect(text({ ...base, provider: 'xai', state: 'waiting-for-code' })).toBe(
-        'Waiting for a code from SuperGrok…'
-    );
     expect(text({ ...base, provider: 'gemini', state: 'waiting-for-link' })).toBe(
         'Waiting for a link from Google…'
     );
@@ -41,15 +38,14 @@ test('the code step shows the link and the code to type, with a copy button', ()
         <PlanSignInStatus
             signIn={{
                 ...base,
-                provider: 'xai',
                 state: 'code',
                 userCode: 'WXYZ-1234',
-                verificationUri: 'https://accounts.x.ai/device',
+                verificationUri: 'https://auth.openai.com/codex/device',
             }}
         />
     );
-    expect(html).toContain('accounts.x.ai/device');
+    expect(html).toContain('auth.openai.com/codex/device');
     expect(html).toContain('>WXYZ-1234<');
     expect(html).toContain('aria-label="Copy code"');
-    expect(html).toContain('This closes once SuperGrok confirms.');
+    expect(html).toContain('This closes once ChatGPT confirms.');
 });

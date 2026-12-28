@@ -1,28 +1,16 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import type { TranscriptContext } from '@earendil-works/pi-ai';
-import {
-    type FauxResponseStep,
-    fauxAssistantMessage,
-    fauxText,
-    fauxToolCall,
-} from '@earendil-works/pi-ai/providers/faux';
-import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
+import { chatGptConnection, chatGptRun as run } from './codex/codex-connections.fixture.ts';
+import { type Answer, calls, inTurn, says } from './codex/codex-stand-in.ts';
 import { cutSettleMs, drainLimitMs, drainRunner } from './drain-runner.ts';
 import { manualClock } from './manual-clock.ts';
 import { connectedRunner } from './model-connections/connection-test-host.ts';
-import { xaiKey } from './model-connections/connection-turns.fixture.ts';
-import { fauxProviderAs } from './pi/pi-faux-run.ts';
 import { drainCleanups, runnerToken } from './runner-test-server.ts';
 import { readAgentSession } from './turn/session-file.ts';
 
 afterEach(drainCleanups);
 
-const run = { modelConnectionId: 'mc_xai', modelId: 'grok-faux' };
-const installs = () =>
-    fauxAssistantMessage([fauxToolCall('bash', { command: 'bun install' }, { id: 'call_1' })], {
-        stopReason: 'toolUse',
-    });
+const installs = () => calls('call_1', 'shell', { command: ['bun', 'install'] });
 
 describe('replacing a runner', () => {
     test('an idle runner tells the Server it is leaving and closes at once', async () => {
@@ -34,7 +22,7 @@ describe('replacing a runner', () => {
 
     test('a running turn finishes during the drain, and a new run waits for the next runner', async () => {
         const { drained, runner } = await drainingRunner(
-            [installs, fauxAssistantMessage([fauxText('Installed.')])],
+            [installs, () => says('msg_1', 'Installed.')],
             async (started) => {
                 started.server.start(run);
                 await started.server.frame('ack');
@@ -87,7 +75,7 @@ describe('replacing a runner', () => {
         const asked = Promise.withResolvers<void>();
         const { clock, drained, runner } = await drainingRunner(
             [
-                (_context: TranscriptContext) => {
+                () => {
                     asked.resolve();
                     return hangs.promise;
                 },
@@ -135,13 +123,14 @@ const firstCall = { runId: 'run_1', seq: 0, toolCallId: 'call_1' };
 type StartedRunner = Awaited<ReturnType<typeof connectedRunner>>;
 
 async function drainingRunner(
-    responses: FauxResponseStep[],
+    answers: readonly Answer[],
     busy: (runner: StartedRunner) => Promise<unknown> = () => Promise.resolve()
 ) {
-    const faux = fauxProviderAs('xai', xaiProvider().auth, ['grok-faux']);
-    faux.core.setResponses(responses);
-    const runner = await connectedRunner(faux.provider);
-    runner.server.send({ connections: [xaiKey], type: 'runner-model-connections' });
+    const runner = await connectedRunner(inTurn(...answers));
+    runner.server.send({
+        connections: [chatGptConnection('first')],
+        type: 'runner-model-connections',
+    });
     await busy(runner);
     const clock = manualClock();
     const draining = drainRunner({

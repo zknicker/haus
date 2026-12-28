@@ -151,10 +151,7 @@ struct AgentRuntimeConfigurationView: View {
     }
 
     private var configurationDescription: String {
-        if reasoningChangeResetsSession(runtimeID: runtimeID) {
-            return "Changes apply on the next turn. Runtime or model changes start a fresh session; Grok Build also starts a fresh session when reasoning effort changes."
-        }
-        return "Changes apply on the next turn. Runtime or model changes start a fresh session; reasoning effort changes preserve conversation context."
+        "Changes apply on the next turn. Runtime or model changes start a fresh session; reasoning effort changes preserve conversation context."
     }
 
     private var unavailableMessage: String {

@@ -5,32 +5,21 @@ import type {
     RunnerSessionPolicy,
 } from '@haus/api';
 import type { RunTools } from '../run-context.ts';
-import type { CarriedHistory } from './carried-history.ts';
 import type { HarnessContext } from './context-snapshot.ts';
 import type { TurnEvent } from './turn-event.ts';
 
-export const harnessIds = [
-    'claude-agent-sdk',
-    'codex-app-server',
-    'antigravity',
-    'pi-durable',
-] as const;
+export const harnessIds = ['claude-agent-sdk', 'codex-app-server', 'antigravity'] as const;
 
 export type HarnessId = (typeof harnessIds)[number];
 
-const harnessByProvider: Partial<Record<ModelProvider, HarnessId>> = {
+const harnessByProvider: Record<ModelProvider, HarnessId> = {
     chatgpt: 'codex-app-server',
+    claude: 'claude-agent-sdk',
     gemini: 'antigravity',
 };
 
-export function harnessFor(session: {
-    readonly modelId: string;
-    readonly provider: ModelProvider;
-}) {
-    const harness: HarnessId = session.modelId.startsWith('claude-')
-        ? 'claude-agent-sdk'
-        : (harnessByProvider[session.provider] ?? 'pi-durable');
-    return harness;
+export function harnessFor({ provider }: { readonly provider: ModelProvider }) {
+    return harnessByProvider[provider];
 }
 
 export interface RuntimeLaunch {
@@ -59,7 +48,6 @@ export interface RuntimeDriver {
 }
 
 export interface OpenSessionOptions {
-    readonly history?: CarriedHistory;
     readonly onCompactionWait?: () => void;
     readonly onSlotWait?: (waitedMs: number) => void;
     readonly resumeFrom: string | undefined;

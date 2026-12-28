@@ -1,9 +1,8 @@
-import {
-    type Agent,
-    type AgentActivityEvent,
-    type AgentReasoningEffort,
-    type ConfigureAgentInput,
-    reasoningChangeResetsSession,
+import type {
+    Agent,
+    AgentActivityEvent,
+    AgentReasoningEffort,
+    ConfigureAgentInput,
 } from '@haus/api';
 import { and, eq, sql } from 'drizzle-orm';
 import { alias, type PgUpdateSetSource } from 'drizzle-orm/pg-core';
@@ -156,10 +155,7 @@ function planExecutionChange(
             (delivery?.activeRunModelId !== input.modelId ||
                 delivery.activeRunRuntimeId !== input.runtimeId ||
                 delivery.activeRunReasoningEffort !== desiredReasoningEffort),
-        rotateNow:
-            !hasActiveRun &&
-            (runtimeOrModelChanged ||
-                (reasoningChangeResetsSession(input.runtimeId) && reasoningChanged)),
+        rotateNow: !hasActiveRun && runtimeOrModelChanged,
     };
     return change;
 }

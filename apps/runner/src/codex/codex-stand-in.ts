@@ -3,20 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 import type { RunnerModelConnection, RunnerSessionPolicy } from '@haus/api';
-import type { IdleCompactionHooks } from '../idle-compaction/idle-compaction-scheduler.ts';
 import { createConnectionBook } from '../model-connections/connection-book.ts';
-import { connectionModels, piProviderFor } from '../pi/pi-models.ts';
 import type { RunTools } from '../run-context.ts';
 import { cleanups, startedRun } from '../runner-test-server.ts';
-import { createMemoryRoom } from '../turn/memory-room.ts';
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import type { TurnEvent } from '../turn/turn-event.ts';
 import { chatGptConnection } from './codex-connections.fixture.ts';
-import { createCodexHarness } from './codex-driver.ts';
-import type { CodexSettings } from './codex-home.ts';
-import { type CodexSignIn, codexSignIn } from './codex-sign-in.ts';
-import type { CodexThread } from './codex-thread.ts';
-import type { CodexToolSpecs } from './codex-tools.ts';
+import { type CodexHarnessOptions, codexHarnessOn } from './codex-harness.fixture.ts';
 
 export interface OpenAiRequest {
     readonly authorization: string | null;
@@ -24,7 +17,7 @@ export interface OpenAiRequest {
     readonly input: readonly Record<string, unknown>[];
 }
 
-type Answer = (request: OpenAiRequest) => Promise<Response> | Response;
+export type Answer = (request: OpenAiRequest) => Promise<Response> | Response;
 
 export function openAiStandIn(answer: Answer) {
     const requests: OpenAiRequest[] = [];
@@ -166,59 +159,30 @@ export const taskPolicy: RunnerSessionPolicy = {
     warmIdleMs: 10 * 60_000,
 };
 
-export async function codexRig(input: {
+export async function codexRig({
+    answer,
+    connection = chatGptConnection('first'),
+    tools: ownTools,
+    ...options
+}: CodexHarnessOptions & {
     answer: Answer;
     connection?: RunnerModelConnection;
-    maxCodex?: number;
-    hooks?: Partial<IdleCompactionHooks<CodexThread>>;
-    largestWarmBytes?: number;
-    settings?: CodexSettings;
-    signIn?: Partial<CodexSignIn>;
-    toolSpecs?: () => CodexToolSpecs;
     tools?: Partial<RunTools>;
 }) {
-    const connection = input.connection ?? chatGptConnection('first');
-    const openAi = openAiStandIn(input.answer);
+    const openAi = openAiStandIn(answer);
     const book = createConnectionBook();
     await book.replace([connection]);
     const logs: string[] = [];
-    const harness = createCodexHarness({
-        memory: createMemoryRoom(),
-        hooks: {
-            busy: () => false,
-            compacted: () => Promise.resolve(),
-            failed: (_agentId, error) => logs.push(String(error)),
-            report: () => undefined,
-            skipped: (_agentId, reason) => logs.push(reason),
-            ...input.hooks,
-        },
+    const harness = codexHarnessOn(openAi.origin, {
+        book,
+        link: { send: () => undefined },
         log: (line) => logs.push(line),
-        maxCodex: input.maxCodex ?? 2,
-        maxWarm: 4,
-        ...(input.largestWarmBytes ? { largestWarmBytes: input.largestWarmBytes } : {}),
-        settings: { origin: openAi.origin, ...input.settings },
-        signIn: (launch) => ({
-            ...codexSignIn({
-                book,
-                connectionId: launch.connection.id,
-                refresher: connectionModels({
-                    book,
-                    connectionId: launch.connection.id,
-                    link: { send: () => undefined },
-                    provider: piProviderFor(launch.connection.provider),
-                }),
-            }),
-            ...input.signIn,
-        }),
-        ...(input.toolSpecs ? { toolSpecs: input.toolSpecs } : {}),
-    });
-    cleanups.push(async () => {
-        await harness.close();
+        ...options,
     });
     const dir = await mkdtemp(join(tmpdir(), 'haus-codex-'));
     cleanups.push(() => rm(dir, { force: true, recursive: true }));
     const { run } = await startedRun();
-    const tools: RunTools = { ...run.tools, ...input.tools };
+    const tools: RunTools = { ...run.tools, ...ownTools };
     const launch = (overrides: Partial<RuntimeLaunch> = {}) => {
         const built: RuntimeLaunch = {
             agentDir: join(dir, overrides.agentId ?? 'agt_1'),
@@ -262,4 +226,11 @@ export async function filesUnder(dir: string) {
         }
     }
     return files;
+}
+
+export function conversationOf({ input }: OpenAiRequest) {
+    return input.flatMap(({ role, type }) => {
+        const kind = typeof role === 'string' ? role : type;
+        return kind === 'developer' || kind === 'configuration_update' ? [] : [kind];
+    });
 }

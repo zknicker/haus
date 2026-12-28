@@ -37,7 +37,7 @@ asking in all six runs (2026-10-20).
 ## Prompt contract
 
 - **Size.** `managed-instructions.test.ts` caps the Captain prompt and
-  `task-session-instructions.test.ts` the Task prompt. Set the cap to the measured render: raise it
+  `task-note.test.ts` the Task notes. Set the cap to the measured render: raise it
   with a one-line reason in the commit, lower it when the prompt shrinks. Never trim other text to
   make room.
 - **Proof.** Run a baseline eval and `bun run test:prompt-contract`. Never weaken a requirement to pass

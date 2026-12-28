@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
-import { curatedModels } from '../model-catalog.ts';
+import { runnerModelCatalog } from '../model-catalog.ts';
 import { codexModel } from './codex-catalog.ts';
 
-const offered = curatedModels.flatMap(({ id, modelIds }) => (id === 'codex' ? modelIds : []));
+const offered = runnerModelCatalog()
+    .filter(({ id }) => id === 'codex')
+    .flatMap(({ models }) => models.map(({ id }) => id));
 
 test.each(offered)('%s is never told to script its tools, which it calls directly', async (id) => {
     const { catalog } = await codexModel(id, {});

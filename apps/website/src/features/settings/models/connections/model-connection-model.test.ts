@@ -25,19 +25,16 @@ test('each provider offers exactly the sign-in kinds the Server accepts', () => 
 });
 
 test('a sign-in is named after the plan people sign into, and a key after the company that sold it', () => {
-    const [signIn, apiKey] = connectFlows.xai;
-    expect(signIn && connectionName({ authKind: signIn.kind, provider: 'xai' })).toBe('SuperGrok');
-    expect(apiKey && connectionName({ authKind: apiKey.kind, provider: 'xai' })).toBe('xAI');
     expect(connectionName({ authKind: 'oauth', provider: 'chatgpt' })).toBe('ChatGPT');
     expect(connectionName({ authKind: 'api-key', provider: 'chatgpt' })).toBe('OpenAI');
     expect(connectionName({ authKind: 'antigravity-login', provider: 'gemini' })).toBe('Gemini');
     expect(connectionInfo({ authKind: 'antigravity-login', provider: 'gemini' })).toBe(
         'Signed in with Google.'
     );
-    expect(connectionInfo({ authKind: 'oauth', provider: 'xai' })).toBe(
-        'Signed in to SuperGrok with a device code. The Server keeps the login encrypted and refreshes it.'
+    expect(connectionInfo({ authKind: 'oauth', provider: 'chatgpt' })).toBe(
+        'Signed in to ChatGPT with a device code. The Server keeps the login encrypted and refreshes it.'
     );
-    expect(connectionInfo({ authKind: 'api-key', provider: 'xai' })).toBe(
+    expect(connectionInfo({ authKind: 'api-key', provider: 'chatgpt' })).toBe(
         'A pasted API key. The Server keeps it encrypted and never shows it again.'
     );
 });
@@ -94,8 +91,8 @@ test('a pasted secret becomes the credential of its kind, or a hint', () => {
         credential: { kind: 'setup-token', token: 'sk-ant-oat01-abc' },
         ok: true,
     });
-    expect(pastedCredential('api-key', 'xai-12345678')).toEqual({
-        credential: { key: 'xai-12345678', kind: 'api-key' },
+    expect(pastedCredential('api-key', 'sk-12345678')).toEqual({
+        credential: { key: 'sk-12345678', kind: 'api-key' },
         ok: true,
     });
     expect(pastedCredential('api-key', 'short')).toEqual({
@@ -125,8 +122,8 @@ test('an offline runner reads as its own instruction; other refusals keep their 
 test('closing cancels a sign-in still waiting on the person, and waits out one being stored', () => {
     const base = {
         expiresAt: '2026-11-19T12:15:00.000Z',
-        label: 'SuperGrok',
-        provider: 'xai' as const,
+        label: 'ChatGPT plan',
+        provider: 'chatgpt' as const,
         signInId: 'msi_1',
     };
     expect(signInCloseStep({ ...base, state: 'waiting-for-code' })).toBe('cancel');
@@ -135,7 +132,7 @@ test('closing cancels a sign-in still waiting on the person, and waits out one b
             ...base,
             state: 'code',
             userCode: 'ABCD',
-            verificationUri: 'https://accounts.x.ai/device',
+            verificationUri: 'https://auth.openai.com/codex/device',
         })
     ).toBe('cancel');
     expect(signInCloseStep({ ...base, provider: 'gemini', state: 'waiting-for-link' })).toBe(

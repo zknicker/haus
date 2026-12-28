@@ -12,12 +12,12 @@ const otherKey = parseSecretsKey(Buffer.alloc(32, 9).toString('base64'));
 
 describe('sealed secrets', () => {
     test('a sealed value opens to the same plaintext and never carries it', () => {
-        const sealed = sealSecret(key, '{"kind":"api-key","key":"xai-secret-value"}');
+        const sealed = sealSecret(key, '{"kind":"api-key","key":"gemini-secret-value"}');
 
         expect(sealed.v).toBe(1);
         expect(sealed.kid).toBe(key.kid);
-        expect(JSON.stringify(sealed)).not.toContain('xai-secret-value');
-        expect(openSecret(key, sealed)).toBe('{"kind":"api-key","key":"xai-secret-value"}');
+        expect(JSON.stringify(sealed)).not.toContain('gemini-secret-value');
+        expect(openSecret(key, sealed)).toBe('{"kind":"api-key","key":"gemini-secret-value"}');
     });
 
     test('the key id is the first 8 hex of the key digest', () => {

@@ -14,8 +14,8 @@ const laptop: ReportedComputer = {
                 id: 'claude-code',
                 label: 'Claude Code',
                 models: [
-                    { id: 'opus', label: 'Opus' },
-                    { id: 'haiku', label: 'Haiku' },
+                    { id: 'claude-opus-5-5', label: 'Opus' },
+                    { id: 'claude-haiku-5-5', label: 'Haiku' },
                 ],
             },
         ],
@@ -26,14 +26,14 @@ const laptop: ReportedComputer = {
 const studio: ReportedComputer = {
     id: 'cmp_studio',
     inventory: {
-        runtimes: [{ id: 'codex', label: 'Codex', models: [{ id: 'sol', label: 'Sol' }] }],
+        runtimes: [{ id: 'codex', label: 'Codex', models: [{ id: 'gpt-6.1-sol', label: 'Sol' }] }],
     },
     label: 'Studio',
 };
 
 const cove = {
     computerId: 'cmp_studio',
-    desiredModelId: 'sol',
+    desiredModelId: 'gpt-6.1-sol',
     desiredReasoningEffort: 'high',
     desiredRuntimeId: 'codex',
 } as unknown as Agent;

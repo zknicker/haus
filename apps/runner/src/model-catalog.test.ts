@@ -1,21 +1,21 @@
 import { expect, test } from 'bun:test';
-import { computerRuntimeSchema, modelProviderFor } from '@haus/api';
+import { agentReasoningEffortSchema, computerRuntimeSchema, modelProviderFor } from '@haus/api';
+import { bundledCodexModel } from './codex/codex-catalog.ts';
 import { runnerModelCatalog } from './model-catalog.ts';
 
-test('the runner catalog lists every curated model with Pi metadata, one provider per family', () => {
-    const catalog = runnerModelCatalog();
+const catalog = runnerModelCatalog();
 
-    expect(catalog.map((runtime) => runtime.id)).toEqual([
-        'claude-code',
-        'codex',
-        'grok-build',
-        'gemini',
-        'openrouter',
+test('the runner catalog lists every model with its facts, one provider per family', () => {
+    expect(
+        catalog.map(({ id, models }) => [
+            id,
+            ...new Set(models.map((model) => modelProviderFor(model.id))),
+        ])
+    ).toEqual([
+        ['claude-code', 'claude'],
+        ['codex', 'chatgpt'],
+        ['gemini', 'gemini'],
     ]);
-    const providers = catalog.map((runtime) => [
-        ...new Set(runtime.models.map((model) => modelProviderFor(model.id))),
-    ]);
-    expect(providers).toEqual([['claude'], ['chatgpt'], ['xai'], ['gemini'], ['openrouter']]);
     for (const runtime of catalog) {
         expect(computerRuntimeSchema.parse(runtime)).toEqual(runtime);
         for (const model of runtime.models) {
@@ -23,16 +23,26 @@ test('the runner catalog lists every curated model with Pi metadata, one provide
             expect(model.label).not.toBe(model.id);
         }
     }
-    expect(catalog[4]?.models.map((model) => model.label)).toEqual([
-        'DeepSeek V4.1 Flash',
-        'GLM 5.3',
-        'Kimi K3.1 Pro',
-        'MiMo-V2.6-Pro',
-    ]);
     expect(catalog[0]?.models[1]).toEqual({
         contextWindow: 1_000_000,
         id: 'claude-opus-5-5',
-        label: expect.any(String),
+        label: 'Claude Opus 5.5',
         reasoningEfforts: ['low', 'medium', 'high', 'xhigh', 'max'],
     });
 });
+
+test.each(catalog.find(({ id }) => id === 'codex')?.models ?? [])(
+    '$id has the window and the efforts Codex gives it',
+    async ({ contextWindow, id, reasoningEfforts }) => {
+        const model = await bundledCodexModel(id, {});
+        const taken = model.supported_reasoning_levels.flatMap(({ effort }) => {
+            const known = agentReasoningEffortSchema.safeParse(effort);
+            return known.success ? [known.data] : [];
+        });
+
+        expect({ contextWindow, reasoningEfforts }).toEqual({
+            contextWindow: model.context_window,
+            reasoningEfforts: taken,
+        });
+    }
+);

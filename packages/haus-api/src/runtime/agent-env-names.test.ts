@@ -9,7 +9,6 @@ describe('agent environment variable names', () => {
         expect(parse('HAUS_SERVER_URL').success).toBe(false);
         expect(parse('HAUS_').success).toBe(false);
         expect(parse('OPENAI_API_KEY').success).toBe(false);
-        expect(parse('OPENROUTER_API_KEY').success).toBe(false);
     });
 
     test('accepts an operator name that Haus does not own', () => {

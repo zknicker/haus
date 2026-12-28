@@ -15,9 +15,12 @@ export async function openLabConnection({ modelId, repositoryRoot }) {
     if (!encodedKey) {
         throw new Error('HAUS_SECRETS_KEY is not set; start the lab with `bun run visuals:lab`.');
     }
+    const provider = modelProviderFor(modelId);
+    if (!provider) {
+        throw new Error(`Haus has no provider for the model ${modelId}.`);
+    }
     const key = parseSecretsKey(encodedKey);
     const database = await connectHausDatabase(devDatabaseUrl(repositoryRoot));
-    const provider = modelProviderFor(modelId);
     const connection = (await readRunnerConnections(database.db, key)).find(
         (candidate) => candidate.provider === provider
     );

@@ -137,7 +137,7 @@ describe('run thoughts', () => {
         ]);
     });
 
-    test('a Pi turn narrates a titled block, its shell, editor, and patch actions', () => {
+    test('a turn narrates a titled block, its shell, editor, and patch actions', () => {
         const run = harness();
         run.feed(
             { id: 'r1', type: 'reasoning-start' },
