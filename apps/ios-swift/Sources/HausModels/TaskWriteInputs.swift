@@ -151,3 +151,23 @@ public struct TaskUpdateInput: Encodable, Equatable, Sendable {
         case taskID = "taskId"
     }
 }
+
+/// `task.retryCheckout`: starts a Task whose repo would not open, with the repo
+/// or without it.
+public struct TaskRetryCheckoutInput: Encodable, Equatable, Sendable {
+    public let serverID: String
+    public let taskID: String
+    public let withoutRepo: Bool
+
+    public init(serverID: String, taskID: String, withoutRepo: Bool) {
+        self.serverID = serverID
+        self.taskID = taskID
+        self.withoutRepo = withoutRepo
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case serverID = "serverId"
+        case taskID = "taskId"
+        case withoutRepo
+    }
+}

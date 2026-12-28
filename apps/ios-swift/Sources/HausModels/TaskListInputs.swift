@@ -38,6 +38,8 @@ public enum TaskProcedures {
     public static let unarchive = HausProcedure<TaskArchiveInput, TaskMutationResult>.mutation("task.unarchive")
     public static let setFollow = HausProcedure<TaskSetFollowInput, TaskFollowReceipt>.mutation("task.setFollow")
     public static let update = HausProcedure<TaskUpdateInput, TaskMutationResult>.mutation("task.update")
+    public static let retryCheckout = HausProcedure<TaskRetryCheckoutInput, TaskMutationResult>.mutation("task.retryCheckout")
+    public static let checkouts = HausProcedure<TaskGetInput, TaskCheckouts>.query("taskCheckout.list")
     public static let get = HausProcedure<TaskGetInput, TaskDetail>.query("task.get")
     public static let list = HausProcedure<TaskListInput, [TaskRecord]>.query("task.list")
     public static let listActive = HausProcedure<ServerScopeInput, [TaskRecord]>.query("task.listActive")

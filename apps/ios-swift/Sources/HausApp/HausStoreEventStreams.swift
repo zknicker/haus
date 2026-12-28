@@ -67,6 +67,11 @@ extension HausStore {
             streamTask(stream, serverID: serverID) { (store, event: TaskFollowUpdatedEvent) in
                 await store.receive(.taskFollowUpdated(event), serverID: serverID)
             }
+        case .taskCheckoutsChanged:
+            streamTask(stream, serverID: serverID) { (store, event: TaskCheckoutsChangedEvent) in
+                guard event.serverID == serverID else { return }
+                await store.tasks.refreshCheckouts(taskID: event.taskID)
+            }
         case .agentLifecycle:
             streamTask(stream, serverID: serverID) { (store, event: AgentLifecycleEvent) in
                 store.handle(lifecycleEvent: event)

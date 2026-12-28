@@ -32,6 +32,21 @@ struct TasksModelTests {
         #expect(tasks.detailsByID.isEmpty)
     }
 
+    @Test("The newest checkouts read wins, and a Server switch forgets them all")
+    func checkoutsLand() throws {
+        let tasks = model()
+        let older = try tasks.beginCheckoutsRead(taskID: "task_1")
+        let newer = try tasks.beginCheckoutsRead(taskID: "task_1")
+        let checkouts = [TaskCheckout(branch: "haus/one", repo: "acme/app"), TaskCheckout(branch: nil, repo: "acme/docs")]
+
+        #expect(tasks.landCheckouts(checkouts, for: newer))
+        #expect(!tasks.landCheckouts([], for: older))
+        #expect(tasks.checkoutsByTaskID == ["task_1": checkouts])
+
+        tasks.reset()
+        #expect(tasks.checkoutsByTaskID.isEmpty)
+    }
+
     @Test("Active Tasks stay unknown until read, then hold what landed")
     func activeTasksLand() throws {
         let tasks = model()

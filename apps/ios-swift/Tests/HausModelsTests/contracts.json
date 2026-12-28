@@ -817,6 +817,22 @@
         "viewerUserId": "viewerUserId"
     },
     "serverUpdatedEventSchema": { "serverId": "serverId" },
+    "taskCheckoutsChangedEventSchema": {
+        "serverId": "serverId",
+        "taskId": "taskId"
+    },
+    "taskCheckoutsViewSchema": {
+        "checkouts": [
+            {
+                "branch": "branch",
+                "repo": "owner/name"
+            },
+            {
+                "branch": null,
+                "repo": "owner/name"
+            }
+        ]
+    },
     "taskDetailSchema": {
         "activity": "working",
         "agentId": "agentId",
@@ -891,6 +907,55 @@
         "serverId": "serverId",
         "taskId": "taskId"
     },
+    "taskListSchema": [
+        {
+            "activity": "working",
+            "agentId": "agentId",
+            "archivedAt": "2026-12-22T09:00:00.000Z",
+            "captainId": "captainId",
+            "chatId": "chatId",
+            "computerId": "computerId",
+            "createdAt": "2026-12-22T09:00:00.000Z",
+            "createdBy": {
+                "kind": "user",
+                "userId": "userId"
+            },
+            "description": "description",
+            "followed": true,
+            "id": "id",
+            "lastActivityAt": "2026-12-22T09:00:00.000Z",
+            "model": "model",
+            "origin": {
+                "chatId": "chatId",
+                "messageId": "messageId"
+            },
+            "parentTask": {
+                "id": "id",
+                "shortId": "k3mq7xta",
+                "title": "title",
+                "originSequence": 1
+            },
+            "projectId": "projectId",
+            "serverId": "serverId",
+            "shortId": "k3mq7xta",
+            "title": "title",
+            "titleCustom": true,
+            "updatedAt": "2026-12-22T09:00:00.000Z",
+            "version": 1,
+            "pullStatuses": [
+                {
+                    "additions": 1,
+                    "checks": "none",
+                    "deletions": 1,
+                    "deploymentFailed": true,
+                    "number": 1,
+                    "repository": "repository",
+                    "review": "none",
+                    "state": "draft"
+                }
+            ]
+        }
+    ],
     "taskSchema": {
         "activity": "working",
         "agentId": "agentId",

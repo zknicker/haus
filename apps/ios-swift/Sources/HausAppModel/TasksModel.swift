@@ -12,6 +12,8 @@ import OSLog
 @Observable
 public final class TasksModel {
     public internal(set) var detailsByID: [String: TaskDetail] = [:]
+    /// `taskCheckout.list`, by Task id.
+    public internal(set) var checkoutsByTaskID: [String: [TaskCheckout]] = [:]
     public internal(set) var unreadTasks: [ChatUnreadPreview]?
     /// `task.listActive`, the Home tab's active Tasks.
     public internal(set) var activeTasks: [TaskRecord]? {
@@ -31,6 +33,7 @@ public final class TasksModel {
     @ObservationIgnored let client: TRPCClient
     @ObservationIgnored let scope: ServerScope
     @ObservationIgnored var detailReads = ReadSequence<String>()
+    @ObservationIgnored var checkoutReads = ReadSequence<String>()
     @ObservationIgnored var unreadReads = ReadSequence<WholeList>()
     @ObservationIgnored var activeReads = ReadSequence<WholeList>()
     @ObservationIgnored var listReads = ReadSequence<WholeList>()
@@ -45,12 +48,14 @@ public final class TasksModel {
 
     public func reset() {
         detailsByID = [:]
+        checkoutsByTaskID = [:]
         unreadTasks = nil
         activeTasks = nil
         list = nil
         projects = nil
         listArchived = nil
         detailReads.reset()
+        checkoutReads.reset()
         unreadReads.reset()
         activeReads.reset()
         listReads.reset()
@@ -73,6 +78,25 @@ public final class TasksModel {
     public func landDetail(_ detail: TaskDetail, for read: ScopedRead<String>) -> Bool {
         guard scope.accepts(read, in: detailReads) else { return false }
         if detailsByID[read.key] != detail { detailsByID[read.key] = detail }
+        return true
+    }
+
+    // MARK: - Checkouts
+
+    public func reloadCheckouts(taskID: String) async throws {
+        let read = try beginCheckoutsRead(taskID: taskID)
+        let answer = try await client.call(TaskProcedures.checkouts, TaskGetInput(serverID: read.serverID, taskID: taskID))
+        landCheckouts(answer.checkouts, for: read)
+    }
+
+    public func beginCheckoutsRead(taskID: String) throws -> ScopedRead<String> {
+        try checkoutReads.begin(taskID, in: scope)
+    }
+
+    @discardableResult
+    public func landCheckouts(_ checkouts: [TaskCheckout], for read: ScopedRead<String>) -> Bool {
+        guard scope.accepts(read, in: checkoutReads) else { return false }
+        if checkoutsByTaskID[read.key] != checkouts { checkoutsByTaskID[read.key] = checkouts }
         return true
     }
 

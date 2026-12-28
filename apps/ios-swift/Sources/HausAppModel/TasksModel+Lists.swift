@@ -84,6 +84,11 @@ extension TasksModel {
                 group.addTask { await self.recoverDetails() }
                 group.addTask { await self.refreshHeldLists() }
             }
+            if projections.contains(.taskCheckouts) {
+                for taskID in checkoutsByTaskID.keys {
+                    group.addTask { await self.refreshCheckouts(taskID: taskID) }
+                }
+            }
             if projections.contains(.unreadTasks), unreadTasks != nil {
                 group.addTask { await self.logged { try await self.reloadUnreadTasks() } }
             }
@@ -91,6 +96,12 @@ extension TasksModel {
                 group.addTask { await self.logged { try await self.reloadProjects() } }
             }
         }
+    }
+
+    /// Refreshes a Task's checkouts, if this client holds them.
+    public func refreshCheckouts(taskID: String) async {
+        guard checkoutsByTaskID[taskID] != nil else { return }
+        await logged { try await reloadCheckouts(taskID: taskID) }
     }
 
     /// Refreshes the unread Task chats, keeping the previous snapshot when the
