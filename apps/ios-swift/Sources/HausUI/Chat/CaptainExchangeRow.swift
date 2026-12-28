@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What two Captains said to each other, folded into one outlined row that
-/// opens in place.
+/// opens in place, as wide as an Agent's longest bubble.
 struct CaptainExchangeRow<Line: View>: View {
     let exchange: CaptainExchange
     let isOpen: Bool
@@ -28,7 +28,7 @@ struct CaptainExchangeRow<Line: View>: View {
                 .padding(.trailing, TranscriptBubbleMetrics.horizontalPadding)
             }
         }
-        .frame(maxWidth: TranscriptBubbleMetrics.maxWidth, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .overlay {
             MessageBubble.shape(radius: radius)
                 .strokeBorder(HausPlatformColor.hairline)
@@ -48,14 +48,26 @@ struct CaptainExchangeRow<Line: View>: View {
                     if !isOpen { latest }
                     count
                 }
+            } else if isOpen {
+                title
             } else {
-                HStack(spacing: 8) {
-                    faces
-                    names.layoutPriority(1)
-                    latest
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .opacity(isOpen ? 0 : 1)
-                    count.fixedSize()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        faces
+                        names
+                        latest.frame(
+                            minWidth: 0,
+                            idealWidth: CaptainExchangeMetrics.latestWidth,
+                            maxWidth: .infinity,
+                            alignment: .leading
+                        )
+                        count
+                    }
+                    .frame(minHeight: lineHeight)
+                    VStack(alignment: .leading, spacing: 2) {
+                        title
+                        latest
+                    }
                 }
             }
         }
@@ -65,6 +77,15 @@ struct CaptainExchangeRow<Line: View>: View {
         .padding(.trailing, TranscriptBubbleMetrics.horizontalPadding)
         .frame(maxWidth: .infinity, minHeight: lineHeight + 2 * TranscriptBubbleMetrics.verticalPadding, alignment: .leading)
         .contentShape(.rect)
+    }
+
+    private var title: some View {
+        HStack(spacing: 8) {
+            faces
+            names.frame(maxWidth: .infinity, alignment: .leading)
+            count.fixedSize()
+        }
+        .frame(minHeight: lineHeight)
     }
 
     private var faces: some View {
@@ -115,6 +136,8 @@ struct CaptainExchangeRow<Line: View>: View {
 enum CaptainExchangeMetrics {
     static let faceSize: CGFloat = 20
     static let leadingPadding: CGFloat = 10
+    /// The least of the latest line worth showing beside the names.
+    static let latestWidth: CGFloat = 120
 }
 
 extension HausTextRole {

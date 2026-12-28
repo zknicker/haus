@@ -4,20 +4,22 @@ import SwiftUI
 /// finding the message under a finger, and landing on one of their messages.
 extension MessageTimelineView {
     func exchangeRow(_ exchange: CaptainExchange, entry: MessageTimelineEntry) -> some View {
-        CaptainExchangeRow(
-            exchange: exchange,
-            isOpen: exchange.isOpen(in: openLineIDs),
-            onToggle: { toggle(exchange, rowID: entry.id) },
-            line: { line in
-                messageRow(
-                    line.message,
-                    entry: entry,
-                    accessibilityActions: line.isReceived ? rowAccessibilityActions(for: line.message, style: .assistant) : .none,
-                    isExchangeLine: true
-                )
-                .reportsLiftFrame(line.id, to: lineFrames)
-            }
-        )
+        TranscriptBubbleColumn(edge: .leading, fills: true) {
+            CaptainExchangeRow(
+                exchange: exchange,
+                isOpen: exchange.isOpen(in: openLineIDs),
+                onToggle: { toggle(exchange, rowID: entry.id) },
+                line: { line in
+                    messageRow(
+                        line.message,
+                        entry: entry,
+                        accessibilityActions: line.isReceived ? rowAccessibilityActions(for: line.message, style: .assistant) : .none,
+                        isExchangeLine: true
+                    )
+                    .reportsLiftFrame(line.id, to: lineFrames)
+                }
+            )
+        }
     }
 
     private func toggle(_ exchange: CaptainExchange, rowID: String) {

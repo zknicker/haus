@@ -5,7 +5,8 @@ import UIKit
 
 /// A fenced code block: the App's secondary surface, the control corner, a
 /// header naming the language with a copy control, and lines that scroll
-/// sideways rather than wrap.
+/// sideways rather than wrap. Inside a bubble it takes the page's fill and ink,
+/// since its own fill is a Captain's bubble's.
 ///
 /// The text is fixed at its ideal size on both axes. A transcript cell is
 /// first laid out at UIKit's placeholder height before self-sizing gives it
@@ -18,6 +19,9 @@ struct RichMessageCodeBlockView: View {
     let text: String
     let textStyle: Font.TextStyle
 
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.pageSchemeUnderBubble) private var pageScheme
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             RichMessageCodeBlockHeader(
@@ -27,10 +31,11 @@ struct RichMessageCodeBlockView: View {
             RichMessageCodeBlockBody(text: text, textStyle: textStyle)
         }
         .background(
-            HausPlatformColor.inputSurface,
+            pageScheme == nil ? HausPlatformColor.inputSurface : HausPlatformColor.canvas,
             in: RoundedRectangle.haus(HausRadius.medium)
         )
         .clipShape(RoundedRectangle.haus(HausRadius.medium))
+        .environment(\.colorScheme, pageScheme ?? colorScheme)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
