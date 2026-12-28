@@ -60,6 +60,7 @@ extension TaskChatView {
                     editing: editing,
                     originLabel: startedBy?.origin == nil ? nil : startedBy?.place,
                     onOpenOrigin: onOpenOrigin,
+                    onOpenPullRequest: onOpenPullRequest,
                     onShowDetails: details == nil ? nil : { isDetailsPresented = true },
                     onRename: {
                         renameDraft = editing?.task.title ?? ""

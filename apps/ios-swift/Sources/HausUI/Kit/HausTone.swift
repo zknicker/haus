@@ -7,7 +7,7 @@ import AppKit
 #endif
 
 /// One sRGB value from the Haus palette, at an opacity.
-struct HausSwatch: Equatable, Sendable {
+struct HausSwatch: Hashable, Sendable {
     let rgb: UInt32
     let opacity: Double
 
@@ -22,7 +22,7 @@ struct HausSwatch: Equatable, Sendable {
 }
 
 /// A palette color that follows the color scheme: one swatch for dark, one for light.
-struct HausTone: Equatable, Sendable {
+struct HausTone: Hashable, Sendable {
     let dark: HausSwatch
     let light: HausSwatch
 

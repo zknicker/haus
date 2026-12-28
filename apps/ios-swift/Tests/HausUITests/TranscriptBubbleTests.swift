@@ -33,6 +33,21 @@ struct TranscriptBubbleTests {
         #expect(TranscriptTint.selfScheme(nil) == .dark)
     }
 
+    @Test(arguments: ["#F5D90A", "#00FFFF", "#8E4EC6"])
+    func codeInTheViewersBubbleIsADarkerShadeOfIt(hex: String) {
+        let tint = AgentTint(hex: hex)
+        let fill = TranscriptTint.selfFill(tint).light.oklabLightness
+        let code = TranscriptTint.selfCodeFill(tint).light.oklabLightness
+
+        #expect(abs(fill - code - 0.065) < 0.01)
+    }
+
+    @Test func codeInANearBlackBubbleIsLighter() {
+        let code = TranscriptTint.selfCodeFill(AgentTint(hex: "#000000")).light
+
+        #expect(abs(code.oklabLightness - 0.18) < 0.01)
+    }
+
     @Test func aPeersBubbleIsAQuietWashOfTheTint() {
         let peer = TranscriptTint.peerFill(AgentTint(hex: "#E5484D"))
         let neutral = HausDesignTokens.defaultFill

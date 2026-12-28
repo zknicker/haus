@@ -123,7 +123,13 @@ export async function seedServerDemoTasks(
         serverId: input.serverId,
         tasks: [
             {
-                conversation: [{ author: crew, content: 'Crop holds square on every size.' }],
+                conversation: [
+                    {
+                        author: crew,
+                        content:
+                            'Crop holds square on every size. `clampCrop` now rounds both sides together:\n\n```ts\nconst side = Math.round(Math.min(width, height));\nreturn { height: side, width: side };\n```',
+                    },
+                ],
                 ...fromShip,
                 title: 'Square the crop handles',
             },

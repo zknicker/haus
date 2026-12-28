@@ -102,9 +102,39 @@ extension HausStore {
                 visualBody: parsed.visuals,
                 cause: message.cause.flatMap(MessageCausePresentation.init),
                 channelPosts: message.channelPosts,
+                captainPosts: captainPostPresentations(message),
                 tasks: tasksByOrigin[message.id] ?? [],
                 decision: message.body?.decision.map { decisionCard($0, page: page) },
                 runID: message.runID
+            )
+        }
+    }
+
+    /// What a message in a Captain's chat led that Captain to say to others.
+    private func captainPostPresentations(_ message: ChatMessage) -> [CaptainPostPresentation] {
+        guard let ownerID = chatsByID[message.chatID]?.captainID,
+              let owner = actorPresentation(agentID: ownerID, userID: nil)
+        else { return [] }
+        return message.channelPosts.compactMap { post in
+            guard let captain = post.captain else { return nil }
+            let agent = agentsByID[captain.agentID]
+            let parsed = parsedBody(id: post.messageID, content: captain.content, chatID: post.chatID)
+            return CaptainPostPresentation(
+                recipient: MessageAuthorPresentation(
+                    id: captain.agentID,
+                    name: agent?.displayName ?? post.channelName,
+                    avatarURL: resolvedAvatarURL(agent?.avatarURL),
+                    kind: .captain,
+                    tint: agentTint(agentID: captain.agentID)
+                ),
+                message: MessagePresentation(
+                    id: post.messageID,
+                    author: owner,
+                    content: parsed.body,
+                    createdAt: captain.createdAt,
+                    richBlocks: parsed.richBlocks,
+                    visualBody: parsed.visuals
+                )
             )
         }
     }

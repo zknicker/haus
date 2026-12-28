@@ -97,7 +97,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public let titleCustom: Bool
     public let activity: TaskActivity
     /// The reader follows the Task, which puts it in My tasks.
-    public let followed: Bool
+    public private(set) var followed: Bool
     public let archivedAt: Date?
     public let agentID: String?
     public let captainID: String?
@@ -105,6 +105,8 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public let computerID: String?
     public let model: String?
     public let origin: TaskOrigin?
+    /// The Task whose agent started this one.
+    public let parentTask: TaskParent?
     public let projectID: String
     public let serverID: String
     public let version: Int
@@ -112,6 +114,8 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
     public let updatedAt: Date
     public let createdBy: TaskActor
     public let description: String
+    /// What a list read says of the Task's pull requests; no other read carries it.
+    public private(set) var pullStatuses: [TaskPullStatus]?
 
     public init(
         id: String,
@@ -127,13 +131,15 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         computerID: String? = nil,
         model: String? = nil,
         origin: TaskOrigin? = nil,
+        parentTask: TaskParent? = nil,
         projectID: String,
         serverID: String,
         version: Int,
         createdAt: Date,
         updatedAt: Date,
         createdBy: TaskActor,
-        description: String = ""
+        description: String = "",
+        pullStatuses: [TaskPullStatus]? = nil
     ) {
         self.id = id
         self.shortID = shortID
@@ -148,6 +154,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         self.computerID = computerID
         self.model = model
         self.origin = origin
+        self.parentTask = parentTask
         self.projectID = projectID
         self.serverID = serverID
         self.version = version
@@ -155,18 +162,23 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         self.updatedAt = updatedAt
         self.createdBy = createdBy
         self.description = description
+        self.pullStatuses = pullStatuses
     }
 
     public var isArchived: Bool { archivedAt != nil }
 
     public func replacing(followed: Bool) -> TaskRecord {
-        TaskRecord(
-            id: id, shortID: shortID, title: title, titleCustom: titleCustom, activity: activity,
-            followed: followed, archivedAt: archivedAt, agentID: agentID,
-            captainID: captainID, chatID: chatID, computerID: computerID, model: model, origin: origin,
-            projectID: projectID, serverID: serverID, version: version, createdAt: createdAt,
-            updatedAt: updatedAt, createdBy: createdBy, description: description
-        )
+        var next = self
+        next.followed = followed
+        return next
+    }
+
+    /// This record over the `held` list row it replaces: a write's answer
+    /// carries no pull requests, so the row keeps the ones it read.
+    public func keepingPullStatuses(of held: TaskRecord) -> TaskRecord {
+        var next = self
+        next.pullStatuses = pullStatuses ?? held.pullStatuses
+        return next
     }
 
     /// The web App's `orderTasksForPage`: newest first by when each started,
@@ -197,6 +209,7 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         case computerID = "computerId"
         case model
         case origin
+        case parentTask
         case projectID = "projectId"
         case serverID = "serverId"
         case version
@@ -204,6 +217,21 @@ public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
         case updatedAt
         case createdBy
         case description
+        case pullStatuses
+    }
+}
+
+/// The Task whose agent started another one.
+public struct TaskParent: Codable, Hashable, Sendable {
+    public let id: String
+    public let title: String
+    /// Where the origin message sits in this Task's chat; nil when it is not there.
+    public let originSequence: Int?
+
+    public init(id: String, title: String, originSequence: Int? = nil) {
+        self.id = id
+        self.title = title
+        self.originSequence = originSequence
     }
 }
 

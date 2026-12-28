@@ -5,41 +5,43 @@ import HausModels
 /// in force has loaded, so the tab stays blank rather than empty.
 public struct TaskListContent: Sendable {
     public let tasks: [TaskRecord]?
-    /// Project names, by Project id.
-    public let projectNames: [String: String]
-    /// Machine names, by Computer id.
-    public let machineNames: [String: String]
-    /// Model labels, by model id.
-    public let modelLabels: [String: String]
+    /// The Projects its rows name, by Project id.
+    public let projects: [String: TaskListProject]
     public let unreadTaskIDs: Set<String>
-    /// Who started each Task, by its `createdBy`.
+    /// Who created each Task, by its `createdBy`.
     public let starters: [TaskActor: TaskStarter]
-    /// The Machine shows on a row only when the list spans several.
-    let showsMachines: Bool
 
     public init(
         tasks: [TaskRecord]?,
-        projectNames: [String: String] = [:],
-        machineNames: [String: String] = [:],
-        modelLabels: [String: String] = [:],
+        projects: [String: TaskListProject] = [:],
         unreadTaskIDs: Set<String> = [],
         starters: [TaskActor: TaskStarter] = [:]
     ) {
         self.tasks = tasks
-        self.projectNames = projectNames
-        self.machineNames = machineNames
-        self.modelLabels = modelLabels
+        self.projects = projects
         self.unreadTaskIDs = unreadTaskIDs
         self.starters = starters
-        showsMachines = Set((tasks ?? []).compactMap(\.computerID)).count > 1
     }
+}
 
-    /// The desktop row's facts: the Project, the model, the Machine when the
-    /// list spans several, then the age.
-    func metaPieces(_ task: TaskRecord, now: Date) -> [String] {
-        let model = task.model.map { modelLabels[$0] ?? $0 }
-        let machine = showsMachines ? task.computerID.flatMap { machineNames[$0] } : nil
-        return [projectNames[task.projectID], model, machine, HausCompactRelativeTime.label(for: task.createdAt, now: now)]
-            .compactMap(\.self)
+/// A Project as a Task row's badge draws it.
+public struct TaskListProject: Hashable, Sendable {
+    public let name: String
+    public let appearance: ProjectAppearance
+
+    public init(name: String, appearance: ProjectAppearance) {
+        self.name = name
+        self.appearance = appearance
+    }
+}
+
+/// The one Captain the Tasks tab is narrowed to.
+public struct TaskCaptainFilter: Hashable, Sendable {
+    public let captainID: String
+    public let name: String
+
+    public init(captainID: String, name: String) {
+        self.captainID = captainID
+        self.name = name
     }
 }

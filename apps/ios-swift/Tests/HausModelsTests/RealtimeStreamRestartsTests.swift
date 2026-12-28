@@ -12,7 +12,7 @@ final class RealtimeStreamRestartsTests: XCTestCase {
             "chat.onMessageCreated", "chat.onMessageReactionUpdated", "chat.onRead",
             "chat.onLifecycle",
             "claim.onChanged", "decision.onChanged", "task.onCreated",
-            "task.onUpdated", "task.onFollowUpdated", "agent.onLifecycle", "agent.onActivity",
+            "task.onUpdated", "task.onFollowUpdated", "taskCheckout.onChanged", "agent.onLifecycle", "agent.onActivity",
             "computer.onUpdated", "server.onUpdated", "project.onUpdated", "artifact.onUpdated",
         ])
     }
@@ -151,6 +151,7 @@ final class RealtimeStreamRestartsTests: XCTestCase {
         XCTAssertEqual(RealtimeStream.taskCreated.ownedProjections, [.taskDetails, .unreadTasks])
         XCTAssertEqual(RealtimeStream.taskUpdated.ownedProjections, [.taskDetails, .unreadTasks])
         XCTAssertEqual(RealtimeStream.taskFollowUpdated.ownedProjections, [.unreadTasks])
+        XCTAssertEqual(RealtimeStream.taskCheckoutsChanged.ownedProjections, [.taskCheckouts])
         XCTAssertEqual(RealtimeStream.chatLifecycle.ownedProjections, [.chatList])
         XCTAssertEqual(RealtimeStream.agentLifecycle.ownedProjections, [.agentAvailability])
         XCTAssertEqual(RealtimeStream.agentActivity.ownedProjections, [.agentActivity])

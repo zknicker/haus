@@ -35,6 +35,7 @@ final class HausStore {
     let projects: ProjectsModel
     let drive: DriveModel
     let settingsModel: SettingsModel
+    let browserSites: BrowserSitesModel
     // Everything the memoized Chat projections read that no model owns yet is
     // stored here and published through the accessors under "Projected Server
     // state" below.
@@ -148,6 +149,7 @@ final class HausStore {
         projects = ProjectsModel(client: client, scope: scope)
         drive = DriveModel(client: client, scope: scope)
         settingsModel = SettingsModel(client: client, scope: scope)
+        browserSites = BrowserSitesModel(client: client, scope: scope)
         connectModelChanges()
     }
 

@@ -61,14 +61,20 @@ public final class SettingsModel {
         return true
     }
 
+    /// Reads the Devices again, keeping the held list when the read fails.
+    public func reloadComputers() async throws {
+        let read = try beginComputersRead()
+        landComputers(try await readComputers(serverID: read.serverID), for: read)
+    }
+
+    private func readComputers(serverID: String) async throws -> [ComputerSummary] {
+        try await client.query("computer.list", input: ServerScopeInput(serverID: serverID))
+    }
+
     private func loadComputers() async {
         guard let read = try? beginComputersRead() else { return }
         do {
-            let loaded: [ComputerSummary] = try await client.query(
-                "computer.list",
-                input: ServerScopeInput(serverID: read.serverID)
-            )
-            landComputers(loaded, for: read)
+            landComputers(try await readComputers(serverID: read.serverID), for: read)
         } catch {
             landComputers(nil, for: read)
             Self.logger.debug("Computer snapshot unavailable: \(error.localizedDescription, privacy: .public)")

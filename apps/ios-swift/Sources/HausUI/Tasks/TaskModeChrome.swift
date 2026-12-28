@@ -8,11 +8,18 @@ public struct TaskModeChromePresentation {
     public let editing: TaskChatEditing?
     public let originLabel: String?
     public let onOpenOrigin: () -> Void
+    public let onOpenPullRequest: (PullRequestReading) -> Void
 
-    public init(editing: TaskChatEditing?, originLabel: String?, onOpenOrigin: @escaping () -> Void) {
+    public init(
+        editing: TaskChatEditing?,
+        originLabel: String?,
+        onOpenOrigin: @escaping () -> Void,
+        onOpenPullRequest: @escaping (PullRequestReading) -> Void
+    ) {
         self.editing = editing
         self.originLabel = originLabel
         self.onOpenOrigin = onOpenOrigin
+        self.onOpenPullRequest = onOpenPullRequest
     }
 }
 
@@ -40,6 +47,7 @@ private struct TaskModeChrome: ViewModifier {
                             editing: chrome.editing,
                             originLabel: chrome.originLabel,
                             onOpenOrigin: chrome.onOpenOrigin,
+                            onOpenPullRequest: chrome.onOpenPullRequest,
                             onShowDetails: nil,
                             onRename: {
                                 renameDraft = chrome.editing?.task.title ?? ""

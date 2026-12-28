@@ -13,6 +13,8 @@ public enum RealtimeStream: String, CaseIterable, Hashable, Sendable {
     case taskCreated = "task.onCreated"
     case taskUpdated = "task.onUpdated"
     case taskFollowUpdated = "task.onFollowUpdated"
+    /// A Task opened, closed or switched a checkout on its Machine.
+    case taskCheckoutsChanged = "taskCheckout.onChanged"
     case agentLifecycle = "agent.onLifecycle"
     case agentActivity = "agent.onActivity"
     /// Attachment, inventory, or update progress. A Computer attaching is
@@ -38,7 +40,8 @@ public enum RealtimeStream: String, CaseIterable, Hashable, Sendable {
         case .agentUpdated, .agentExecutionJournal, .modelConnectionsUpdated:
             false
         case .messageCreated, .messageReactionUpdated, .chatRead, .chatLifecycle,
-             .claimChanged, .decisionChanged, .taskCreated, .taskUpdated, .taskFollowUpdated, .agentLifecycle,
+             .claimChanged, .decisionChanged, .taskCreated, .taskUpdated, .taskFollowUpdated,
+             .taskCheckoutsChanged, .agentLifecycle,
              .agentActivity, .computerUpdated, .serverUpdated, .projectUpdated, .artifactUpdated:
             true
         }
@@ -69,6 +72,8 @@ public enum RealtimeStream: String, CaseIterable, Hashable, Sendable {
             [.taskDetails, .unreadTasks]
         case .taskFollowUpdated:
             [.unreadTasks]
+        case .taskCheckoutsChanged:
+            [.taskCheckouts]
         case .agentLifecycle:
             [.agentAvailability]
         case .agentActivity:
@@ -109,6 +114,8 @@ public enum RealtimeProjection: Hashable, Sendable, CaseIterable {
     /// `server.list`: the active Server's name and the viewer's Servers.
     case serverList
     case taskDetails
+    /// Every held `taskCheckout.list`.
+    case taskCheckouts
     case unreadTasks
     /// `decision.listOpen`, once loaded.
     case openDecisions

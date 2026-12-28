@@ -20,6 +20,7 @@ public enum HausIconName: String, CaseIterable, Sendable {
     case archive = "ArchiveIcon"
     case arrowDown = "ArrowDown01Icon"
     case attachment = "Attachment01Icon"
+    case browser = "BrowserIcon"
     case calendar = "Calendar03Icon"
     case camera = "Camera01Icon"
     /// App and plugin references — the App draws both with the same plug.
@@ -34,6 +35,7 @@ public enum HausIconName: String, CaseIterable, Sendable {
     case complete = "CheckmarkCircle02Icon"
     case computer = "ComputerIcon"
     case description = "TextAlignLeftIcon"
+    case disconnected = "Unlink02Icon"
     case document = "File01Icon"
     case email = "Mail01Icon"
     case folder = "Folder01Icon"
@@ -58,6 +60,8 @@ public enum HausIconName: String, CaseIterable, Sendable {
     case pullRequest = "GitPullRequestIcon"
     case reminder = "Clock01Icon"
     case search = "Search01Icon"
+    /// Leads the name of a chat a message led to.
+    case sentTo = "ArrowTurnDownIcon"
     // Not `ArrowUp01Icon`, which is a bare chevron: the family numbers its
     // arrows by shape, not by weight, and only `02` carries a shaft.
     case send = "ArrowUp02Icon"

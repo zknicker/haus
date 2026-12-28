@@ -1,3 +1,4 @@
+import HausModels
 import SwiftUI
 
 /// How a transcript lays out its rows, chosen by the place it shows.
@@ -22,6 +23,9 @@ public struct TranscriptStyle: Hashable, Sendable {
     var showsPeerNames = true
     /// Whether the owning Captain's bubbles carry its avatar and name.
     var showsOwnerIdentity = true
+    /// The Captain whose chat this is. What it and another Captain say to each
+    /// other folds into one row there (`CaptainExchange`).
+    var exchangeOwner: MessageAuthorPresentation?
 
     /// Every place but a Task chat.
     public static let bubbles = TranscriptStyle(layout: .bubbles)
@@ -57,6 +61,24 @@ public struct TranscriptStyle: Hashable, Sendable {
         return style
     }
 
+    func foldingExchanges(of owner: AgentPresentation) -> Self {
+        var style = self
+        style.exchangeOwner = MessageAuthorPresentation(
+            id: owner.id,
+            name: owner.name,
+            avatarURL: owner.avatarURL,
+            kind: .captain,
+            tint: owner.tint
+        )
+        return style
+    }
+
+    /// The links under a message: every chat it led to, but not the Captains
+    /// whose exchange already has a row here.
+    func links(of message: MessagePresentation) -> [MessageChannelPost] {
+        exchangeOwner == nil ? message.channelPosts : message.channelPosts.filter { $0.captain == nil }
+    }
+
     /// Whether a Captain's bubble carries its avatar and name.
     func labelsCaptain(of message: MessagePresentation) -> Bool {
         showsOwnerIdentity || message.author.id != ownerAgentID
@@ -82,4 +104,6 @@ extension EnvironmentValues {
     /// True inside the viewer's own bubble, whose words take the ink its fill
     /// calls for.
     @Entry var isOnBubbleInk = false
+    /// What code sits on, a block or a span.
+    @Entry var codeFill = TranscriptTint.codeFill
 }

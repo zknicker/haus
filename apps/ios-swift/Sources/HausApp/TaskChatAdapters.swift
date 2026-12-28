@@ -43,11 +43,14 @@ extension HausStore {
         tasks.record(taskID: taskID)?.origin
     }
 
-    /// The Task's Started by: the origin message's author and its place,
+    /// The Task's Started by: the Task that started it, else the origin message's author and its place,
     /// or with no origin the creator alone. Until the origin message is in
     /// the cache the creator stands in for its author.
     func taskStartedBy(taskID: String) -> TaskStartedByPresentation? {
         guard let task = tasks.record(taskID: taskID) else { return nil }
+        if let parent = task.parentTask {
+            return TaskStartedByPresentation(person: parent.title, avatarURL: nil, place: nil, origin: nil, opens: true)
+        }
         guard let origin = task.origin else {
             let creator = actorPresentation(agentID: task.createdBy.agentID, userID: task.createdBy.userID)
             return creator.map { TaskStartedByPresentation(person: $0.name, avatarURL: $0.avatarURL, place: nil, origin: nil) }

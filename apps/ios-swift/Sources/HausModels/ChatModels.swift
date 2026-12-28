@@ -117,13 +117,19 @@ public typealias ChatDetail = ChatSummary
 public struct MessageChannelPost: Codable, Hashable, Sendable {
     public struct Captain: Codable, Hashable, Sendable {
         public let agentID: String
+        public let content: String
+        public let createdAt: Date
 
-        public init(agentID: String) {
+        public init(agentID: String, content: String, createdAt: Date) {
             self.agentID = agentID
+            self.content = content
+            self.createdAt = createdAt
         }
 
         enum CodingKeys: String, CodingKey {
             case agentID = "agentId"
+            case content
+            case createdAt
         }
     }
 

@@ -41,6 +41,7 @@ extension HausStore {
         } catch is CancellationError {
             return
         } catch {
+            content.setJournalUnreadable(runID: runID)
             Self.logger.warning("Task run journal failed: \(error.localizedDescription, privacy: .public)")
         }
     }

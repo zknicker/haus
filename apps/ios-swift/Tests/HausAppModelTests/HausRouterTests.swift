@@ -155,6 +155,21 @@ struct HausRouterTests {
         #expect(!router.showsAskAnything)
     }
 
+    @Test("A Captain's Tasks open over its profile at the Tasks tab's root, among every active Task")
+    func captainTasks() {
+        let router = HausRouter()
+        router.open(.task(taskID: "task_1"), from: .outside)
+        router.selectedTab = .home
+        router.openCaptainProfile("agt_forge")
+        router.showTasks(captainID: "agt_forge")
+
+        #expect(router.selectedTab == .tasks)
+        #expect(router.path(.tasks).isEmpty)
+        #expect(router.sheet == nil)
+        #expect(router.tasksView == .all)
+        #expect(router.tasksCaptainID == "agt_forge")
+    }
+
     @Test("Switching Servers resets every stack; adopting the first Server does not")
     func serverSwitchResets() {
         let router = HausRouter()
@@ -163,12 +178,14 @@ struct HausRouterTests {
         #expect(router.path(.tasks) == [.task(taskID: "task_1")])
         router.present(.newProject)
         router.tasksView = .archived
+        router.tasksCaptainID = "agt_forge"
         router.adopt(serverID: "srv_a")
         #expect(router.sheet == .newProject)
         router.adopt(serverID: "srv_b")
         #expect(router.paths.isEmpty)
         #expect(router.sheet == nil)
         #expect(router.tasksView == .mine)
+        #expect(router.tasksCaptainID == nil)
         #expect(router.selectedTab == .tasks)
     }
 

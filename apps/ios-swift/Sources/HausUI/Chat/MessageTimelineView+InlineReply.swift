@@ -49,21 +49,27 @@ extension MessageTimelineView {
         }
         historyRevealTarget = nil
         scrollTargetMessageID = nil
-        reveal = TranscriptReveal(token: UUID(), id: messageID, animated: animated)
-        if case .message = target { highlightedMessageID = messageID }
+        if case .message = target {
+            land(on: messageID, animated: animated, focuses: true)
+            highlightedMessageID = messageID
+        } else {
+            land(on: messageID, animated: animated, focuses: false)
+        }
     }
 }
 
 extension MessageTimelineView {
     /// The lifted message's actions for VoiceOver, which cannot reach the
     /// row's long press.
-    func rowAccessibilityActions(for entry: MessageTimelineEntry) -> MessageRowAccessibilityActions {
-        let message = entry.message
-        return .forMessage(
+    func rowAccessibilityActions(
+        for message: MessagePresentation,
+        style: TranscriptStyle
+    ) -> MessageRowAccessibilityActions {
+        .forMessage(
             message,
             canReplyInline: allowsInlineReplies,
             onReact: allowsReactions
-                ? { $liftTarget.setWithoutAnimation(MessageLiftTarget(message: message, style: entry.style)) }
+                ? { $liftTarget.setWithoutAnimation(MessageLiftTarget(message: message, style: style)) }
                 : nil,
             onReply: { onSelectInlineReply(message) },
             onViewTurnDetails: onViewTurnDetails.map { open in { open(message) } }

@@ -63,6 +63,7 @@ export const hausUITokens: DesignToken[] = [
     { kind: 'length', name: '--spacing', swift: 'spacing' },
     { kind: 'length', name: '--transcript-bubble-padding-block', swift: 'bubblePaddingBlock' },
     { kind: 'length', name: '--transcript-bubble-padding-inline', swift: 'bubblePaddingInline' },
+    { kind: 'fraction', name: '--inline-code-tint', swift: 'inlineCodeTint' },
     { kind: 'fraction', name: '--transcript-name-ink', swift: 'transcriptNameInk' },
     { kind: 'fraction', name: '--transcript-peer-tint', swift: 'transcriptPeerTint' },
     {

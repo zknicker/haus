@@ -65,24 +65,12 @@ struct TaskListTests {
         #expect(!TaskListView.mine.isArchived)
     }
 
-    @Test func theMetaLineReadsProjectModelAndAgeAndTheMachineOnlyWhenTheListSpansSeveral() {
-        let one = task("t", hoursAgo: 2)
-        let names = (projects: ["chat_product": "#product"], machines: ["cmp_1": "Studio", "cmp_2": "Mini"])
-        let single = TaskListContent(
-            tasks: [one],
-            projectNames: names.projects,
-            machineNames: names.machines,
-            modelLabels: ["gpt-5": "GPT-5"]
-        )
-        let spanning = TaskListContent(
-            tasks: [one, task("u", computerID: "cmp_2")],
-            projectNames: names.projects,
-            machineNames: names.machines,
-            modelLabels: ["gpt-5": "GPT-5"]
-        )
+    @Test func aCaptainFilterKeepsOnlyTheTasksThatCaptainOwns() {
+        let tasks = [task("forge", captainID: "agt_forge"), task("zero", captainID: "agt_zero"), task("none")]
 
-        #expect(single.metaPieces(one, now: now) == ["#product", "GPT-5", "2h"])
-        #expect(spanning.metaPieces(one, now: now) == ["#product", "GPT-5", "Studio", "2h"])
+        #expect(TaskListSections.sections(tasks, view: .all, captainID: "agt_forge").flatMap(\.tasks).map(\.id) == ["forge"])
+        #expect(TaskListSections.sections(tasks, view: .all).flatMap(\.tasks).count == 3)
+        #expect(TaskListSections.sections(tasks, view: .all, captainID: "agt_gone").isEmpty)
     }
 
     @Test func aDiscSaysArchivedOrTheActivity() {
@@ -99,7 +87,7 @@ struct TaskListTests {
         activity: TaskActivity = .idle,
         followed: Bool = false,
         createdBy: TaskActor = .user(userID: "user_me"),
-        computerID: String = "cmp_1"
+        captainID: String? = nil
     ) -> TaskRecord {
         let createdAt = now.addingTimeInterval(-hoursAgo * 3_600)
         return TaskRecord(
@@ -109,7 +97,8 @@ struct TaskListTests {
             activity: activity,
             followed: followed,
             archivedAt: archivedHoursAgo.map { now.addingTimeInterval(-$0 * 3_600) },
-            computerID: computerID,
+            captainID: captainID,
+            computerID: "cmp_1",
             model: "gpt-5",
             projectID: "chat_product",
             serverID: "srv",

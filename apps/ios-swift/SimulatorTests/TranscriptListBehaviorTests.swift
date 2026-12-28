@@ -163,6 +163,8 @@ final class TranscriptListBehaviorTests: XCTestCase {
 
     @MainActor
     final class Model: ObservableObject {
+        @Published var reveal: TranscriptReveal?
+        @Published var topHold: TranscriptTopHold?
         @Published var items: [Row]
         @Published var bottomInset: CGFloat
         @Published var isNearNewest = true
@@ -186,7 +188,8 @@ final class TranscriptListBehaviorTests: XCTestCase {
                         ? items.last?.behavior ?? .stay
                         : .stay
                 },
-                reveal: nil,
+                reveal: model.reveal,
+                topHold: model.topHold,
                 isNearNewest: $model.isNearNewest,
                 row: { row in Color.gray.frame(height: row.height) },
                 accessory: { EmptyView() }

@@ -30,7 +30,8 @@ struct TranscriptRowGrouping: Equatable {
         _ message: MessagePresentation,
         after previous: MessagePresentation?,
         style: TranscriptStyle = .bubbles,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        joinsPrevious: Bool = true
     ) {
         let parentID = message.inlineReply?.id
         let startsDay = previous.map {
@@ -42,7 +43,8 @@ struct TranscriptRowGrouping: Equatable {
         case .bubbles:
             divider = startsDay ? .day : nil
             let sameAuthorNearby = previous.map {
-                !startsDay
+                joinsPrevious
+                    && !startsDay
                     && $0.author.id == message.author.id
                     && $0.author.kind == message.author.kind
                     && message.createdAt.timeIntervalSince($0.createdAt) <= Self.continuationWindow

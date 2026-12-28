@@ -6,7 +6,7 @@ import UIKit
 #endif
 
 /// The Task chat's `…` menu, as the web App's Task menu: rename, copy its
-/// reference, follow, archive or restore, and the jump to where it started.
+/// reference, follow, open a pull request, archive or restore, and the jump to where it started.
 /// Each pick hands its write to `run`, which reports a refusal. With custom
 /// chrome it wears the two-line glyph of a Chat's header menu, and the bar
 /// draws its circle, as it does the back button's; a `GlassChromeMenu` there
@@ -16,6 +16,7 @@ struct TaskChatMenu: View {
     /// Where the Task started, such as "#product", or nil when it is not known.
     let originLabel: String?
     let onOpenOrigin: () -> Void
+    let onOpenPullRequest: (PullRequestReading) -> Void
     let onShowDetails: (() -> Void)?
     let onRename: () -> Void
     let run: (@escaping () async throws -> Void) -> Void
@@ -39,6 +40,7 @@ struct TaskChatMenu: View {
             editing: editing,
             originLabel: originLabel,
             onOpenOrigin: onOpenOrigin,
+            onOpenPullRequest: onOpenPullRequest,
             onShowDetails: onShowDetails,
             onRename: onRename,
             run: run
@@ -50,6 +52,7 @@ private struct TaskChatMenuItems: View {
     let editing: TaskChatEditing?
     let originLabel: String?
     let onOpenOrigin: () -> Void
+    let onOpenPullRequest: (PullRequestReading) -> Void
     let onShowDetails: (() -> Void)?
     let onRename: () -> Void
     let run: (@escaping () async throws -> Void) -> Void
@@ -69,11 +72,14 @@ private struct TaskChatMenuItems: View {
                     Button("Copy reference", systemImage: "link") { copy(editing.task) }
                     if editing.canWrite {
                         Button(
-                            editing.isFollowed ? "Stop following" : "Follow",
+                            editing.followTitle,
                             systemImage: editing.isFollowed ? "bell.slash" : "bell"
                         ) {
                             run { try await editing.setFollow(!editing.isFollowed) }
                         }
+                    }
+                    ForEach(editing.pullRequests) { pull in
+                        Button(pull.menuTitle, systemImage: "arrow.triangle.pull") { onOpenPullRequest(pull) }
                     }
                 }
                 if editing.canWrite {

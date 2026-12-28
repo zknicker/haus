@@ -10,10 +10,12 @@ import {
     webFetch,
     webSearch,
 } from './seed-task-showcase-calls.ts';
+import type { ShowcaseCheckout } from './seed-task-showcase-checkouts.ts';
 import type { ShowcaseEntry } from './seed-task-showcase-runs.ts';
 
 export interface ShowcaseTask {
     readonly captain: 'blippy' | 'tiny';
+    readonly checkouts?: readonly ShowcaseCheckout[];
     readonly conversationTokens?: number;
     readonly delivery?: 'failed' | 'live' | 'no-repo' | 'stopped';
     readonly entries: readonly ShowcaseEntry[];
@@ -55,6 +57,10 @@ export const liveTask: ShowcaseTask = {
 
 export const finishedTask: ShowcaseTask = {
     captain: 'blippy',
+    checkouts: [
+        { branch: 'haus/inbox-shortcuts', repo: showcaseRepository },
+        { branch: null, repo: 'zknicker/haus-docs' },
+    ],
     conversationTokens: 182_000,
     entries: [
         {

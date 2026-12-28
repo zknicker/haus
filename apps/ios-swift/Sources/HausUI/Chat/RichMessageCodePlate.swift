@@ -15,6 +15,7 @@ import UIKit
 /// instead.
 extension RichReferenceLayoutManager {
     func drawCodePlate(
+        fill: HausTone,
         characterRange: NSRange,
         origin: CGPoint,
         container: NSTextContainer,
@@ -22,7 +23,7 @@ extension RichReferenceLayoutManager {
     ) {
         let glyphs = glyphRange(forCharacterRange: characterRange, actualCharacterRange: nil)
         context.saveGState()
-        context.setFillColor(RichReferenceChipInk.codeGround.cgColor)
+        context.setFillColor(UIColor(fill.color).cgColor)
         enumerateLineFragments(forGlyphRange: glyphs) { [weak self] _, _, _, lineGlyphs, _ in
             guard let self else { return }
             let shared = NSIntersectionRange(glyphs, lineGlyphs)

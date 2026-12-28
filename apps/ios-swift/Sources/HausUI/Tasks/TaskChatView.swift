@@ -1,11 +1,13 @@
+import HausModels
 import SwiftUI
 
 public struct TaskChatView: View {
     let header: TaskChatHeaderPresentation?
     let startedBy: TaskStartedByPresentation?
-    /// Started by, Status, Machine and Model, behind the `…` menu's Details.
+    /// The Task's Details and Setup, behind the `…` menu's Details.
     let details: TaskDetailsPresentation?
     let onOpenOrigin: () -> Void
+    let onOpenPullRequest: (PullRequestReading) -> Void
     private let messageProvider: () -> [MessagePresentation]
     private let isLoaded: Bool
     private let isConnected: Bool
@@ -29,6 +31,8 @@ public struct TaskChatView: View {
     let taskAgentID: String?
     /// The run `task.get` says the Task's agent is on now.
     let taskActiveRunID: String?
+    /// What a failed run's notice says and does; nil leaves it without buttons.
+    let recovery: TaskRunRecovery?
     /// The Task agent's colour, which fills the viewer's bubbles.
     private let taskAgentTint: AgentTint?
 
@@ -49,6 +53,8 @@ public struct TaskChatView: View {
     @State var runContent = TaskRunsContent()
     @State var expandedStretchIDs: Set<String> = []
     @State var expandedStepIDs: Set<String> = []
+    @State var expandedFailureRunIDs: Set<String> = []
+    @State var isRetryingCheckout = false
     @State var isStopping = false
     @State var stopFailure: String?
     @Environment(\.reactionStickers) var reactionBoard
@@ -74,6 +80,7 @@ public struct TaskChatView: View {
         startedBy: TaskStartedByPresentation?,
         details: TaskDetailsPresentation? = nil,
         onOpenOrigin: @escaping () -> Void,
+        onOpenPullRequest: @escaping (PullRequestReading) -> Void = { _ in },
         messages: @escaping () -> [MessagePresentation],
         isLoaded: Bool,
         isConnected: Bool = true,
@@ -95,6 +102,7 @@ public struct TaskChatView: View {
         runs: TaskRunsSource? = nil,
         taskAgentID: String? = nil,
         taskActiveRunID: String? = nil,
+        recovery: TaskRunRecovery? = nil,
         taskAgentTint: AgentTint? = nil,
         mentionOptions: [MentionOptionPresentation] = [],
         onLoadMentionOptions: @escaping () async -> Void = {},
@@ -104,6 +112,7 @@ public struct TaskChatView: View {
         self.startedBy = startedBy
         self.details = details
         self.onOpenOrigin = onOpenOrigin
+        self.onOpenPullRequest = onOpenPullRequest
         self.messageProvider = messages
         self.isLoaded = isLoaded
         self.isConnected = isConnected
@@ -121,6 +130,7 @@ public struct TaskChatView: View {
         self.runs = runs
         self.taskAgentID = taskAgentID
         self.taskActiveRunID = taskActiveRunID
+        self.recovery = recovery
         self.taskAgentTint = taskAgentTint
         self.mentionOptions = mentionOptions
         self.onLoadMentionOptions = onLoadMentionOptions
@@ -226,6 +236,7 @@ public struct TaskChatView: View {
             unreadJump = TranscriptUnreadJump(messageID: id)
         }
         .task(id: placement.outlineRunIDs) { await loadOutlines(placement.outlineRunIDs) }
+        .task(id: placement.failureRunIDs) { await loadFailureJournals(placement.failureRunIDs) }
     }
 
     private func transcript(items: [TaskTranscriptItem], rowRevision: Int, placement: TaskRunPlacement) -> some View {
@@ -242,7 +253,7 @@ public struct TaskChatView: View {
                 isNearNewest: $isNearNewest,
                 onContentTap: { isComposerFocused = false },
                 onVisibleItems: observeVisibleMessages,
-                onLongPress: { item, row in
+                onLongPress: { item, row, _ in
                     guard let entry = Self.liftEntry(for: item) else { return }
                     $liftTarget.setWithoutAnimation(MessageLiftTarget(
                         message: entry.message,
@@ -250,7 +261,7 @@ public struct TaskChatView: View {
                         frame: liftFrames.frame(for: entry.message.id, inRow: row)
                     ))
                 },
-                onHoldChange: { item in heldMessageID = item.flatMap(Self.liftEntry(for:))?.id },
+                onHoldChange: { item, _ in heldMessageID = item.flatMap(Self.liftEntry(for:))?.id },
                 rowRevision: rowRevision,
                 row: { item in taskRow(item, placement: placement, isLast: item.id == items.last?.id) },
                 accessory: {

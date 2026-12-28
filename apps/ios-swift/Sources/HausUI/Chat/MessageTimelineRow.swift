@@ -25,17 +25,25 @@ struct MessageTimelineRow: View {
     /// The lift's actions, for VoiceOver.
     var accessibilityActions: MessageRowAccessibilityActions = .none
     var style = TranscriptStyle.bubbles
+    /// One message inside an open exchange between two Captains.
+    var isExchangeLine = false
 
     @ScaledMetric(relativeTo: .subheadline) var bubbleLine = TranscriptBubbleMetrics.lineHeight
     @ScaledMetric(relativeTo: .subheadline) var denseBubbleLine = TranscriptBubbleMetrics.denseLineHeight
     @ScaledMetric(relativeTo: .subheadline) var avatarSize = TranscriptBubbleMetrics.avatarSize
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    @ScaledMetric(relativeTo: .subheadline) var exchangeFace = CaptainExchangeMetrics.faceSize
 
     var body: some View {
         Group {
-            switch MessageRowLayout(style: style, message: message) {
-            case .agentBubble: agentRow
-            case .personBubble(let tone): personRow(tone: tone)
-            case .prose: proseRow
+            if isExchangeLine {
+                exchangeRow
+            } else {
+                switch MessageRowLayout(style: style, message: message) {
+                case .agentBubble: agentRow
+                case .personBubble(let tone): personRow(tone: tone)
+                case .prose: proseRow
+                }
             }
         }
         .environment(\.denseTranscript, style.isDense)

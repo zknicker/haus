@@ -1,4 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { readExecutionToolKind, type Task } from '@haus/api';
 import { clearActiveRun } from '../src/agent-delivery/store.ts';
 import { seedDevelopmentServer } from '../src/development/seed-server.ts';
@@ -148,6 +151,33 @@ test('the showcase wakes no Agent and seeding again adds nothing', async () => {
     expect(
         await harness.sql`select id from tasks where title in ${harness.sql(Object.values(titles))}`
     ).toHaveLength(6);
+});
+
+test('the finished Task has two repos open on its Computer, one without a branch', async () => {
+    const computerDataRoot = await mkdtemp(join(tmpdir(), 'haus-showcase-'));
+    try {
+        await seedDevelopmentServer(database.db, userId, { computerDataRoot });
+        await seedDevelopmentServer(database.db, userId, { computerDataRoot });
+        const { agentId } = await showcaseTask(titles.finished);
+        const branches = ['zknicker/haus', 'zknicker/haus-docs'].map((repo) => {
+            const cwd = join(
+                computerDataRoot,
+                'servers',
+                serverId,
+                'worktrees',
+                agentId ?? '',
+                repo
+            );
+            const result = Bun.spawnSync(['git', 'branch', '--show-current'], { cwd });
+            return [result.exitCode, result.stdout.toString().trim()];
+        });
+        expect(branches).toEqual([
+            [0, 'haus/inbox-shortcuts'],
+            [0, ''],
+        ]);
+    } finally {
+        await rm(computerDataRoot, { force: true, recursive: true });
+    }
 });
 
 test('a cleared live run starts again on the next bootstrap', async () => {

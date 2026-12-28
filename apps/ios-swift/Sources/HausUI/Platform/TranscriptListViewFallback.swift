@@ -13,12 +13,13 @@ where Item.ID == String {
     let showsAccessory: Bool
     let onAppend: (_ previousItems: [Item], _ items: [Item], _ isNearNewest: Bool) -> TranscriptAppendBehavior
     let reveal: TranscriptReveal?
+    var topHold: TranscriptTopHold? = nil
     @Binding var isNearNewest: Bool
     var onContentTap: (() -> Void)? = nil
     var onVisibleItems: (([String]) -> Void)? = nil
     var animatesEntrance = false
-    var onLongPress: ((Item, CGRect) -> Void)? = nil
-    var onHoldChange: ((Item?) -> Void)? = nil
+    var onLongPress: ((Item, CGRect, CGPoint) -> Void)? = nil
+    var onHoldChange: ((Item?, CGPoint) -> Void)? = nil
     var rowRevision = 0
     @ViewBuilder let row: (Item) -> Row
     @ViewBuilder let accessory: () -> Accessory

@@ -205,6 +205,7 @@ extension HausStore {
         projects.reset()
         drive.reset()
         settingsModel.reset()
+        browserSites.reset()
         mentionOptionsByDestinationID = [:]
     }
 }

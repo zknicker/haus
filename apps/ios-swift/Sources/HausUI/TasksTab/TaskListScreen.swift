@@ -1,14 +1,16 @@
 import HausModels
 import SwiftUI
 
-/// The Tasks tab: My tasks, All tasks, and Archived as filter chips over the
-/// Tasks grouped by activity, under the stock centered title with New task.
+/// The Tasks tab: My tasks, All tasks, and Archived as filter chips, then the
+/// Captain the list is narrowed to, over the Tasks grouped by activity, under the stock centered title with New task.
 ///
 /// Blank while the list for the current view loads; an empty state only once
 /// it has loaded and nothing matches.
 public struct TaskListScreen: View {
     private let content: TaskListContent
     @Binding private var view: TaskListView
+    private let captain: TaskCaptainFilter?
+    private let onRemoveCaptain: () -> Void
     private let onOpenTask: (String) -> Void
     private let onNewTask: (() -> Void)?
     private let selectedTaskID: String?
@@ -19,12 +21,16 @@ public struct TaskListScreen: View {
     public init(
         content: TaskListContent,
         view: Binding<TaskListView>,
+        captain: TaskCaptainFilter? = nil,
+        onRemoveCaptain: @escaping () -> Void = {},
         selectedTaskID: String? = nil,
         onOpenTask: @escaping (String) -> Void,
         onNewTask: (() -> Void)?
     ) {
         self.content = content
         _view = view
+        self.captain = captain
+        self.onRemoveCaptain = onRemoveCaptain
         self.selectedTaskID = selectedTaskID
         self.onOpenTask = onOpenTask
         self.onNewTask = onNewTask
@@ -35,6 +41,12 @@ public struct TaskListScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     chips.padding(.top, isDense ? 4 : 8)
+                    if let captain {
+                        FilterChipRow {
+                            FilterValueChip(field: "Captain", value: captain.name, onRemove: onRemoveCaptain)
+                        }
+                        .padding(.top, isDense ? 0 : 8)
+                    }
                     list(now: context.date)
                 }
                 .padding(.bottom, 24)
@@ -68,7 +80,7 @@ public struct TaskListScreen: View {
     @ViewBuilder
     private func list(now: Date) -> some View {
         if let tasks = content.tasks {
-            let sections = TaskListSections.sections(tasks, view: view)
+            let sections = TaskListSections.sections(tasks, view: view, captainID: captain?.captainID)
             if sections.isEmpty {
                 ContentUnavailableView(
                     TaskListSections.emptyTitle(view),
@@ -80,7 +92,7 @@ public struct TaskListScreen: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(sections) { section in
                         WorkListSection(section.title, count: section.tasks.count) {
-                            ForEach(section.tasks) { row($0, disc: section.disc, now: now) }
+                            ForEach(section.tasks) { row($0, now: now) }
                         }
                     }
                 }
@@ -89,11 +101,11 @@ public struct TaskListScreen: View {
         }
     }
 
-    private func row(_ task: TaskRecord, disc: TaskDiscState, now: Date) -> some View {
+    private func row(_ task: TaskRecord, now: Date) -> some View {
         Button {
             onOpenTask(task.id)
         } label: {
-            TaskListRow(task: task, disc: disc, content: content, now: now).hausRowPadding()
+            TaskListRow(task: task, content: content, now: now).hausRowPadding()
         }
         .buttonStyle(isDense ? .pressableRow(cornerRadius: HausDensity.radiusSmall) : .pressableRow)
         .rowPeek(RowPeek(

@@ -12,7 +12,8 @@ extension AuthenticatedHausView {
                 ? store.agentAutomations { router.open(route(forChatID: $0), from: .outside) }
                 : nil,
             viewerZone: HumanTimezone.viewerZone(saved: store.settingsData?.viewer.timezone),
-            stoppedClaims: store.agentStoppedClaims { openClaim($0) }
+            stoppedClaims: store.agentStoppedClaims { openClaim($0) },
+            onOpenTasks: { router.showTasks(captainID: agentID) }
         )
         .task(id: agentID) { await store.loadCaptainProfileChoices() }
     }

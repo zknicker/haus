@@ -6,7 +6,7 @@ public struct TaskRun: Identifiable, Hashable, Sendable {
     public enum Phase: Hashable, Sendable {
         case running
         case completed
-        case failed(reason: String?)
+        case failed(kind: String?)
         case interrupted
     }
 
@@ -19,6 +19,12 @@ public struct TaskRun: Identifiable, Hashable, Sendable {
     public var id: String { runID }
 
     var isRunning: Bool { phase == .running }
+
+    /// A run that failed before its agent could start, and will fail the same
+    /// way until a person steps in.
+    var isStuck: Bool {
+        phase == .failed(kind: "authentication") || phase == .failed(kind: "checkout")
+    }
 
     /// Settled runs from the agent's turns, oldest first, then the live run and
     /// the one that just settled while the turn list catches up with it.
@@ -38,7 +44,7 @@ public struct TaskRun: Identifiable, Hashable, Sendable {
         switch turn.status {
         case .completed: .completed
         case .interrupted: .interrupted
-        case .failed: .failed(reason: turn.failureKind.flatMap(TaskRunFailure.reason))
+        case .failed: .failed(kind: turn.failureKind)
         }
     }
 }
@@ -59,6 +65,11 @@ struct TaskRunPlacement: Hashable {
     var inTurn: [String: TaskWorkStretch] = [:]
     var beforeMessage: [String: [TaskWorkStretch]] = [:]
     var trailing: [TaskWorkStretch] = []
+    /// The Task's latest run, when it stopped because the repo would not open.
+    var awaitsRepoRunID: String?
+    /// Stuck runs another stuck run follows before the next message; only the
+    /// last says why.
+    var failsAgain: Set<String> = []
     /// The settled runs whose outlines the chat reads, newest last.
     var outlineRunIDs: [String] = []
 
@@ -95,7 +106,23 @@ struct TaskRunPlacement: Hashable {
                 trailing.append(last)
             }
         }
+        awaitsRepoRunID = runs.last.flatMap { $0.phase == .failed(kind: "checkout") ? $0.runID : nil }
+        failsAgain = Set((Array(beforeMessage.values) + [trailing]).flatMap { stretches in
+            stretches.map(\.run).filter(\.isStuck).map(\.runID).dropLast()
+        })
         outlineRunIDs = Array(shown.filter { !$0.isRunning }.map(\.runID).suffix(AgentExecutionOutlinesInput.maximumRuns))
+    }
+
+    /// Whether a stretch is where its run says why it failed.
+    func showsFailure(_ stretch: TaskWorkStretch) -> Bool {
+        guard stretch.window.isLast, case .failed = stretch.run.phase else { return false }
+        return !failsAgain.contains(stretch.run.runID)
+    }
+
+    /// The runs that say why they failed, whose journals the chat reads
+    /// without anyone opening their work.
+    var failureRunIDs: [String] {
+        (beforeMessage.values.flatMap(\.self) + trailing).filter(showsFailure).map(\.run.runID).sorted()
     }
 }
 
@@ -104,12 +131,15 @@ enum TaskRunFailure {
     static func reason(_ kind: String) -> String? {
         switch kind {
         case "authentication": "Needs sign-in"
+        case "checkout": "Repo could not be opened"
         case "configuration": "Configuration error"
         case "input": "Context too long"
         case "rate-limit": "Rate limited"
+        case "restart": "Cut off by a Haus restart"
         case "session-resume": "Session could not resume"
         case "timeout": "Timed out"
         case "transport": "Connection lost"
+        case "update": "Cut off by a Haus update"
         default: nil
         }
     }

@@ -175,6 +175,8 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
     public let cause: MessageCausePresentation?
     /// The channel posts this message led to, in the Server's order.
     public let channelPosts: [MessageChannelPost]
+    /// What this message led the chat's Captain to say to other Captains.
+    public let captainPosts: [CaptainPostPresentation]
     public let tasks: [TaskPreviewPresentation]
     /// The Decision this Message carries, drawn as its card in place of the
     /// Markdown fallback the Message's text holds.
@@ -200,6 +202,7 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         visualBody: VisualMessageBody? = nil,
         cause: MessageCausePresentation? = nil,
         channelPosts: [MessageChannelPost] = [],
+        captainPosts: [CaptainPostPresentation] = [],
         tasks: [TaskPreviewPresentation] = [],
         decision: DecisionCardPresentation? = nil,
         runID: String? = nil
@@ -238,6 +241,7 @@ public struct MessagePresentation: Identifiable, Hashable, Sendable {
         self.artifacts = fenced.artifacts
         self.cause = cause
         self.channelPosts = channelPosts
+        self.captainPosts = captainPosts
         self.richBlocks = decision != nil ? []
             : body == content
             ? richBlocks ?? RichMessageBlockParser.blocks(fenced.prose) { _, _, _ in nil }

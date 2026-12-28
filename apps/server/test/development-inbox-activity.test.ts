@@ -49,7 +49,7 @@ test('Unread reads the demo Chats with their last line', async () => {
     ).toEqual(
         expect.arrayContaining([
             expect.stringContaining('Two catches'),
-            'Good, let’s ship it Thursday.',
+            expect.stringContaining('It printed `ready`'),
         ])
     );
     expect(dms.every((chat) => chat.unreadCount > 0 || chat.lastMessage === null)).toBe(true);

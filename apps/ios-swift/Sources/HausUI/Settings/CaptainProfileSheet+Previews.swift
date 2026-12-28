@@ -49,7 +49,8 @@ extension CaptainProfileSheet {
             actions: .preview,
             automations: canEdit ? .preview : nil,
             viewerZone: .current,
-            stoppedClaims: .unavailable
+            stoppedClaims: .unavailable,
+            onOpenTasks: {}
         )
     }
 }

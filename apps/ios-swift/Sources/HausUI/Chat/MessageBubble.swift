@@ -68,6 +68,7 @@ private struct BubbleInk: ViewModifier {
             content
                 .environment(\.colorScheme, TranscriptTint.selfScheme(tint))
                 .environment(\.isOnBubbleInk, true)
+                .environment(\.codeFill, TranscriptTint.selfCodeFill(tint))
         } else {
             content
         }
@@ -99,13 +100,15 @@ enum TranscriptBubbleMetrics {
 }
 
 /// Lays its one child against one edge at the child's own width, capped to a
-/// share of the row, the way a message sits in a chat.
+/// share of the row, the way a message sits in a chat. One that `fills` takes
+/// the whole share, however little it holds.
 ///
 /// The child's ideal width is its unwrapped width, so a short message hugs its
 /// words and a long one wraps at the cap.
 struct TranscriptBubbleColumn: Layout {
     var edge = HorizontalEdge.trailing
     var fraction = TranscriptBubbleMetrics.widthFraction
+    var fills = false
 
     nonisolated static func width(
         ideal: CGFloat,
@@ -120,14 +123,19 @@ struct TranscriptBubbleColumn: Layout {
         guard let available = proposal.width, available.isFinite else {
             return child.sizeThatFits(.unspecified)
         }
-        let width = Self.width(ideal: child.sizeThatFits(.unspecified).width, available: available, fraction: fraction)
+        let width = width(of: child, available: available)
         let height = child.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
         return CGSize(width: available, height: height)
     }
 
+    private func width(of child: LayoutSubview, available: CGFloat) -> CGFloat {
+        let ideal = fills ? .infinity : child.sizeThatFits(.unspecified).width
+        return Self.width(ideal: ideal, available: available, fraction: fraction)
+    }
+
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         guard let child = subviews.first else { return }
-        let width = Self.width(ideal: child.sizeThatFits(.unspecified).width, available: bounds.width, fraction: fraction)
+        let width = width(of: child, available: bounds.width)
         child.place(
             at: CGPoint(x: edge == .trailing ? bounds.maxX - width : bounds.minX, y: bounds.minY),
             anchor: .topLeading,

@@ -41,6 +41,7 @@ extension MessageTimelineRow {
                         footnote(alignment: .leading)
                     }
                     cards(alignment: .leading)
+                    links(alignment: .leading)
                 }
             }
         }
@@ -65,9 +66,7 @@ extension MessageTimelineRow {
                 bubble(tone: tone, edge: .trailing)
                 footnote(alignment: .trailing)
                 cards(alignment: .trailing)
-                if !message.channelPosts.isEmpty {
-                    ChannelPostLinks(posts: message.channelPosts)
-                }
+                links(alignment: .trailing)
             }
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -87,6 +86,15 @@ extension MessageTimelineRow {
             }
             footnote(alignment: .leading)
             cards(alignment: .leading)
+            links(alignment: .leading)
+        }
+    }
+
+    @ViewBuilder
+    func links(alignment: HorizontalAlignment) -> some View {
+        let posts = style.links(of: message)
+        if !posts.isEmpty {
+            ChannelPostLinks(posts: posts, alignment: alignment)
         }
     }
 

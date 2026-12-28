@@ -14,10 +14,7 @@ extension AuthenticatedHausView {
                     actions: TaskPaneActions(
                         loadFiles: { [store] agentID in await store.taskFiles(agentID: agentID) },
                         openFile: { router.present(.driveFile(path: $0.metadata.path)) },
-                        openOrigin: {
-                            guard let origin = store.taskOrigin(taskID: taskID) else { return }
-                            router.open(route(forChatID: origin.chatID, messageID: origin.messageID))
-                        },
+                        openOrigin: { openTaskStart(taskID) },
                         close: { router.closeSidePane(tab) }
                     )
                 )
@@ -27,17 +24,15 @@ extension AuthenticatedHausView {
             }
         }
         .task(id: taskID) { try? await store.reloadTaskDetail(taskID: taskID) }
+        .task(id: taskID) { await store.loadTaskCheckouts(taskID: taskID) }
     }
 
     func taskModeChrome(_ taskID: String) -> TaskModeChromePresentation {
-        let origin = store.taskOrigin(taskID: taskID)
-        return TaskModeChromePresentation(
+        TaskModeChromePresentation(
             editing: store.taskChatEditing(taskID: taskID),
-            originLabel: origin.map { store.originPlace(chatID: $0.chatID) },
-            onOpenOrigin: {
-                guard let origin else { return }
-                router.open(route(forChatID: origin.chatID, messageID: origin.messageID))
-            }
+            originLabel: store.taskStartedBy(taskID: taskID)?.place,
+            onOpenOrigin: { openTaskStart(taskID) },
+            onOpenPullRequest: { router.open(.pullRequest($0)) }
         )
     }
 }

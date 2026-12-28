@@ -62,7 +62,7 @@ test('creates one idempotent Server-owned demo workspace', async () => {
     const seededMessages = await connection.db
         .select({ id: chatMessagesTable.id })
         .from(chatMessagesTable);
-    expect(seededMessages).toHaveLength(105);
+    expect(seededMessages).toHaveLength(107);
     const second = await seedDevelopmentServer(connection.db, userId, options);
 
     expect(second).toEqual(first);

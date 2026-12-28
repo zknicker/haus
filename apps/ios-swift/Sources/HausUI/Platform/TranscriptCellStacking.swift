@@ -6,6 +6,14 @@ import UIKit
 /// clip it, and newer rows stack over older ones so the fall lands on top of
 /// the messages above.
 final class TranscriptCell: UITableViewCell {
+    /// The sides only, which keep a row clear of the camera in landscape. A
+    /// row measured just past the edge of the screen would otherwise count the
+    /// status bar into its height and keep the gap.
+    override var safeAreaInsets: UIEdgeInsets {
+        let insets = super.safeAreaInsets
+        return UIEdgeInsets(top: 0, left: insets.left, bottom: 0, right: insets.right)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         // The hosting configuration builds its views lazily, so the unclip

@@ -28,7 +28,8 @@ public struct TaskChatHeaderPresentation: Hashable, Sendable {
 
 /// A Task's "Started by" detail (desktop `task-started-by.tsx`): the origin
 /// message's author and where it was written, or with no origin the Task's
-/// creator alone. Shared by the Task pane's and Task chat's Details.
+/// creator alone. A Task another Task's agent started names that Task instead.
+/// Shared by the Task pane's and Task chat's Details.
 public struct TaskStartedByPresentation: Hashable, Sendable {
     public let person: String
     public let avatarURL: URL?
@@ -36,13 +37,19 @@ public struct TaskStartedByPresentation: Hashable, Sendable {
     public let place: String?
     /// The message the Task started from, which the row opens.
     public let origin: TaskOrigin?
+    /// Whether the row opens where the Task started: its origin message, or
+    /// the Task that started it.
+    public let opens: Bool
 
-    public init(person: String, avatarURL: URL?, place: String?, origin: TaskOrigin?) {
+    public init(person: String, avatarURL: URL?, place: String?, origin: TaskOrigin?, opens: Bool? = nil) {
         self.person = person
         self.avatarURL = avatarURL
         self.place = place
         self.origin = origin
+        self.opens = opens ?? (origin != nil)
     }
+
+    public var label: String { place == nil ? "Started by" : "From" }
 
     /// `Zach · #product`, or the person alone.
     public var text: String {

@@ -41,6 +41,21 @@ enum TranscriptTint {
         light: HausDesignTokens.defaultFill.light
     )
 
+    /// Code anywhere but the viewer's own bubble: a wash of the ink over
+    /// whatever is behind it.
+    static let codeFill = HausTone(
+        dark: HausTone.ink.dark.faded(to: HausDesignTokens.inlineCodeTint),
+        light: HausTone.ink.light.faded(to: HausDesignTokens.inlineCodeTint)
+    )
+
+    /// Code in the viewer's own bubble, desktop's `--bubble-code-fill`: a
+    /// darker shade of the bubble, or a lighter one of a near-black bubble.
+    static func selfCodeFill(_ tint: AgentTint?) -> HausTone {
+        let fill = swatch(tint)
+        let step = min(max((0.3 - fill.oklabLightness) * 1000, -0.065), 0.18)
+        return HausTone(fill.lightened(by: step))
+    }
+
     static let selfInkThreshold = 0.7
 
     private static func swatch(_ tint: AgentTint?) -> HausSwatch {
@@ -59,6 +74,16 @@ extension HausSwatch {
             b: a.b * fraction + b.b * (1 - fraction)
         )
         return mix.swatch(opacity: opacity * fraction + other.opacity * (1 - fraction))
+    }
+
+    /// This swatch at another OKLCH lightness, its chroma and hue kept.
+    func lightened(by step: Double) -> HausSwatch {
+        let lab = OKLab(self)
+        return OKLab(l: lab.l + step, a: lab.a, b: lab.b).swatch(opacity: opacity)
+    }
+
+    func faded(to opacity: Double) -> HausSwatch {
+        HausSwatch(rgb, opacity: opacity)
     }
 
     func contrast(with other: HausSwatch) -> Double {

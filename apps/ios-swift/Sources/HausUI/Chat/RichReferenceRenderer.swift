@@ -54,8 +54,8 @@ final class RichReferenceLayoutManager: NSLayoutManager {
 
         let characters = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
         storage.enumerateAttribute(.hausCodeSpan, in: characters) { value, range, _ in
-            guard value != nil else { return }
-            drawCodePlate(characterRange: range, origin: origin, container: container, context: context)
+            guard let fill = value as? HausTone else { return }
+            drawCodePlate(fill: fill, characterRange: range, origin: origin, container: container, context: context)
         }
         storage.enumerateAttribute(.hausReference, in: characters) { value, range, _ in
             guard let run = value as? RichReferenceRun else { return }

@@ -159,11 +159,13 @@ struct RichMessageInlineView: View {
     @Environment(\.richMessageLineHeight) private var lineHeight
     @Environment(\.denseTranscript) private var isDense
     @Environment(\.isOnBubbleInk) private var isOnBubbleInk
+    @Environment(\.codeFill) private var codeFill
 
     private var resolvedAppearance: RichMessageTextAppearance {
         var resolved = appearance
         resolved.isDense = isDense
         resolved.isOnBubbleInk = isOnBubbleInk
+        resolved.codeFill = codeFill
         return resolved
     }
 

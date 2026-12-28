@@ -19,25 +19,45 @@ extension MessageTimelineView {
             case nil:
                 EmptyView()
             }
-            MessageTimelineRow(
-                message: message,
-                isContinuation: grouping.isContinuation,
-                showsReplyReference: grouping.showsReplyReference,
-                isHighlighted: highlightedMessageID == message.id,
-                isPressed: liftTarget == nil && message.id == heldMessageID,
-                liftFrames: liftFrames,
-                attachmentPreview: $attachmentPreview,
-                attachmentTiles: attachmentTiles,
-                visualHeights: visualHeights,
-                reactionBoard: reactionBoard,
-                onOpenInlineReply: requestInlineReply,
-                onOpenAttachment: onOpenAttachment,
-                accessibilityActions: rowAccessibilityActions(for: entry),
-                style: entry.style
-            )
+            Group {
+                if let exchange = entry.exchange {
+                    exchangeRow(exchange, entry: entry)
+                } else {
+                    messageRow(
+                        message,
+                        entry: entry,
+                        accessibilityActions: rowAccessibilityActions(for: message, style: entry.style)
+                    )
+                }
+            }
             .padding(.top, entry.topSpacing)
         }
         .environment(\.liveTaskDisc, liveTaskDisc)
+    }
+
+    func messageRow(
+        _ message: MessagePresentation,
+        entry: MessageTimelineEntry,
+        accessibilityActions: MessageRowAccessibilityActions,
+        isExchangeLine: Bool = false
+    ) -> some View {
+        MessageTimelineRow(
+            message: message,
+            isContinuation: entry.grouping.isContinuation,
+            showsReplyReference: entry.grouping.showsReplyReference,
+            isHighlighted: highlightedMessageID == message.id,
+            isPressed: liftTarget == nil && message.id == heldMessageID,
+            liftFrames: liftFrames,
+            attachmentPreview: $attachmentPreview,
+            attachmentTiles: attachmentTiles,
+            visualHeights: visualHeights,
+            reactionBoard: reactionBoard,
+            onOpenInlineReply: requestInlineReply,
+            onOpenAttachment: onOpenAttachment,
+            accessibilityActions: accessibilityActions,
+            style: entry.style,
+            isExchangeLine: isExchangeLine
+        )
     }
 
     @ViewBuilder
@@ -64,6 +84,7 @@ extension MessageTimelineView {
         hasher.combine(heldMessageID)
         hasher.combine(liftTarget?.id)
         hasher.combine(highlightedMessageID)
+        hasher.combine(openLineIDs)
         hasher.combine(history.hasOlder)
         hasher.combine(history.isLoading)
         return hasher.finalize()

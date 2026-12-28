@@ -55,6 +55,16 @@ extension TasksModel {
         landWrite(try await client.call(TaskProcedures.update, input).task, ticket: ticket)
     }
 
+    /// Starts a Task whose repo would not open, then reads it again: the run
+    /// it starts shows in its detail.
+    public func retryCheckout(taskID: String, withoutRepo: Bool) async throws {
+        let ticket = try scope.requireTicket()
+        let input = TaskRetryCheckoutInput(serverID: ticket.serverID, taskID: taskID, withoutRepo: withoutRepo)
+        landWrite(try await client.call(TaskProcedures.retryCheckout, input).task, ticket: ticket)
+        await logged { try await reloadDetail(taskID: taskID) }
+        await logged { try await reloadCheckouts(taskID: taskID) }
+    }
+
     public func setFollow(_ followed: Bool, taskID: String) async throws {
         let ticket = try scope.requireTicket()
         let input = TaskSetFollowInput(followed: followed, serverID: ticket.serverID, taskID: taskID)
@@ -109,7 +119,7 @@ extension TasksModel {
             return nil
         }
         var next = tasks
-        next[index] = task
+        next[index] = task.keepingPullStatuses(of: tasks[index])
         return next
     }
 }
