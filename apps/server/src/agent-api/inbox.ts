@@ -18,7 +18,6 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { withAskedIn } from './message-asked-in.ts';
 import { resolveAgentMessage } from './message-read.ts';
 import { targetForChat } from './message-view.ts';
-import { replyTarget } from './resolve-target.ts';
 
 const maxPulledMessages = 40;
 
@@ -55,7 +54,7 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
                 continue;
             }
             const message = await resolveAgentMessage(tx, runner, row.dedupeKey);
-            messages.push({ message, target: replyTarget(message, target) });
+            messages.push({ message, target: message.reply_target ?? target });
         }
         await attachQueuedItemsToRun(tx, {
             agentId: runner.agentId,

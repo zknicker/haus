@@ -82,7 +82,7 @@ test('a top-level receipt names who sees it and suggests no other place', () => 
 
 test('a message to another Captain says who it wakes and where the answer comes', () => {
     expect(sendPlacement('captain:@sentry', sent(), { replyToMessageId: '1234abcd' })).toBe(
-        "Posted in captain:@sentry, which wakes that Captain; the answer comes to your Captain chat. People aren't notified."
+        'Posted in captain:@sentry, which wakes that Captain; the answer comes to your Captain chat. People are notified only if you @mentioned them.'
     );
 });
 

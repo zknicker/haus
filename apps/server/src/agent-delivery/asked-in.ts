@@ -57,7 +57,9 @@ export async function listOpenAsks(db: HausDatabase, { agentId, messageIds, serv
             asked.chat_id as asked_chat_id,
             (
                 select asker.handle from agents asker
-                where asker.server_id = asked.server_id and asker.id = asked.author_agent_id
+                where asker.server_id = asked.server_id
+                    and asker.id = asked.author_agent_id
+                    and asker.retired_at is null
             ) as asked_by_handle,
             coalesce(asked.author_user_id, asked.author_agent_id)
                     is distinct from coalesce(answer.author_user_id, answer.author_agent_id)
@@ -102,24 +104,25 @@ export async function listOpenAsks(db: HausDatabase, { agentId, messageIds, serv
                 where own.server_id = asked.server_id
                     and own.author_agent_id = ${agentId}
                     and own.completes_reply
-                    and (
-                        (
-                            own.chat_id = asked.chat_id
-                            and own.sequence > asked.sequence
-                            and coalesce(own.reply_to_message_id, asked.id) = asked.id
-                        )
-                        or exists (
-                            select 1
-                            from message_causes answered
-                            join chats asker_chat
-                                on asker_chat.server_id = answered.server_id
-                                and asker_chat.id = own.chat_id
-                                and asker_chat.captain_agent_id = asked.author_agent_id
-                            where answered.server_id = own.server_id
-                                and answered.message_id = own.id
-                                and answered.asked_message_id = asked.id
-                        )
-                    )
+                    and (asked.author_user_id is not null or asked_chat.kind = 'channel')
+                    and own.chat_id = asked.chat_id
+                    and own.sequence > asked.sequence
+                    and coalesce(own.reply_to_message_id, asked.id) = asked.id
+            )
+            and not exists (
+                select 1
+                from message_causes answered
+                join chat_messages own
+                    on own.server_id = answered.server_id
+                    and own.id = answered.message_id
+                    and own.author_agent_id = ${agentId}
+                    and own.completes_reply
+                join chats asker_chat
+                    on asker_chat.server_id = own.server_id
+                    and asker_chat.id = own.chat_id
+                    and asker_chat.captain_agent_id = asked.author_agent_id
+                where answered.server_id = asked.server_id
+                    and answered.asked_message_id = asked.id
             )
         order by answer.created_at, answer.sequence
     `)) as OpenAsk[];

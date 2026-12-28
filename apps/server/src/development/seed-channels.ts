@@ -121,8 +121,8 @@ async function seedCaptainExchange(tx: HausDatabase, context: InboxSeedContext, 
         [
             { askedChatId: blippyDmChatId, askedMessageId: ids.asked, messageId: ids.question },
             { askedChatId: tinyDmChatId, askedMessageId: ids.question, messageId: ids.doubt },
-            { askedChatId: blippyDmChatId, askedMessageId: ids.doubt, messageId: ids.approval },
-            { askedChatId: tinyDmChatId, askedMessageId: ids.approval, messageId: ids.answer },
+            { askedChatId: blippyDmChatId, askedMessageId: ids.asked, messageId: ids.approval },
+            { askedChatId: tinyDmChatId, askedMessageId: ids.question, messageId: ids.answer },
         ].map((cause) => ({
             ...cause,
             attribution: 'inferred' as const,

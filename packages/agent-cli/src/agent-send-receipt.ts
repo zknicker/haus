@@ -52,8 +52,11 @@ export function sendPlacement(
 }
 
 function placementSentence(chat: string, message: AgentCliMessage, options: SendReceiptOptions) {
-    if (chat.startsWith('captain:') && chat !== `captain:@${message.sender.handle}`) {
-        return `Posted in ${chat}, which wakes that Captain; the answer comes to your Captain chat. People aren't notified.`;
+    if (
+        chat.startsWith('captain:') &&
+        chat.toLowerCase() !== `captain:@${message.sender.handle}`.toLowerCase()
+    ) {
+        return `Posted in ${chat}, which wakes that Captain; the answer comes to your Captain chat. People are notified only if you @mentioned them.`;
     }
     const replyTo = message.reply?.parentMessageId ?? options.replyToMessageId;
     if (replyTo) {

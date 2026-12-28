@@ -73,9 +73,9 @@ function CaptainMessage({
                     </Button>
                 </Disclosure.Heading>
                 {slug && message.sentFrom ? (
-                    <ActionTooltip label={`Open in ${name}’s chat`}>
+                    <ActionTooltip label="Open where it came from">
                         <Link
-                            aria-label={`Open in ${name}’s chat`}
+                            aria-label="Open where it came from"
                             className="captain-message__origin"
                             to={serverChatMessageRoute(
                                 slug,

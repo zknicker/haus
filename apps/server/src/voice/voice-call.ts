@@ -143,7 +143,7 @@ export async function startVoiceCall(client: WebSocket, options: VoiceCallOption
                         output: { voice: 'vesper' },
                     },
                     delegation: { type: 'client' },
-                    input: liveHistory(bridge.history),
+                    input: liveHistory(bridge.history, target.agentId),
                 },
             })
         );

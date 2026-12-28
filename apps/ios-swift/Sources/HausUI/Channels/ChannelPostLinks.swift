@@ -1,7 +1,7 @@
 import HausModels
 import SwiftUI
 
-/// Links under a message to the channel posts it led to, one per channel.
+/// Links under a message to what it led a Captain to send, one per chat.
 struct ChannelPostLinks: View {
     let posts: [MessageChannelPost]
 
@@ -20,7 +20,7 @@ struct ChannelPostLinks: View {
                     MessageReferenceTarget(chatID: post.chatID, messageID: post.messageID)
                 )
             } label: {
-                Text("#\(post.channelName)")
+                Text(post.captainAgentID == nil ? "#\(post.channelName)" : post.channelName)
                     .hausFont(.denseMetadataRole)
                     .foregroundStyle(HausPlatformColor.mutedInk)
                     .lineLimit(1)

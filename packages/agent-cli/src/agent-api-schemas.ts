@@ -76,6 +76,7 @@ export const agentMessageSchema = z.object({
         .array(z.object({ actors: z.array(claimActorSchema), emoji: z.string() }))
         .optional(),
     reply: chatMessageReplyResponseSchema.nullable().optional(),
+    reply_target: z.string().min(1).optional(),
     role: z.enum(['user', 'assistant', 'system']),
     sender: z.object({
         description: z.string().nullable(),

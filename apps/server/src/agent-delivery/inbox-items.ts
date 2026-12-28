@@ -10,7 +10,6 @@ import {
     targetForChat as targetForAgentChat,
     toAgentMessages,
 } from '../agent-api/message-view.ts';
-import { replyTarget } from '../agent-api/resolve-target.ts';
 import { listMessageClaimMap } from '../claims/claim-shape.ts';
 import { parsePullRequestChangeKey } from '../github/pull-request-change.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -85,7 +84,7 @@ export async function buildInboxItems(
                     pullRequestNotice:
                         row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
                     sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,
-                    target: apiMessage ? replyTarget(apiMessage, chatTarget) : chatTarget,
+                    target: chatTarget,
                     claim: claimByMessage.get(row.dedupeKey),
                     taskContext: taskContexts.get(row.id),
                 }
@@ -141,6 +140,7 @@ function messageFacets(apiMessage: HausAgentMessage | undefined) {
     return {
         message: apiMessage,
         ...(apiMessage.reply ? { reply: apiMessage.reply } : {}),
+        ...(apiMessage.reply_target ? { replyTarget: apiMessage.reply_target } : {}),
         ...(apiMessage.sender.description
             ? { senderDescription: apiMessage.sender.description }
             : {}),

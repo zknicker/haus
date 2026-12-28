@@ -44,6 +44,14 @@ test('a Captain asks another in its chat, hears back in its own, and still owes 
     expect(await pull(sentry)).toEqual([
         { askedIn: null, id: question.id, target: 'captain:@forge' },
     ]);
+    expect(
+        await post(sentry, {
+            content: 'Yes, at 7:42.',
+            done: true,
+            replyToMessageId: question.id,
+            target: 'captain:@sentry',
+        })
+    ).toMatchObject({ status: 404 });
     const answer = await post(sentry, {
         content: 'Yes, at 7:42.',
         done: true,
@@ -87,6 +95,79 @@ test('a Captain asks another in its chat, hears back in its own, and still owes 
     });
     expect(await pull(await startRun('forge'))).toEqual([
         { askedIn: null, id: extra.id, target: 'captain:@sentry' },
+    ]);
+});
+
+test('the person stays remembered while two Captains go back and forth', async () => {
+    const forge = await startIdleRun('forge');
+    const asked = await personAsks('forge', 'Can the old backups go?');
+    await pull(forge);
+    const question = await post(forge, {
+        content: 'Can the old backups go?',
+        target: 'captain:@sentry',
+    });
+    const sentry = await startIdleRun('sentry');
+    const doubt = await post(sentry, {
+        content: 'Which ones?',
+        replyToMessageId: question.id,
+        target: 'captain:@forge',
+    });
+    const again = await startRun('forge');
+    const waiting = { messageId: asked.id, target: 'captain:@forge' };
+    expect(await pull(again)).toEqual([
+        { askedIn: waiting, id: doubt.id, target: 'captain:@sentry' },
+    ]);
+    const detail = await post(again, {
+        content: 'The ones from November.',
+        replyToMessageId: doubt.id,
+        target: 'captain:@sentry',
+    });
+    expect(await readCause(detail.id)).toMatchObject({ asked_message_id: asked.id });
+    const answer = await post(await startIdleRun('sentry'), {
+        content: 'Yes, those can go.',
+        done: true,
+        replyToMessageId: detail.id,
+        target: 'captain:@forge',
+    });
+    expect(await pull(await startRun('forge'))).toEqual([
+        { askedIn: waiting, id: answer.id, target: 'captain:@sentry' },
+    ]);
+});
+
+test('a reply in another Captain’s chat answers only what that Captain sent', async () => {
+    const forge = await startIdleRun('forge');
+    const asked = await personAsks('forge', 'Is the disk full?');
+    await pull(forge);
+    const misplaced = await post(forge, {
+        content: 'Is the disk full?',
+        replyToMessageId: asked.id,
+        target: 'captain:@sentry',
+    });
+    expect(misplaced.status).toBe(400);
+});
+
+test('finishing something else does not finish what another Captain asked', async () => {
+    const forge = await startIdleRun('forge');
+    const question = await post(forge, {
+        content: 'Is the old router still reachable?',
+        target: 'captain:@sentry',
+    });
+    const sentry = await startIdleRun('sentry');
+    await pull(sentry);
+    await post(sentry, { content: 'Is it still reachable?', target: 'captain:@zero' });
+    await post(sentry, { content: 'Weekly check done.', done: true, target: 'captain:@sentry' });
+    const zero = await startIdleRun('zero');
+    await pull(zero);
+    const answer = await post(zero, {
+        content: 'No, it’s off.',
+        target: 'captain:@sentry',
+    });
+    expect(await pull(await startRun('sentry'))).toEqual([
+        {
+            askedIn: { messageId: question.id, target: 'captain:@forge' },
+            id: answer.id,
+            target: 'captain:@zero',
+        },
     ]);
 });
 

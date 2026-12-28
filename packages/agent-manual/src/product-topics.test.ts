@@ -28,7 +28,7 @@ test('inline reply guidance is discoverable and separates attention from ownersh
         'Interim posts (your pickup note, a question, or a partial result the human needs now) omit it.'
     );
     expect(topic.body).toContain(
-        'In your Captain chat every message notifies its subscribed members.'
+        'In your Captain chat every message you post notifies its subscribed members.'
     );
     expect(topic.body).not.toContain('nobody is notified');
     expect(topic.body).not.toContain('bother nobody');
@@ -54,10 +54,10 @@ test('inline reply guidance is discoverable and separates attention from ownersh
     ).toContain('replies');
 });
 
-test('Captains talk in channels, hand over work by Issue, and pick each other by description', () => {
+test('Captains message each other directly, hand over work by Issue, and pick each other by description', () => {
     const body = getManualTopic('agent')?.body ?? '';
     expect(body).toContain(
-        'Captains talk to each other in channels (see channel), and work for one of them is an Issue in its Project (see issues)'
+        'a Captain hears from others in its own chat (see message); work for one of them is an Issue in its Project (see issues)'
     );
     expect(body).toContain('other Captains pick whom to ask, or assign an Issue, by it');
     expect(getManualTopic('profile')?.body ?? '').toContain(

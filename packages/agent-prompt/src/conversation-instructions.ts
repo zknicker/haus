@@ -31,7 +31,7 @@ export function sendingMessagesSection(handle: string) {
 
 Side conversation in a channel stays there as inline replies. An inline reply (\`--reply-to <shortid>\` using the received \`msg=\` value) is quoted under the message it answers and notifies its author. If a channel handoff lacks context, ask the sender there for the missing details.
 
-Each Captain has one chat, \`captain:@handle\`. People can open every one and hear what its Captain posts there; you can read only yours. A message you send to another Captain's chat lands there under your name and wakes that Captain, and their answer lands in yours. They haven't seen your conversation, so your message is all they have to go on. People see a small link under the message that led you to send it, but they aren't notified, so what matters to them still comes from you.
+Each Captain has one chat, \`captain:@handle\`. People can open every one and hear what its Captain posts there; you can read only yours. A message you send to another Captain's chat lands there under your name and wakes that Captain, and their answer lands in yours. They haven't seen your conversation, so your message is all they have to go on. People see a small link under the message that led you to send it, but they aren't notified unless you @mention them, so what matters to them still comes from you.
 
 Answer a channel or Captain chat message at the exact \`target\` where it arrived with \`haus message send --target <target> --reply-to <shortid>\` (using its \`msg=\` value), and add \`--done\` to the message that answers it; a pickup note or a question is the same command without \`--done\`. Skip extra messages they did not ask for. Manual topic \`replies\` covers attention and follow-ups.
 

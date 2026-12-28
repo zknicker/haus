@@ -17,6 +17,7 @@ export interface MessageExchange {
 }
 
 const asked = alias(chatMessagesTable, 'asked');
+const askedChat = alias(chatsTable, 'asked_chat');
 const post = alias(chatMessagesTable, 'post');
 
 export async function readMessageExchanges(db: Reader, serverId: string, messageIds: string[]) {
@@ -37,7 +38,7 @@ export async function readMessageExchanges(db: Reader, serverId: string, message
     for (const row of rows) {
         exchanges.get(row.askedMessageId)?.channelPosts.push(toChannelPost(row));
         const sent = exchanges.get(row.messageId);
-        if (sent) {
+        if (sent && row.askedKind !== 'task') {
             sent.sentFrom = { chatId: row.askedChatId, messageId: row.askedMessageId };
         }
     }
@@ -50,7 +51,9 @@ export async function findSentFrom(db: Reader, input: { messageId: string; serve
         input.serverId,
         eq(messageCausesTable.messageId, input.messageId)
     );
-    return row ? { chatId: row.askedChatId, messageId: row.askedMessageId } : null;
+    return row && row.askedKind !== 'task'
+        ? { chatId: row.askedChatId, messageId: row.askedMessageId }
+        : null;
 }
 
 type SentMessage = Awaited<ReturnType<typeof selectSentMessages>>[number];
@@ -71,6 +74,7 @@ async function selectSentMessages(db: Reader, serverId: string, filter: SQL | un
     return await db
         .select({
             askedChatId: asked.chatId,
+            askedKind: askedChat.kind,
             askedMessageId: asked.id,
             captainAgentId: chatsTable.captainAgentId,
             chatId: post.chatId,
@@ -83,6 +87,14 @@ async function selectSentMessages(db: Reader, serverId: string, filter: SQL | un
             and(
                 eq(asked.serverId, messageCausesTable.serverId),
                 eq(asked.id, messageCausesTable.askedMessageId)
+            )
+        )
+        .innerJoin(
+            askedChat,
+            and(
+                eq(askedChat.serverId, asked.serverId),
+                eq(askedChat.id, asked.chatId),
+                isNull(askedChat.deletedAt)
             )
         )
         .innerJoin(

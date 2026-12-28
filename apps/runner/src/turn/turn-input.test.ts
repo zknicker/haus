@@ -80,7 +80,7 @@ test('a cold reset turn drains the addressed message and notices the rest', () =
             '[target=#product msg=0196f0c4 time=2026-11-19 15:01:00 UTC type=human] maya: Can you draft the launch note?',
             '',
             "Respond as appropriate. Finish your own part before stopping; your crew's work comes back to you as their turns end.",
-            "Each message's `target` is the conversation it was posted in.",
+            "Each message's `target` is where an answer to it goes.",
             '',
             ...noticeLines(
                 'Inbox update: 1 unread message total; 1 changed target',

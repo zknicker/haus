@@ -66,8 +66,8 @@ test('seeds joined, archived, unjoined and empty channels, and a question two Ca
     expect(links).toEqual([
         { asked: 'dev-captains-asked', asked_in: 'captain', post: 'dev-captains-question' },
         { asked: 'dev-captains-question', asked_in: 'captain', post: 'dev-captains-doubt' },
-        { asked: 'dev-captains-doubt', asked_in: 'captain', post: 'dev-captains-approval' },
-        { asked: 'dev-captains-approval', asked_in: 'captain', post: 'dev-captains-answer' },
+        { asked: 'dev-captains-asked', asked_in: 'captain', post: 'dev-captains-approval' },
+        { asked: 'dev-captains-question', asked_in: 'captain', post: 'dev-captains-answer' },
     ]);
 });
 

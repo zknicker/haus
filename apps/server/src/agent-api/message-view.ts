@@ -1,5 +1,5 @@
 import type { HausAgentMessage, MessageBodyKind, MessageClaim } from '@haus/api';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { readMessageAttachments } from '../attachments/message-attachments.ts';
 import { readInlineReplyContexts } from '../chats/reply-context.ts';
 import { listMessageClaimMap } from '../claims/claim-shape.ts';
@@ -71,6 +71,7 @@ export async function toAgentMessages(db: HausDatabase, serverId: string, rows: 
                       displayName: agentsTable.displayName,
                       handle: agentsTable.handle,
                       id: agentsTable.id,
+                      retiredAt: agentsTable.retiredAt,
                   })
                   .from(agentsTable)
                   .where(
@@ -102,6 +103,7 @@ export async function toAgentMessages(db: HausDatabase, serverId: string, rows: 
     const reactionsByMessage = await readMessageReactions(db, serverId, messageIds);
     const repliesByMessage = await readInlineReplyContexts(db, serverId, rows);
     const taskLinksByMessage = await readMessageTaskLinks(db, serverId, messageIds);
+    const captainByChat = await readCaptains(db, serverId, rows);
     return rows.map((row) => {
         const agent = row.authorAgentId ? agentById.get(row.authorAgentId) : undefined;
         const human = row.authorUserId ? humanById.get(row.authorUserId) : undefined;
@@ -137,11 +139,33 @@ export async function toAgentMessages(db: HausDatabase, serverId: string, rows: 
             })),
             ...agentMessageBodies({ createdAgent, decision: decisionByMessage.get(row.id) }),
         };
+        const captainId = captainByChat.get(row.chatId);
+        if (captainId && agent && !agent.retiredAt && agent.id !== captainId) {
+            message.reply_target = formatCaptainTarget(agent.handle);
+        }
         if (claim) {
             message.claim = agentMessageClaim(claim, agentById);
         }
         return message;
     });
+}
+
+async function readCaptains(db: HausDatabase, serverId: string, rows: MessageRow[]) {
+    const chatIds = [...new Set(rows.flatMap((row) => (row.authorAgentId ? row.chatId : [])))];
+    if (chatIds.length === 0) {
+        return new Map<string, string | null>();
+    }
+    const chats = await db
+        .select({ captainId: chatsTable.captainAgentId, id: chatsTable.id })
+        .from(chatsTable)
+        .where(
+            and(
+                eq(chatsTable.serverId, serverId),
+                inArray(chatsTable.id, chatIds),
+                isNotNull(chatsTable.captainAgentId)
+            )
+        );
+    return new Map(chats.map((chat) => [chat.id, chat.captainId]));
 }
 
 function agentMessageSender(

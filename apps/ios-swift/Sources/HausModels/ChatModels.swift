@@ -113,19 +113,27 @@ public struct ChatSummary: Codable, Identifiable, Sendable, Equatable {
 /// `chat.get` returns the same shape as `chat.list`.
 public typealias ChatDetail = ChatSummary
 
-/// What a Captain posted in a channel because of a message, for the reader who wrote it.
+/// What a Captain sent to a channel or another Captain because of a message.
 public struct MessageChannelPost: Codable, Hashable, Sendable {
+    public let captainAgentID: String?
     public let channelName: String
     public let chatID: String
     public let messageID: String
 
-    public init(channelName: String, chatID: String, messageID: String) {
+    public init(
+        captainAgentID: String? = nil,
+        channelName: String,
+        chatID: String,
+        messageID: String
+    ) {
+        self.captainAgentID = captainAgentID
         self.channelName = channelName
         self.chatID = chatID
         self.messageID = messageID
     }
 
     enum CodingKeys: String, CodingKey {
+        case captainAgentID = "captainAgentId"
         case channelName
         case chatID = "chatId"
         case messageID = "messageId"
