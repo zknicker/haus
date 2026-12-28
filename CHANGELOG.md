@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## v39.1.0 - 2026-12-28
+
+- Haus for iPhone 17.1.0 shows messages between two Captains as one row in both of their chats. Tap it to read the whole conversation in place. Links to a message inside a closed row open the row.
+- Haus for iPhone says why a Task’s repo couldn’t be opened, with Retry and Start without repo. Details lists every repo and branch a Task has open.
+- Tasks on iPhone show their status first, who created them and their pull request. All tasks on a Captain’s profile opens the list filtered to that Captain.
+- Settings → Browser on iPhone lets you add, change or remove site restrictions.
+- Code in a message on iPhone takes its shade from the bubble or page it sits on.
+
 ## v39.0.2 - 2026-12-28
 
 - Code in a message takes its shade from the bubble it sits in, instead of plain white or black. It stays easy to see on every Captain’s colour, and in Tasks, where there is no bubble.
