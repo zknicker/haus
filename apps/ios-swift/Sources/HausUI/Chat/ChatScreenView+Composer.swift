@@ -90,7 +90,8 @@ extension ChatKind {
     /// peer is the title.
     var transcriptStyle: TranscriptStyle {
         switch self {
-        case .captainChat(let agent): .bubbles.owned(by: agent.id, tint: agent.tint).namingOwner(false)
+        case .captainChat(let agent):
+            .bubbles.owned(by: agent.id, tint: agent.tint).namingOwner(false).foldingExchanges(of: agent)
         case .channel: .bubbles
         case .humanDirectMessage: .bubbles.namingPeers(false)
         }

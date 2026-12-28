@@ -47,14 +47,15 @@ where Item.ID == String {
     var animatesEntrance = false
     /// A long press on a row, which lifts the screen's message, with the row's
     /// rect in window coordinates: the origin of `TranscriptRowSpace`, so a
-    /// frame a row reports in that space lands on the screen. Nil means rows
+    /// frame a row reports in that space lands on the screen, and the finger's
+    /// point in that space. Nil means rows
     /// take no long press.
-    var onLongPress: ((Item, CGRect) -> Void)? = nil
+    var onLongPress: ((Item, CGRect, CGPoint) -> Void)? = nil
     /// The row a resting finger is holding, reported a beat before the long
     /// press lands so the screen can tint it; nil once the finger lifts,
     /// drifts off the row, or the transcript scrolls. A tap never reports.
     /// Only installed alongside `onLongPress`.
-    var onHoldChange: ((Item?) -> Void)? = nil
+    var onHoldChange: ((Item?, CGPoint) -> Void)? = nil
     /// Everything rows and the accessory draw from beyond their own item —
     /// a press tint, a registry's revision. Rows are re-hosted only when their
     /// item changes or this does, so an inset-only update re-hosts nothing.

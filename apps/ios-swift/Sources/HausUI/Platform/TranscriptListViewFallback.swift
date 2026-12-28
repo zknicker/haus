@@ -17,8 +17,8 @@ where Item.ID == String {
     var onContentTap: (() -> Void)? = nil
     var onVisibleItems: (([String]) -> Void)? = nil
     var animatesEntrance = false
-    var onLongPress: ((Item, CGRect) -> Void)? = nil
-    var onHoldChange: ((Item?) -> Void)? = nil
+    var onLongPress: ((Item, CGRect, CGPoint) -> Void)? = nil
+    var onHoldChange: ((Item?, CGPoint) -> Void)? = nil
     var rowRevision = 0
     @ViewBuilder let row: (Item) -> Row
     @ViewBuilder let accessory: () -> Accessory

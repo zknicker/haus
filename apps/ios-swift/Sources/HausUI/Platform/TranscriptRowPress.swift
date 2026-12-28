@@ -13,16 +13,16 @@ import UIKit.UIGestureRecognizerSubclass
 final class TranscriptRowPress: NSObject, UIGestureRecognizerDelegate {
     /// The row under a resting finger, then nil when the finger lifts, drifts,
     /// or the transcript scrolls.
-    var onHoldChange: ((IndexPath?) -> Void)?
+    var onHoldChange: ((IndexPath?, CGPoint) -> Void)?
     /// The long press itself, once, as it begins.
-    var onPress: ((IndexPath) -> Void)?
+    var onPress: ((IndexPath, CGPoint) -> Void)?
 
     private let hold = TranscriptHoldGesture()
     private let press = UILongPressGestureRecognizer()
 
     func install(on table: UITableView) {
         hold.onHoldChange = { [weak self, weak table] point in
-            self?.onHoldChange?(point.flatMap { table?.indexPathForRow(at: $0) })
+            self?.onHoldChange?(point.flatMap { table?.indexPathForRow(at: $0) }, point ?? .zero)
         }
         hold.delegate = self
         table.addGestureRecognizer(hold)
@@ -46,7 +46,7 @@ final class TranscriptRowPress: NSObject, UIGestureRecognizerDelegate {
               let table = recognizer.view as? UITableView,
               let indexPath = table.indexPathForRow(at: recognizer.location(in: table))
         else { return }
-        onPress?(indexPath)
+        onPress?(indexPath, recognizer.location(in: table))
     }
 
     // MARK: UIGestureRecognizerDelegate

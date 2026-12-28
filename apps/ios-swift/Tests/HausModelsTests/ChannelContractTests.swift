@@ -104,6 +104,16 @@ final class ChannelContractTests: XCTestCase {
         XCTAssertTrue(channel.outsiders(among: ChannelMemberIDs(agentIDs: ["agent_in"])).isEmpty)
     }
 
+    func testAPostToACaptainCarriesWhatWasSent() throws {
+        let post = try ContractFixtures.decode(MessageChannelPost.self, """
+        {"captain":{"agentId":"agt_tiny","content":"Is that a real failure?","createdAt":"2026-12-28T09:00:00.000Z"},
+         "channelName":"Tiny","chatId":"chat_tiny","messageId":"m9"}
+        """)
+        XCTAssertEqual(post.captain?.agentID, "agt_tiny")
+        XCTAssertEqual(post.captain?.content, "Is that a real failure?")
+        XCTAssertEqual(post.captain?.createdAt, Date(timeIntervalSince1970: 1_798_448_400))
+    }
+
     func testAMessageDecodesItsChannelPostsAndRequiresThem() throws {
         let message = """
         {"attachments":[],"author":{"kind":"human","userId":"user_1"},

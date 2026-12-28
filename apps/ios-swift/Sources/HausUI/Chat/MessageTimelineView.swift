@@ -39,8 +39,12 @@ public struct MessageTimelineView: View {
     /// re-host. See `VisualHeightRegistry`.
     @State var visualHeights = VisualHeightRegistry()
     /// Per-page work, done once per page; see `MessageTimelineProjection`.
-    @State private var projection = MessageTimelineProjection()
+    @State var projection = MessageTimelineProjection()
     @State var highlightedMessageID: String?
+    /// Messages between two Captains whose row the reader opened.
+    @State var openLineIDs: Set<String> = []
+    @State var lineFrames = MessageLiftFrames()
+    @State var visibleRows = TranscriptVisibleRows()
     @State var isNearNewest = true
     @State var reveal: TranscriptReveal?
     @State var historyRevealTarget: MessageHistoryRevealTarget?
@@ -144,22 +148,18 @@ public struct MessageTimelineView: View {
                     onAppend: { _, items, isNearNewest in
                         appendBehavior(items, isNearNewest: isNearNewest)
                     },
-                    reveal: reveal,
+                    reveal: rowReveal,
                     isNearNewest: $isNearNewest,
                     onContentTap: onContentTap,
-                    onVisibleItems: observeVisibleMessages,
+                    onVisibleItems: observeVisibleRows,
                     animatesEntrance: opensWithEntrance,
-                    onLongPress: { entry, row in
-                        guard !entry.message.isPending else { return }
-                        $liftTarget.setWithoutAnimation(MessageLiftTarget(
-                            message: entry.message,
-                            style: entry.style,
-                            frame: liftFrames.frame(for: entry.message.id, inRow: row)
-                        ))
+                    onLongPress: { entry, row, point in
+                        guard var target = pressTarget(entry, at: point) else { return }
+                        target.frame = liftFrames.frame(for: target.id, inRow: row)
+                        $liftTarget.setWithoutAnimation(target)
                     },
-                    // A pending message lifts nothing, so it takes no tint.
-                    onHoldChange: { entry in
-                        heldMessageID = entry?.message.isPending == false ? entry?.id : nil
+                    onHoldChange: { entry, point in
+                        heldMessageID = entry.flatMap { pressTarget($0, at: point)?.id }
                     },
                     rowRevision: rowRevision,
                     row: { entry in
@@ -218,6 +218,7 @@ public struct MessageTimelineView: View {
         }
         .onChange(of: projection.messageIDs) { _, ids in
             visualHeights.retain(messageIDs: Set(ids))
+            observeVisibleExchanges()
         }
         .task(id: highlightedMessageID) {
             guard highlightedMessageID != nil else { return }
@@ -227,7 +228,7 @@ public struct MessageTimelineView: View {
         }
     }
 
-    private func observeVisibleMessages(_ ids: [String]) {
+    func observeVisibleMessages(_ ids: [String]) {
         if unreadJump.messageID != nil {
             let next = unreadJump.observing(visibleIDs: ids, loadedIDs: projection.messageIDs)
             if next != unreadJump { unreadJump = next }

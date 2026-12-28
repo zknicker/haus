@@ -33,9 +33,27 @@ enum TranscriptRowSpace {
 @MainActor
 final class MessageLiftFrames {
     private var frames: [String: CGRect] = [:]
+    private var waiting: (messageID: String, action: (CGRect) -> Void)?
 
     func record(_ frame: CGRect, for messageID: String) {
         frames[messageID] = frame
+        guard let waiting, waiting.messageID == messageID else { return }
+        self.waiting = nil
+        waiting.action(frame)
+    }
+
+    /// Runs `action` once, the next time the message's row lays it out.
+    func wait(for messageID: String, _ action: @escaping (CGRect) -> Void) {
+        waiting = (messageID, action)
+    }
+
+    func stopWaiting() {
+        waiting = nil
+    }
+
+    /// The shape's frame in `TranscriptRowSpace`.
+    func frame(for messageID: String) -> CGRect? {
+        frames[messageID]
     }
 
     /// The shape's frame on screen, given its row's.

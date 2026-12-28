@@ -58,6 +58,8 @@ public enum HausIconName: String, CaseIterable, Sendable {
     case pullRequest = "GitPullRequestIcon"
     case reminder = "Clock01Icon"
     case search = "Search01Icon"
+    /// Leads the name of a chat a message led to.
+    case sentTo = "ArrowTurnDownIcon"
     // Not `ArrowUp01Icon`, which is a bare chevron: the family numbers its
     // arrows by shape, not by weight, and only `02` carries a shaft.
     case send = "ArrowUp02Icon"

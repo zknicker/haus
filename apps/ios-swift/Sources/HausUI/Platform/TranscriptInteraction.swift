@@ -28,6 +28,9 @@ struct TranscriptReveal: Equatable {
 enum TranscriptRevealPlacement: Equatable {
     /// Centers the item, or rests on the newest edge for the newest item.
     case center
+    /// Centers one part of the item, given in `TranscriptRowSpace`, or reads
+    /// it from its top when it is taller than the viewport.
+    case part(CGRect)
     /// the item's top already reads from the opening position, otherwise
     /// brings its top just under the top clearance with the item before it
     /// peeking.

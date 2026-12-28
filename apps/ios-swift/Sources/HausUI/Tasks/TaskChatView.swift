@@ -242,7 +242,7 @@ public struct TaskChatView: View {
                 isNearNewest: $isNearNewest,
                 onContentTap: { isComposerFocused = false },
                 onVisibleItems: observeVisibleMessages,
-                onLongPress: { item, row in
+                onLongPress: { item, row, _ in
                     guard let entry = Self.liftEntry(for: item) else { return }
                     $liftTarget.setWithoutAnimation(MessageLiftTarget(
                         message: entry.message,
@@ -250,7 +250,7 @@ public struct TaskChatView: View {
                         frame: liftFrames.frame(for: entry.message.id, inRow: row)
                     ))
                 },
-                onHoldChange: { item in heldMessageID = item.flatMap(Self.liftEntry(for:))?.id },
+                onHoldChange: { item, _ in heldMessageID = item.flatMap(Self.liftEntry(for:))?.id },
                 rowRevision: rowRevision,
                 row: { item in taskRow(item, placement: placement, isLast: item.id == items.last?.id) },
                 accessory: {

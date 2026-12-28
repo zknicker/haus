@@ -61,6 +61,7 @@ struct TranscriptStyleTests {
         #expect(
             captain.transcriptStyle
                 == .bubbles.owned(by: ChatFixtures.cove.id, tint: ChatFixtures.cove.tint).namingOwner(false)
+                .foldingExchanges(of: ChatFixtures.cove)
         )
         #expect(ChatKind.channel.transcriptStyle == .bubbles)
         #expect(!person.transcriptStyle.showsPeerNames)
