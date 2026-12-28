@@ -51,7 +51,7 @@ function hydrate<Entry extends TranscriptEntry>(
         return (item ? { ...entry, item } : null) satisfies Entry | null;
     }
     const items = entry.items.flatMap((item) => hydrateItem(item) ?? []);
-    return (items.length > 0 ? { ...entry, items } : null) satisfies Entry | null;
+    return (items.length > 0 || entry.exchange ? { ...entry, items } : null) satisfies Entry | null;
 }
 
 function entrySkeletons(entry: TranscriptEntry | null) {

@@ -1,3 +1,4 @@
+import type { CaptainExchange } from './captain-exchanges.ts';
 import { getTranscriptItemKey } from './chat-transcript-item-utils.ts';
 import { markReplyContinuations } from './reply-continuation.ts';
 import type {
@@ -44,6 +45,7 @@ export interface TranscriptSystemEntry {
 export interface TranscriptTurnEntry {
     actor: TranscriptActor;
     continuesPrevious: boolean;
+    exchange?: CaptainExchange;
     id: string;
     items: TranscriptItem[];
     key: string;

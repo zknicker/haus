@@ -1,4 +1,5 @@
 import { formatDayLabel } from '../../components/chats/day-divider.tsx';
+import { isCaptainExchange } from './captain-exchanges.ts';
 import type { TranscriptEntry, TranscriptItem, TranscriptRow } from './chat-transcript-model.ts';
 import { findTranscriptEntryActiveReply, getItemSessionKey } from './chat-transcript-model.ts';
 import { areTranscriptRenderRowsEqual } from './transcript-render-row-equality.ts';
@@ -150,6 +151,10 @@ export function getEstimatedTranscriptRowSize(row: TranscriptRenderRow | undefin
         return 48;
     }
 
+    if (isCaptainExchange(row.entry)) {
+        return 62;
+    }
+
     if (row.entry.participant === 'user') {
         return 88;
     }
@@ -177,7 +182,7 @@ function shouldRenderTranscriptEntry(entry: TranscriptEntry) {
         return true;
     }
 
-    return entry.items.some(isPaneVisibleAgentItem);
+    return isCaptainExchange(entry) || entry.items.some(isPaneVisibleAgentItem);
 }
 
 function isPaneVisibleAgentItem(item: TranscriptItem) {

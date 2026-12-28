@@ -58,12 +58,15 @@ export async function findSentFrom(db: Reader, input: { messageId: string; serve
 
 type SentMessage = Awaited<ReturnType<typeof selectSentMessages>>[number];
 
-function toChannelPost({ captainAgentId, chatId, messageId, name }: SentMessage) {
+function toChannelPost(sent: SentMessage) {
+    const { captainAgentId, chatId, content, createdAt, messageId, name } = sent;
     if (!name) {
         throw new Error(`Chat ${chatId} has no name.`);
     }
     return {
-        ...(captainAgentId ? { captainAgentId } : {}),
+        ...(captainAgentId
+            ? { captain: { agentId: captainAgentId, content, createdAt: createdAt.toISOString() } }
+            : {}),
         channelName: name,
         chatId,
         messageId,
@@ -78,6 +81,8 @@ async function selectSentMessages(db: Reader, serverId: string, filter: SQL | un
             askedMessageId: asked.id,
             captainAgentId: chatsTable.captainAgentId,
             chatId: post.chatId,
+            content: post.content,
+            createdAt: post.createdAt,
             messageId: post.id,
             name: sql<string | null>`coalesce(${chatsTable.name}, ${agentsTable.displayName})`,
         })

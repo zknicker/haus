@@ -11,7 +11,7 @@ export function SentMessageLinks({ posts }: { posts: readonly MessageChannelPost
     }
     return (
         <div className="sent-message-links">
-            {firstPostPerChat(posts).map(({ captainAgentId, channelName, chatId, messageId }) => (
+            {firstPostPerChat(posts).map(({ captain, channelName, chatId, messageId }) => (
                 <Link
                     aria-label={`Sent to ${channelName}`}
                     className="text-muted hover:text-foreground inline-flex min-w-0 items-center gap-1"
@@ -24,9 +24,7 @@ export function SentMessageLinks({ posts }: { posts: readonly MessageChannelPost
                         icon={ArrowTurnDownIcon}
                         size={12}
                     />
-                    <span className="truncate">
-                        {captainAgentId ? channelName : `#${channelName}`}
-                    </span>
+                    <span className="truncate">{captain ? channelName : `#${channelName}`}</span>
                 </Link>
             ))}
         </div>

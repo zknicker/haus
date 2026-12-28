@@ -3,7 +3,6 @@
 import { ChatMessage } from '@heroui-pro/react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '../../lib/utils.ts';
-import { FoldedBubbleText, useBubbleFolds } from './folded-bubble-text.tsx';
 import { IslandFrame } from './island-clearance.tsx';
 import { useTurnActionsFor } from './turn-action-island.tsx';
 import { useTurnAvatarFor } from './turn-avatar-slot.tsx';
@@ -60,15 +59,12 @@ export function TranscriptBubble({
 }) {
     const actions = useTurnActionsFor(messageId);
     const avatar = useTurnAvatarFor(messageId);
-    const folds = useBubbleFolds();
 
     return (
         <div className="transcript-bubble-row">
             {avatar ? <div className="transcript-bubble-row__avatar">{avatar}</div> : null}
             <ChatMessage.Bubble className="transcript-bubble">
-                <ChatMessage.Content data-selectable-text="">
-                    {folds ? <FoldedBubbleText>{children}</FoldedBubbleText> : children}
-                </ChatMessage.Content>
+                <ChatMessage.Content data-selectable-text="">{children}</ChatMessage.Content>
             </ChatMessage.Bubble>
             <div className="transcript-bubble-row__actions">
                 {actions ? <IslandFrame>{actions}</IslandFrame> : null}

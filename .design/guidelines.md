@@ -119,8 +119,9 @@ not looked up yet.
 
 - Rows have no hover wash. Only Agents show an avatar, with no presence dot.
 - In its own chat a Task's Agent writes plain prose. People and Captains get bubbles.
-- What another Captain sent is a normal bubble, outlined and folded to two lines. One-line cards with
-  their own chevron and arrow were rejected: they looked foreign beside the bubbles.
+- What two Captains say to each other is one row holding both sides, and a new one starts once you or
+  the chat's Captain speaks in between. A card for each message, or a bubble for each, was rejected:
+  it showed one side and pushed your own conversation apart.
 - An Agent's own claims stay hidden unless the reader turns on **Show claims in chat**.
 - A Decision reply never gets a green check: beside clipped text, "please revise" looks approved.
   Show the full reply in its author's message.

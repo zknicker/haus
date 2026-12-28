@@ -29,7 +29,11 @@ test('a Captain asks another in its chat, hears back in its own, and still owes 
     expect(await messageIn(asked.chatId, asked.id)).toMatchObject({
         channelPosts: [
             {
-                captainAgentId: agents.sentry,
+                captain: {
+                    agentId: agents.sentry,
+                    content: expect.any(String),
+                    createdAt: expect.any(String),
+                },
                 channelName: 'sentry',
                 chatId: sentryChat.id,
                 messageId: question.id,

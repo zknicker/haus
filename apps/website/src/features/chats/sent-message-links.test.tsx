@@ -15,7 +15,11 @@ test('each chat gets one link, to the first post there', () => {
                                 { channelName: 'ops', chatId: 'cht_ops', messageId: 'msg_2' },
                                 { channelName: 'q4-prep', chatId: 'cht_q4', messageId: 'msg_3' },
                                 {
-                                    captainAgentId: 'agt_rally',
+                                    captain: {
+                                        agentId: 'agt_rally',
+                                        content: 'Is the trim done?',
+                                        createdAt: '2026-12-28T12:00:00.000Z',
+                                    },
                                     channelName: 'Rally',
                                     chatId: 'cht_rally',
                                     messageId: 'msg_4',

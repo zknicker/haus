@@ -115,25 +115,37 @@ public typealias ChatDetail = ChatSummary
 
 /// What a Captain sent to a channel or another Captain because of a message.
 public struct MessageChannelPost: Codable, Hashable, Sendable {
-    public let captainAgentID: String?
+    public struct Captain: Codable, Hashable, Sendable {
+        public let agentID: String
+
+        public init(agentID: String) {
+            self.agentID = agentID
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case agentID = "agentId"
+        }
+    }
+
+    public let captain: Captain?
     public let channelName: String
     public let chatID: String
     public let messageID: String
 
     public init(
-        captainAgentID: String? = nil,
+        captain: Captain? = nil,
         channelName: String,
         chatID: String,
         messageID: String
     ) {
-        self.captainAgentID = captainAgentID
+        self.captain = captain
         self.channelName = channelName
         self.chatID = chatID
         self.messageID = messageID
     }
 
     enum CodingKeys: String, CodingKey {
-        case captainAgentID = "captainAgentId"
+        case captain
         case channelName
         case chatID = "chatId"
         case messageID = "messageId"

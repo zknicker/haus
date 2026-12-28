@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { MessageScrollerContent } from '../../components/chats/message-scroller.tsx';
+import type { CaptainPost } from '../../hooks/servers/use-captain-posts.ts';
+import { groupCaptainExchanges } from './captain-exchanges.ts';
 import { getTranscriptItemKey } from './chat-transcript-item-utils.ts';
 import {
     buildTranscriptEntries,
@@ -32,6 +34,7 @@ export interface TranscriptLeadSlots {
 }
 
 export function ChatTranscriptPresentation({
+    captainPosts,
     leadingContent,
     renderContext,
     renderRowLead,
@@ -42,15 +45,17 @@ export function ChatTranscriptPresentation({
     trailingContent,
     turnBreaks,
 }: TranscriptLeadSlots & {
+    captainPosts?: readonly CaptainPost[];
     leadingContent?: React.ReactNode;
     renderContext: TranscriptRenderContextValue;
     renderWindowRef?: React.RefObject<TranscriptRenderWindowHandle | null>;
     rows: TranscriptRow[];
     scrollContentRef?: React.RefObject<HTMLDivElement | null>;
 }) {
+    const { ownerAgentId } = renderContext;
     const entries = React.useMemo(
-        () => buildBrokenTranscriptEntries(rows, turnBreaks),
-        [rows, turnBreaks]
+        () => buildBrokenTranscriptEntries(rows, turnBreaks, { ownerAgentId, posts: captainPosts }),
+        [captainPosts, ownerAgentId, rows, turnBreaks]
     );
     const rawTranscriptRows = React.useMemo(
         () => buildTranscriptRenderRows(entries, renderContext.hiddenCount),
@@ -93,12 +98,15 @@ export function ChatTranscriptPresentation({
 
 export function buildBrokenTranscriptEntries(
     rows: TranscriptRow[],
-    turnBreaks: ReadonlySet<string> | undefined
+    turnBreaks: ReadonlySet<string> | undefined,
+    { ownerAgentId, posts }: { ownerAgentId?: string; posts?: readonly CaptainPost[] } = {}
 ) {
     const entries = buildTranscriptEntries({ rows });
-    return turnBreaks && turnBreaks.size > 0
-        ? entries.flatMap((entry) => splitUserTurn(entry, turnBreaks))
-        : entries;
+    const broken =
+        turnBreaks && turnBreaks.size > 0
+            ? entries.flatMap((entry) => splitUserTurn(entry, turnBreaks))
+            : entries;
+    return posts && ownerAgentId ? groupCaptainExchanges(broken, { ownerAgentId, posts }) : broken;
 }
 
 function splitUserTurn(entry: TranscriptEntry, turnBreaks: ReadonlySet<string>) {

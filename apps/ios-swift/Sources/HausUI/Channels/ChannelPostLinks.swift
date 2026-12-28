@@ -20,7 +20,7 @@ struct ChannelPostLinks: View {
                     MessageReferenceTarget(chatID: post.chatID, messageID: post.messageID)
                 )
             } label: {
-                Text(post.captainAgentID == nil ? "#\(post.channelName)" : post.channelName)
+                Text(post.captain == nil ? "#\(post.channelName)" : post.channelName)
                     .hausFont(.denseMetadataRole)
                     .foregroundStyle(HausPlatformColor.mutedInk)
                     .lineLimit(1)

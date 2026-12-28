@@ -99,6 +99,7 @@ export function revealLoadedMessage(
         return false;
     }
 
+    openAround(element);
     element.classList.add('chat-message-flash');
     const item = element.closest<HTMLElement>('[data-slot="message-scroller-item"]');
     if (item?.dataset.messageId && scrollToMessage) {
@@ -107,6 +108,17 @@ export function revealLoadedMessage(
     element.scrollIntoView({ behavior: 'instant', block: 'center' });
     window.setTimeout(() => element.classList.remove('chat-message-flash'), 1500);
     return true;
+}
+
+function openAround(element: HTMLElement) {
+    const closed = element.closest('[hidden]');
+    if (!closed) {
+        return;
+    }
+    closed.dispatchEvent(new Event('beforematch'));
+    for (const animation of closed.getAnimations({ subtree: true })) {
+        animation.finish();
+    }
 }
 
 function getOldestSequence(messages: readonly ChatMessageJumpTarget[] | undefined) {

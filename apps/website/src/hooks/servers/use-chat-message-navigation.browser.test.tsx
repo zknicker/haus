@@ -42,3 +42,17 @@ test('a reveal jumps through the transcript scroller, so it stops following the 
         await page.close();
     }
 });
+
+test('a jump opens the folded row that holds the message', async () => {
+    const page = await browser.newPage();
+    try {
+        await page.goto(server.url.href);
+        const row = page.getByRole('button', { name: 'Folded row' });
+        expect(await row.getAttribute('aria-expanded')).toBe('false');
+        await page.getByRole('button', { name: 'Jump to folded message' }).click();
+        await page.locator('#folded.chat-message-flash').waitFor({ state: 'visible' });
+        expect(await row.getAttribute('aria-expanded')).toBe('true');
+    } finally {
+        await page.close();
+    }
+});

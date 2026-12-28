@@ -28,8 +28,15 @@ export * from './chat-message-context.ts';
 export * from './chat-message-reactions.ts';
 export const messageChannelPostSchema = z
     .object({
-        /** The Captain whose chat it went to; absent for a channel. */
-        captainAgentId: idSchema.optional(),
+        /** The Captain whose chat it went to, with what was sent; absent for a channel. */
+        captain: z
+            .object({
+                agentId: idSchema,
+                content: z.string().max(chatMessageAuthoredContentMaxLength),
+                createdAt: timestampSchema,
+            })
+            .strict()
+            .optional(),
         /** The channel's name, or the Captain's. */
         channelName: z.string().min(1),
         chatId: idSchema,
