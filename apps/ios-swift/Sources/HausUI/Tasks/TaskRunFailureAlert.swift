@@ -45,10 +45,11 @@ struct TaskRunFailureAlert: View {
                     .transition(.opacity)
             }
             if hasActions {
-                HStack(spacing: 4) {
-                    Spacer(minLength: 0)
-                    actions
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 4) { actions }
+                    VStack(alignment: .trailing, spacing: 0) { actions }
                 }
+                .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .padding(12)
