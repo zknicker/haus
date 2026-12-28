@@ -40,6 +40,11 @@ function unreadMessages(userId: string) {
             and message.chat_id = ${chatsTable.id}
             and ${followedChats(userId)}
             and (message.author_user_id is null or message.author_user_id <> ${userId})
+            and (
+                ${chatsTable.captainAgentId} is null
+                or coalesce(message.author_agent_id, ${chatsTable.captainAgentId})
+                    = ${chatsTable.captainAgentId}
+            )
             and message.sequence > coalesce(
                 (
                     select read.sequence

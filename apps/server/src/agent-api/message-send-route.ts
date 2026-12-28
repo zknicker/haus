@@ -28,8 +28,9 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { archiveAnsweredCrew } from '../tasks/archive-answered-crew.ts';
 import { announceTaskSessions, type TaskSessionWire } from '../tasks/task-session.ts';
 import { announceAgentSend } from './announce-agent-send.ts';
+import { linkAnsweredMessage } from './answered-message.ts';
 import { authorizeAgentRunner, sendAgentApiError, sendChatLaneRefusal } from './auth.ts';
-import { resolveAgentSendTarget } from './resolve-send-target.ts';
+import { resolveAgentMessageTarget } from './resolve-send-target.ts';
 import { AgentTargetError } from './resolve-target.ts';
 import { AgentSendModeError, clearAgentDraft, prepareAgentSend } from './send-hold.ts';
 
@@ -63,7 +64,7 @@ export function registerAgentMessageSendRoute(
             );
         }
         const content = parsed.data.content;
-        const input = {
+        const sent = {
             ...parsed.data,
             content:
                 content === undefined
@@ -74,7 +75,8 @@ export function registerAgentMessageSendRoute(
         try {
             const committed = await options.db.transaction(async (tx) => {
                 await lockServerRow(tx, runner.serverId);
-                const chatId = await resolveAgentSendTarget(tx, runner, input.target);
+                const chatId = await resolveAgentMessageTarget(tx, runner, sent.target);
+                const input = await linkAnsweredMessage(tx, runner, chatId, sent);
                 const resolved = await resolveAgentMessageCause(tx, {
                     ...runner,
                     cause: input.cause,
@@ -145,7 +147,7 @@ export function registerAgentMessageSendRoute(
             }
             await announceAgentSend(options, runner, {
                 chatId,
-                compositionId: input.compositionId,
+                compositionId: sent.compositionId,
                 result,
             });
             const failedImageGenerations = await readFailedImageGenerations(

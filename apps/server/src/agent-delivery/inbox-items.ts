@@ -10,6 +10,7 @@ import {
     targetForChat as targetForAgentChat,
     toAgentMessages,
 } from '../agent-api/message-view.ts';
+import { replyTarget } from '../agent-api/resolve-target.ts';
 import { listMessageClaimMap } from '../claims/claim-shape.ts';
 import { parsePullRequestChangeKey } from '../github/pull-request-change.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -70,6 +71,8 @@ export async function buildInboxItems(
     }
     const items = [];
     for (const row of rows) {
+        const apiMessage = apiMessageById.get(row.dedupeKey);
+        const chatTarget = targetByChatId.get(chatOf(row)) ?? '#unknown';
         const content = row.dedupeKey.startsWith('trf_insight_')
             ? await visibleInsight(db, row)
             : row.content;
@@ -77,12 +80,12 @@ export async function buildInboxItems(
             toInboxItem(
                 { ...row, content },
                 {
-                    apiMessage: apiMessageById.get(row.dedupeKey),
+                    apiMessage,
                     askedIn: askedInByMessage?.get(row.dedupeKey),
                     pullRequestNotice:
                         row.source === 'pull_request' ? requirePullRequestNotice(row) : undefined,
                     sequence: sequenceByMessageId.get(row.dedupeKey) ?? 1,
-                    target: targetByChatId.get(chatOf(row)) ?? '#unknown',
+                    target: apiMessage ? replyTarget(apiMessage, chatTarget) : chatTarget,
                     claim: claimByMessage.get(row.dedupeKey),
                     taskContext: taskContexts.get(row.id),
                 }

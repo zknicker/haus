@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNotNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, inArray, isNotNull, ne, or, sql } from 'drizzle-orm';
 import { findAgentMessage } from '../agent-api/message-read.ts';
 import { listOpenAsks } from '../agent-delivery/asked-in.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -98,7 +98,7 @@ async function listShownItems(db: HausDatabase, input: RunPost) {
 }
 
 async function inferAskedMessage(db: HausDatabase, input: RunPost, shownIds: string[]) {
-    if (shownIds.length === 0 || !(await isChannel(db, input))) {
+    if (shownIds.length === 0 || !(await postsAway(db, input))) {
         return undefined;
     }
     const openAsks = await listOpenAsks(db, { ...input, messageIds: shownIds });
@@ -130,19 +130,25 @@ async function inferAskedMessage(db: HausDatabase, input: RunPost, shownIds: str
         : undefined;
 }
 
-async function isChannel(db: HausDatabase, input: { chatId: string; serverId: string }) {
-    const [channel] = await db
+async function postsAway(db: HausDatabase, input: RunPost) {
+    const [chat] = await db
         .select({ id: chatsTable.id })
         .from(chatsTable)
         .where(
             and(
                 eq(chatsTable.serverId, input.serverId),
                 eq(chatsTable.id, input.chatId),
-                eq(chatsTable.kind, 'channel')
+                or(
+                    eq(chatsTable.kind, 'channel'),
+                    and(
+                        eq(chatsTable.kind, 'captain'),
+                        ne(chatsTable.captainAgentId, input.agentId)
+                    )
+                )
             )
         )
         .limit(1);
-    return channel !== undefined;
+    return chat !== undefined;
 }
 
 async function inferFire(db: HausDatabase, input: RunPost, fireId: string) {

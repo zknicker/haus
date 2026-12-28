@@ -18,6 +18,7 @@ import { lockServerRow } from '../servers/server-lock.ts';
 import { withAskedIn } from './message-asked-in.ts';
 import { resolveAgentMessage } from './message-read.ts';
 import { targetForChat } from './message-view.ts';
+import { replyTarget } from './resolve-target.ts';
 
 const maxPulledMessages = 40;
 
@@ -53,10 +54,8 @@ export async function pullAgentEvents(db: HausDatabase, runner: ResolvedRunner) 
                 });
                 continue;
             }
-            messages.push({
-                message: await resolveAgentMessage(tx, runner, row.dedupeKey),
-                target,
-            });
+            const message = await resolveAgentMessage(tx, runner, row.dedupeKey);
+            messages.push({ message, target: replyTarget(message, target) });
         }
         await attachQueuedItemsToRun(tx, {
             agentId: runner.agentId,
@@ -152,14 +151,12 @@ export async function inspectAgentInbox(db: HausDatabase, runner: ResolvedRunner
     for (const item of items) {
         groups.set(item.chatId, [...(groups.get(item.chatId) ?? []), item]);
     }
-    const rows = [...groups.entries()].flatMap(([chatId, group]) => {
+    const rows = [];
+    for (const [chatId, group] of groups) {
         const first = group[0];
         const latest = group.at(-1);
-        if (!(first && latest)) {
-            return [];
-        }
-        return [
-            {
+        if (first && latest) {
+            rows.push({
                 chatId,
                 firstSequence: firstMessageSequence(group),
                 firstShortId: shortId(first.id),
@@ -167,11 +164,11 @@ export async function inspectAgentInbox(db: HausDatabase, runner: ResolvedRunner
                 latestShortId: shortId(latest.id),
                 mentioned: group.some((item) => item.mentioned === true),
                 pendingCount: group.length,
-                target: latest.target,
+                target: await targetForChat(db, runner.serverId, chatId),
                 claimNumber: latest.claim?.number ?? null,
-            },
-        ];
-    });
+            });
+        }
+    }
     return { rows, totalPending: pending.length };
 }
 

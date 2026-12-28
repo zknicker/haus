@@ -1,3 +1,4 @@
+import type { HausAgentMessage } from '@haus/api';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { ResolvedRunner } from '../computers/runner-credentials.ts';
 import type { HausDatabase } from '../postgres/connection.ts';
@@ -36,44 +37,53 @@ export async function resolveAgentTarget(db: HausDatabase, runner: ResolvedRunne
     }
 
     if (target.startsWith(captainTargetPrefix)) {
-        const [handle, messageShortId, ...extra] = target
-            .slice(captainTargetPrefix.length)
-            .split(':');
-        if (!handle || extra.length > 0) {
-            throw new AgentTargetError();
-        }
-        if (messageShortId) {
-            throw new MessageTargetRefusedError(`${captainTargetPrefix}${handle}`, messageShortId);
-        }
-        const [chat] = await db
-            .select({ id: chatsTable.id })
-            .from(chatsTable)
-            .innerJoin(
-                agentsTable,
-                and(
-                    eq(agentsTable.serverId, chatsTable.serverId),
-                    eq(agentsTable.id, chatsTable.captainAgentId)
-                )
-            )
-            .where(
-                and(
-                    eq(chatsTable.serverId, runner.serverId),
-                    eq(chatsTable.kind, 'captain'),
-                    eq(chatsTable.captainAgentId, runner.agentId),
-                    sql`lower(${agentsTable.handle}) = lower(${handle})`,
-                    isNull(agentsTable.retiredAt)
-                )
-            )
-            .limit(1);
-        if (!chat) {
+        const captain = await resolveCaptainTarget(db, runner.serverId, target);
+        if (captain.agentId !== runner.agentId) {
             throw new AgentTargetError(
-                'Only the Captain of this chat can access it as an agent. Ask for context in a shared channel.'
+                `Only @${captain.handle} reads that chat. haus message send --target ${formatCaptainTarget(captain.handle)} reaches them.`
             );
         }
-        return chat.id;
+        return captain.chatId;
     }
 
     throw new AgentTargetError();
+}
+
+export async function resolveCaptainTarget(
+    db: Pick<HausDatabase, 'select'>,
+    serverId: string,
+    target: string
+) {
+    const [handle, messageShortId, ...extra] = target.slice(captainTargetPrefix.length).split(':');
+    if (!handle || extra.length > 0) {
+        throw new AgentTargetError();
+    }
+    if (messageShortId) {
+        throw new MessageTargetRefusedError(formatCaptainTarget(handle), messageShortId);
+    }
+    const [captain] = await db
+        .select({ agentId: agentsTable.id, chatId: chatsTable.id, handle: agentsTable.handle })
+        .from(chatsTable)
+        .innerJoin(
+            agentsTable,
+            and(
+                eq(agentsTable.serverId, chatsTable.serverId),
+                eq(agentsTable.id, chatsTable.captainAgentId)
+            )
+        )
+        .where(
+            and(
+                eq(chatsTable.serverId, serverId),
+                eq(chatsTable.kind, 'captain'),
+                sql`lower(${agentsTable.handle}) = lower(${handle})`,
+                isNull(agentsTable.retiredAt)
+            )
+        )
+        .limit(1);
+    if (!captain) {
+        throw new AgentTargetError(`No Captain here is @${handle}.`);
+    }
+    return captain;
 }
 
 async function requireTaskTarget(db: HausDatabase, runner: ResolvedRunner, taskShortId: string) {
@@ -88,6 +98,14 @@ export const captainTargetPrefix = 'captain:@';
 
 export function formatCaptainTarget(handle: string) {
     return `${captainTargetPrefix}${handle}`;
+}
+
+/** Where an answer to a message goes: back to the Captain who sent it, or to the chat it is in. */
+export function replyTarget(message: Pick<HausAgentMessage, 'sender'>, chatTarget: string) {
+    const { handle, type } = message.sender;
+    return type === 'agent' && handle && chatTarget.startsWith(captainTargetPrefix)
+        ? formatCaptainTarget(handle)
+        : chatTarget;
 }
 
 export class AgentTargetError extends Error {
