@@ -43,6 +43,7 @@ public struct MessageTimelineView: View {
     @State var highlightedMessageID: String?
     /// Messages between two Captains whose row the reader opened.
     @State var openLineIDs: Set<String> = []
+    @State var topHold: TranscriptTopHold?
     @State var lineFrames = MessageLiftFrames()
     @State var visibleRows = TranscriptVisibleRows()
     @State var isNearNewest = true
@@ -149,6 +150,7 @@ public struct MessageTimelineView: View {
                         appendBehavior(items, isNearNewest: isNearNewest)
                     },
                     reveal: rowReveal,
+                    topHold: topHold,
                     isNearNewest: $isNearNewest,
                     onContentTap: onContentTap,
                     onVisibleItems: observeVisibleRows,

@@ -16,6 +16,14 @@ enum TranscriptAppendBehavior: Equatable {
     case stay
 }
 
+/// Keeps a row's top where it is through the update that resizes it, for a row
+/// the reader opens or closes. The list grows upward otherwise, which carries
+/// the control they tapped away from the finger.
+struct TranscriptTopHold: Equatable {
+    let token: UUID
+    let id: String
+}
+
 /// A one-shot request to bring an item into view, keyed by token so the same
 /// item can be revealed twice.
 struct TranscriptReveal: Equatable {

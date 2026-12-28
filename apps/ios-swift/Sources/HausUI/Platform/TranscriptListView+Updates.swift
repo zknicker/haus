@@ -37,6 +37,7 @@ extension TranscriptListCoordinator {
                 survivingIDs: Set(view.items.map(\.id))
             )
             : nil
+        let heldTop = captureTopHold(view.topHold, in: table)
         if !itemsUnchanged {
             reconcileSendLanding(oldItems: previousItems, newItems: view.items, update: update)
         }
@@ -104,6 +105,7 @@ extension TranscriptListCoordinator {
             heldAnchor = nil
         }
         holdRestingInset(table)
+        if let heldTop { restore(heldTop, in: table) }
         holdFollowedTop(table: table)
         resumePose(in: table)
         performReveal(view: view, table: table)

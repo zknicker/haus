@@ -31,6 +31,7 @@ where Item.ID == String {
     /// Decides the viewport's reaction to newer items arriving at the tail.
     let onAppend: (_ previousItems: [Item], _ items: [Item], _ isNearNewest: Bool) -> TranscriptAppendBehavior
     let reveal: TranscriptReveal?
+    var topHold: TranscriptTopHold? = nil
     @Binding var isNearNewest: Bool
     /// it to put the keyboard away. Scrolls and row controls are unaffected.
     var onContentTap: (() -> Void)? = nil
@@ -164,6 +165,7 @@ where Item.ID == String {
     /// A viewport that changes height moves where short content rests.
     var boundsObservation: NSKeyValueObservation?
     var handledRevealToken: UUID?
+    var handledTopHoldToken: UUID?
     /// Where this transcript rests across a pose change; `TranscriptListView+Pose`.
     var pose: TranscriptPose?
     /// The near-newest answer the view currently holds. It is cached here and

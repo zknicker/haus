@@ -7,7 +7,7 @@ extension MessageTimelineView {
         CaptainExchangeRow(
             exchange: exchange,
             isOpen: exchange.isOpen(in: openLineIDs),
-            onToggle: { toggle(exchange) },
+            onToggle: { toggle(exchange, rowID: entry.id) },
             line: { line in
                 messageRow(
                     line.message,
@@ -20,7 +20,8 @@ extension MessageTimelineView {
         )
     }
 
-    private func toggle(_ exchange: CaptainExchange) {
+    private func toggle(_ exchange: CaptainExchange, rowID: String) {
+        topHold = TranscriptTopHold(token: UUID(), id: rowID)
         if exchange.isOpen(in: openLineIDs) {
             openLineIDs.subtract(exchange.lines.map(\.id))
         } else {
