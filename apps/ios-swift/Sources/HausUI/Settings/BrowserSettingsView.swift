@@ -115,7 +115,7 @@ struct BrowserSettingsView: View {
             .disabled(isSaving)
             .accessibilityLabel([site.domain, device].compactMap { $0 }.joined(separator: ", "))
             .confirmationDialog(
-                "Remove restriction for \(site.domain)?",
+                "Remove restriction for \(site.breakableDomain)?",
                 isPresented: Binding(
                     get: { removing == site },
                     set: { if !$0 { removing = nil } }
@@ -196,17 +196,18 @@ private struct BrowserSiteRow: View {
         HStack(spacing: SettingsCardMetrics.iconGap) {
             BrowserSiteIconView(site: site, load: loadIcon)
                 .frame(width: SettingsCardMetrics.iconSide)
-            SettingsValueLayout {
-                Text(Self.breakable(site.domain))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(site.breakableDomain)
                     .font(.body)
                     .foregroundStyle(HausPlatformColor.ink)
-                    .multilineTextAlignment(.leading)
-            } value: {
-                Text(device ?? "")
-                    .font(.body)
-                    .foregroundStyle(HausPlatformColor.mutedInk)
-                    .settingsRowValueText()
+                if let device {
+                    Text(device)
+                        .font(.subheadline)
+                        .foregroundStyle(HausPlatformColor.mutedInk)
+                }
             }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             if isMenu {
                 SettingsChevron()
                     .padding(.leading, SettingsCardMetrics.valueGap - SettingsCardMetrics.iconGap)
@@ -218,9 +219,11 @@ private struct BrowserSiteRow: View {
         .padding(.trailing, SettingsCardMetrics.trailingInset)
         .contentShape(.rect)
     }
+}
 
+private extension BrowserSite {
     /// Lets a long domain wrap after its dots rather than inside a word.
-    private static func breakable(_ domain: String) -> String {
+    var breakableDomain: String {
         domain.replacing(".", with: ".\u{200B}")
     }
 }
