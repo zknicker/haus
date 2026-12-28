@@ -1557,6 +1557,22 @@
     }
 
     /*
+     * A code block's stock fill is an Agent's bubble's own, so inside a bubble
+     * it takes the page's fill, and the page's ink over your bubble's.
+     */
+    .chat-transcript-turn {
+        --page-foreground: var(--foreground);
+        --page-muted: var(--muted);
+    }
+
+    .chat-transcript-turn:not([data-bubble-tone="prose"]) .transcript-bubble .code-block {
+        --foreground: var(--page-foreground);
+        --muted: var(--page-muted);
+        background: var(--background);
+        color: var(--foreground);
+    }
+
+    /*
      * A Task chat sets its Agent's messages as plain prose: no avatar, so no
      * rail kept for one, and no fill. It keeps a bubble's inline padding, so
      * the prose and the run's steps above it sit as far in from the column as

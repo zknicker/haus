@@ -114,6 +114,19 @@ async function seedCaptainExchange(tx: HausDatabase, context: InboxSeedContext, 
                 createdAt: before(now, 58 * minute),
                 nonce: 'dev-captains-person-settled',
             },
+            {
+                authorAgentId: blippyId,
+                content:
+                    'Here’s the note for the release channel, and the command to run first:\n\n```text\nHi all,\n\nHaus will be read-only for about a minute on Thursday at 9:00 while we move old Tasks. Nothing you’ve written will be lost.\n\nAll the best,\nZach\n```\n\n```sh\nbun run release:check\n```\n\nIt prints `ready` when nothing blocks the release.',
+                createdAt: before(now, 56 * minute),
+                nonce: 'dev-captains-release-note',
+            },
+            {
+                authorUserId: userId,
+                content: 'It printed this:\n\n```text\nready\n0 blocking, 1 warning\n```',
+                createdAt: before(now, 54 * minute),
+                nonce: 'dev-captains-release-check',
+            },
         ],
         serverId,
     });
