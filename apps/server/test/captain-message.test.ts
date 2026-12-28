@@ -152,11 +152,11 @@ test('finishing something else does not finish what another Captain asked', asyn
         content: 'Is the old router still reachable?',
         target: 'captain:@sentry',
     });
-    const sentry = await startIdleRun('sentry');
+    const sentry = await startRun('sentry');
     await pull(sentry);
     await post(sentry, { content: 'Is it still reachable?', target: 'captain:@zero' });
     await post(sentry, { content: 'Weekly check done.', done: true, target: 'captain:@sentry' });
-    const zero = await startIdleRun('zero');
+    const zero = await startRun('zero');
     await pull(zero);
     const answer = await post(zero, {
         content: 'No, it’s off.',
