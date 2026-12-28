@@ -13,19 +13,22 @@ public struct CaptainProfileSheet: View {
     private let automations: AgentAutomationsActions?
     private let viewerZone: TimeZone
     private let stoppedClaims: AgentStoppedClaimsActions
+    private let onOpenTasks: () -> Void
 
     public init(
         profile: CaptainProfilePresentation?,
         actions: CaptainProfileActions,
         automations: AgentAutomationsActions?,
         viewerZone: TimeZone,
-        stoppedClaims: AgentStoppedClaimsActions
+        stoppedClaims: AgentStoppedClaimsActions,
+        onOpenTasks: @escaping () -> Void
     ) {
         self.profile = profile
         self.actions = actions
         self.automations = automations
         self.viewerZone = viewerZone
         self.stoppedClaims = stoppedClaims
+        self.onOpenTasks = onOpenTasks
     }
 
     public var body: some View {
@@ -36,7 +39,8 @@ public struct CaptainProfileSheet: View {
                     actions: actions,
                     automations: automations,
                     viewerZone: viewerZone,
-                    stoppedClaims: stoppedClaims
+                    stoppedClaims: stoppedClaims,
+                    onOpenTasks: onOpenTasks
                 )
                 .id(profile.agent.id)
             } else {
@@ -65,6 +69,7 @@ struct CaptainProfileForm: View {
     let automations: AgentAutomationsActions?
     let viewerZone: TimeZone
     let stoppedClaims: AgentStoppedClaimsActions
+    let onOpenTasks: () -> Void
 
     @Environment(\.dismiss) var dismiss
     @Environment(\.captainStop) var captainStop
@@ -92,13 +97,15 @@ struct CaptainProfileForm: View {
         actions: CaptainProfileActions,
         automations: AgentAutomationsActions?,
         viewerZone: TimeZone,
-        stoppedClaims: AgentStoppedClaimsActions
+        stoppedClaims: AgentStoppedClaimsActions,
+        onOpenTasks: @escaping () -> Void
     ) {
         self.profile = profile
         self.actions = actions
         self.automations = automations
         self.viewerZone = viewerZone
         self.stoppedClaims = stoppedClaims
+        self.onOpenTasks = onOpenTasks
         _originalHandle = State(initialValue: profile.agent.handle)
         _handle = State(initialValue: "@" + profile.agent.handle)
         _name = State(initialValue: profile.agent.displayName)

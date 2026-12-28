@@ -99,7 +99,8 @@ public struct AvatarGenerationDebugPreview: View {
             actions: .preview,
             automations: nil,
             viewerZone: .current,
-            stoppedClaims: .unavailable
+            stoppedClaims: .unavailable,
+            onOpenTasks: {}
         )
     }
 }

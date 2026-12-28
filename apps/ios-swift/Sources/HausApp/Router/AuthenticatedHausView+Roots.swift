@@ -37,6 +37,7 @@ extension AuthenticatedHausView {
         TasksTabScreen(
             store: store,
             view: $router.tasksView,
+            captainID: $router.tasksCaptainID,
             selectedTaskID: selectedTaskID,
             onOpenTask: { router.open(.task(taskID: $0, messageID: nil)) },
             onNewTask: { router.composeTask() }

@@ -2,7 +2,8 @@ import HausModels
 import SwiftUI
 
 /// The profile's cells, in desktop's order: Description, Conversation style,
-/// Signature emoji, Color, Project, Machine, Model, Created. A Member sees
+/// Signature emoji, Color, Project, Machine, Model, Created,
+/// then the way to its Tasks. A Member sees
 /// each one as a fact.
 extension CaptainProfileForm {
     @ViewBuilder
@@ -29,6 +30,13 @@ extension CaptainProfileForm {
             CellRow("Model", fact: profile.modelLabel)
         }
         CellRow("Created", fact: profile.created)
+        CellRow("Tasks") {
+            Button(action: onOpenTasks) {
+                CellTriggerLabel("All tasks", indicator: .push)
+            }
+            .buttonStyle(.cellTrigger)
+            .disabled(hasChanges)
+        }
         if profile.canEdit, automations != nil {
             pushCell("Automations", value: "Reminders, triggers", route: .automations)
         }

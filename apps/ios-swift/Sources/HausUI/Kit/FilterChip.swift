@@ -67,6 +67,40 @@ struct FilterChipMenu<Content: View>: View {
     }
 }
 
+/// A filter in force, such as "Captain is Forge ×", which a tap removes.
+struct FilterValueChip: View {
+    let field: String
+    let value: String
+    let onRemove: () -> Void
+
+    @ScaledMetric(relativeTo: .callout) private var height: CGFloat = 33
+    @ScaledMetric(relativeTo: .footnote) private var denseHeight = HausDensity.chipHeight
+    @Environment(\.isDenseList) private var isDense
+
+    var body: some View {
+        Button(action: onRemove) {
+            HStack(spacing: isDense ? HausDensity.chipGap : 6) {
+                Text("\(field) is").foregroundStyle(HausPlatformColor.mutedInk)
+                Text(value).foregroundStyle(HausPlatformColor.ink)
+                Image(systemName: "xmark")
+                    .hausFont(.chipGlyph)
+                    .foregroundStyle(HausPlatformColor.mutedInk)
+                    .accessibilityHidden(true)
+            }
+            .hausFont(isDense ? .denseChip : .chip)
+            .lineLimit(1)
+            .padding(.horizontal, isDense ? HausDensity.chipPadding : 13)
+            .frame(height: isDense ? denseHeight : height)
+            .background(isDense ? HausPlatformColor.inputSurface : HausTone.fill.color, in: .capsule)
+            .frame(minHeight: isDense ? HausDensity.hitTarget : nil)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.pressable)
+        .accessibilityLabel("\(field) is \(value)")
+        .accessibilityHint("Remove")
+    }
+}
+
 private struct FilterChipLabel: View {
     let title: String
     let isSelected: Bool

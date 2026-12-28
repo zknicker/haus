@@ -20,8 +20,8 @@ public struct TaskListSection: Identifiable, Hashable, Sendable {
 public enum TaskListSections {
     public static let statusOrder: [TaskActivityStatus] = [.working, .waiting, .idle, .failed]
 
-    public static func sections(_ tasks: [TaskRecord], view: TaskListView) -> [TaskListSection] {
-        let shown = ordered(filter(tasks, view: view))
+    public static func sections(_ tasks: [TaskRecord], view: TaskListView, captainID: String? = nil) -> [TaskListSection] {
+        let shown = ordered(filter(tasks, view: view).filter { captainID == nil || $0.captainID == captainID })
         guard !view.isArchived else {
             return shown.isEmpty ? [] : [TaskListSection(disc: .archived, tasks: shown)]
         }

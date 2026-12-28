@@ -10,38 +10,40 @@ extension HausStore {
         let list = tasks.list.flatMap { $0.archived == view.isArchived ? $0.tasks : nil }
         return TaskListContent(
             tasks: list,
-            projectNames: Dictionary((tasks.projects ?? []).map { ($0.id, $0.name) }) { first, _ in first },
-            machineNames: Dictionary((computers ?? []).map { ($0.id, $0.name ?? "Device") }) { first, _ in first },
-            modelLabels: taskModelLabels,
+            projects: Dictionary((tasks.projects ?? []).map { project in
+                (project.id, TaskListProject(name: project.name, appearance: ProjectAppearance(project)))
+            }) { first, _ in first },
             unreadTaskIDs: Set((tasks.unreadTasks ?? []).compactMap(\.task?.taskID)),
             starters: taskStarters(list ?? [])
         )
     }
 
-    /// Each Task's starter: a Captain by its mark, a person by their avatar.
-    /// One no longer on the Server leads with the Task's disc instead.
+    /// The Tasks tab's Captain filter, by the Captain's name while it is known.
+    func taskCaptainFilter(_ captainID: String) -> TaskCaptainFilter {
+        TaskCaptainFilter(captainID: captainID, name: agentsByID[captainID]?.displayName ?? captainID)
+    }
+
+    /// Each Task's creator: a Captain by its mark, a person by their avatar.
     private func taskStarters(_ list: [TaskRecord]) -> [TaskActor: TaskStarter] {
         Set(list.map(\.createdBy)).reduce(into: [:]) { starters, actor in
             switch actor {
             case .agent(let agentID):
-                starters[actor] = agentsByID[agentID].map { .captain(captainIdentity($0)) }
+                starters[actor] = .captain(
+                    agentsByID[agentID].map(captainIdentity) ?? CaptainIdentity(id: agentID, name: "Captain", avatarURL: nil)
+                )
             case .user(let userID):
-                starters[actor] = membersByID[userID].map { member in
-                    .person(name: personName(userID), avatarURL: resolvedAvatarURL(member.avatarURL))
-                }
+                starters[actor] = .person(
+                    name: personName(userID),
+                    avatarURL: membersByID[userID].flatMap { resolvedAvatarURL($0.avatarURL) }
+                )
             }
         }
     }
 
-    /// Reads the tab's list, plus the Projects and Devices its rows name.
+    /// Reads the tab's list, plus the Projects its rows name.
     func loadTaskList(_ view: TaskListView) async {
-        guard let serverID = activeServer?.id else { return }
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.tasks.loadList(archived: view.isArchived) }
-            if computers == nil {
-                group.addTask { await self.loadComputers(serverID: serverID) }
-            }
-        }
+        guard activeServer != nil else { return }
+        await tasks.loadList(archived: view.isArchived)
     }
 
     func taskChatEditing(taskID: String) -> TaskChatEditing? {
@@ -50,6 +52,7 @@ extension HausStore {
         return TaskChatEditing(
             task: task,
             isFollowed: detail.followed,
+            pullRequests: detail.pullRequests,
             rename: { [tasks] title in try await tasks.rename(task, to: title) },
             setArchived: { [tasks] archived in try await tasks.setArchived(archived, of: task) },
             setFollow: { [tasks] followed in try await tasks.setFollow(followed, taskID: task.id) }

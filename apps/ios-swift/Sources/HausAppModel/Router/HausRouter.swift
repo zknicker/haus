@@ -19,6 +19,8 @@ public final class HausRouter {
     /// The settings screens pushed in the Settings sheet, over its hub.
     public var settingsPath: [SettingsRoute] = []
     public var tasksView: TaskListView = .mine
+    /// The Captain whose Tasks the Tasks tab is narrowed to.
+    public var tasksCaptainID: String?
     /// The message the next screen for its conversation reveals.
     public private(set) var reveal: MessageReveal?
     /// The Server the stacks belong to. Another Server resets them.
@@ -130,6 +132,13 @@ public final class HausRouter {
         paths[tab] = nil
     }
 
+    /// Every active Task of one Captain, in the Tasks tab.
+    public func showTasks(captainID: String) {
+        tasksView = .all
+        tasksCaptainID = captainID
+        showRoot(.tasks)
+    }
+
     public func apply(_ request: RouterRequest, from origin: RouteOrigin) {
         switch request {
         case let .open(route): open(route, from: origin)
@@ -194,6 +203,7 @@ public final class HausRouter {
         settingsPath = []
         reveal = nil
         tasksView = .mine
+        tasksCaptainID = nil
     }
 
     /// A Task's card pushes the Task over the conversation it sits in. Split,
