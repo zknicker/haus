@@ -41,9 +41,15 @@ struct CaptainExchangeRow<Line: View>: View {
         Group {
             if dynamicTypeSize > .xLarge {
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        faces
-                        names
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            faces
+                            names
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            faces
+                            names.lineLimit(nil)
+                        }
                     }
                     if !isOpen { latest }
                     count

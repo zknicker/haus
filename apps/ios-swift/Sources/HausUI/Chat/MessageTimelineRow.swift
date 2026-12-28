@@ -31,6 +31,7 @@ struct MessageTimelineRow: View {
     @ScaledMetric(relativeTo: .subheadline) var bubbleLine = TranscriptBubbleMetrics.lineHeight
     @ScaledMetric(relativeTo: .subheadline) var denseBubbleLine = TranscriptBubbleMetrics.denseLineHeight
     @ScaledMetric(relativeTo: .subheadline) var avatarSize = TranscriptBubbleMetrics.avatarSize
+    @Environment(\.dynamicTypeSize) var dynamicTypeSize
     @ScaledMetric(relativeTo: .subheadline) var exchangeFace = CaptainExchangeMetrics.faceSize
 
     var body: some View {
