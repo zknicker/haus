@@ -9,6 +9,7 @@ import type {
 } from '@haus/api';
 import type { RunTools, SubagentToolInput, ToolOutcome } from '../run-context.ts';
 import type { HarnessId, RuntimeDriverFactory, RuntimeSession } from '../turn/runtime-driver.ts';
+import { isFatalTurnEvent, type TurnEvent } from '../turn/turn-event.ts';
 import { subagentTools } from './subagent-tools.ts';
 
 export interface SubagentParentInput {
@@ -83,17 +84,14 @@ export function createSubagentRunner(parent: SubagentParentInput) {
     };
 }
 
-async function collectSubagentText(
-    events: AsyncIterable<{ type: string; id?: string; text?: string; error?: unknown }>
-) {
+async function collectSubagentText(events: AsyncIterable<TurnEvent>) {
     let text = '';
     let currentId: string | null = null;
     let failure: string | null = null;
     for await (const event of events) {
-        if (event.type === 'text-delta' && typeof event.text === 'string') {
-            const id = event.id ?? null;
-            if (id !== currentId) {
-                currentId = id;
+        if (event.type === 'text-delta') {
+            if (event.id !== currentId) {
+                currentId = event.id;
                 text = '';
             }
             text += event.text;
@@ -102,6 +100,8 @@ async function collectSubagentText(
                 event.error instanceof Error
                     ? event.error.message
                     : String(event.error ?? 'Subagent failed.');
+        } else if (event.type === 'session-failure' && isFatalTurnEvent(event)) {
+            failure = event.title;
         }
     }
     return { failure, text: text.trim() };
