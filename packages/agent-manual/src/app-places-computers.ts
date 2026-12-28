@@ -147,7 +147,7 @@ export const computerAppPlaces: readonly AppPlace[] = [
     },
     {
         area: 'connections-and-computers',
-        task: "Connect a Captain's model account (Claude, ChatGPT, SuperGrok or an API key)",
+        task: "Connect a Captain's model account (Claude, ChatGPT, Gemini or an API key)",
         path: ['Settings', 'Models', 'Add connection'],
         who: 'owner',
         anchors: [

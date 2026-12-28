@@ -1,32 +1,23 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Provider } from '@earendil-works/pi-ai';
 import type { RunnerUpFrame } from '@haus/api';
-import type { createCodexHarness } from '../codex/codex-driver.ts';
+import { codexHarnessOn } from '../codex/codex-harness.fixture.ts';
+import { type Answer, openAiStandIn } from '../codex/codex-stand-in.ts';
 import { openDispatchLedger } from '../dispatch/ledger.ts';
 import { createJournalUploads } from '../journal/journal-uploads.ts';
-import { createPiHarness } from '../pi/pi-driver.ts';
-import { connectionModels } from '../pi/pi-models.ts';
 import type { RunnerLink } from '../run-context.ts';
 import { cleanups, runnerToken, type StandInRoutes, serverStandIn } from '../runner-test-server.ts';
 import { openServerLink } from '../server-link.ts';
-import type { HarnessId } from '../turn/runtime-driver.ts';
 import { createTurnHostWith } from '../turn/turn-host.ts';
 import { createConnectionBook } from './connection-book.ts';
 import { createCapacityReader } from './connection-capacity.ts';
 
-const codexHarness: HarnessId = 'codex-app-server';
-
 export async function connectedRunner(
-    provider: Provider,
-    options: {
-        codex?: ReturnType<typeof createCodexHarness>;
-        dataDir?: string;
-        usageRoutes?: StandInRoutes;
-    } = {}
+    answer: Answer,
+    options: { authUrl?: string; dataDir?: string; usageRoutes?: StandInRoutes } = {}
 ) {
-    const { codex, usageRoutes } = options;
+    const { authUrl, usageRoutes } = options;
     const server = serverStandIn(usageRoutes);
     const dataDir = options.dataDir ?? (await mkdtemp(join(tmpdir(), 'haus-runner-connections-')));
     if (!options.dataDir) {
@@ -43,11 +34,12 @@ export async function connectedRunner(
               sources: { chatgptUrl: `${server.url}/backend-api/wham/usage`, dataDir },
           })
         : null;
-    const pi = createPiHarness({
+    const openAi = openAiStandIn(answer);
+    const codex = codexHarnessOn(openAi.origin, {
+        ...(authUrl ? { authUrl } : {}),
+        book,
+        link,
         log: () => undefined,
-        maxWarm: 1,
-        models: (launch) =>
-            connectionModels({ book, connectionId: launch.connection.id, link, provider }),
     });
     const ledger = openDispatchLedger(dataDir);
     const journal = createJournalUploads({
@@ -60,13 +52,12 @@ export async function connectedRunner(
         book,
         ...(capacity ? { capacity } : {}),
         dataDir,
-        factory: (launch) =>
-            codex && launch.harness === codexHarness ? codex.factory(launch) : pi.factory(launch),
+        factory: codex.factory,
         journal,
         ledger,
         link,
         log: () => undefined,
-        release: pi.release,
+        release: codex.release,
     });
     await turnHost.recover(await ledger.recover());
     const opened = openServerLink({
@@ -81,7 +72,7 @@ export async function connectedRunner(
     attached = opened;
     const close = async () => {
         void opened.close();
-        await pi.close();
+        await codex.close();
     };
     cleanups.push(close);
     await opened.ready;
@@ -89,9 +80,11 @@ export async function connectedRunner(
     return {
         book,
         close,
+        codex,
         dataDir,
         journal,
         link: opened,
+        openAi,
         server,
         turns: turnHost.turns,
         unread(type: RunnerUpFrame['type']) {

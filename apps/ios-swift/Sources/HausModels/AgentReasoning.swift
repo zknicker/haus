@@ -39,9 +39,3 @@ public func supportedReasoningEffort(
     let efforts = modelReasoningEfforts(model)
     return efforts.contains(preferred) ? preferred : modelDefaultReasoningEffort(model)
 }
-
-/// Grok Build carries its effort in the ACP resume identity, so its effort
-/// change starts a fresh session even though the next turn keeps the setting.
-public func reasoningChangeResetsSession(runtimeID: String) -> Bool {
-    runtimeID == "grok-build"
-}

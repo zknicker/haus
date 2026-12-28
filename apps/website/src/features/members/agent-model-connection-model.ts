@@ -15,6 +15,9 @@ export function agentConnectionChoice(
     connections: readonly ModelConnection[]
 ) {
     const provider = modelProviderFor(agent.desiredModelId);
+    if (!provider) {
+        return { kind: 'unserved' as const };
+    }
     const options = providerConnections(provider, connections);
     const first = options.find((connection) => connection.enabled) ?? options[0];
     if (!first) {
@@ -36,6 +39,9 @@ export function agentConnectionIssue(
     read: Pick<ModelConnectionsRead, 'connections'>
 ) {
     const provider = modelProviderFor(agent.desiredModelId);
+    if (!provider) {
+        return { kind: 'unserved' as const, modelId: agent.desiredModelId };
+    }
     const providerName = modelProviderNames[provider];
     const options = providerConnections(provider, read.connections);
     const pinned = options.find((connection) => connection.id === agent.modelConnectionId);
@@ -57,6 +63,7 @@ export const connectionIssueFix: Record<AgentConnectionIssue['kind'], string> = 
     disabled: 'Turn it on in Settings → Models',
     failed: 'Reconnect in Settings → Models',
     missing: 'Connect one in Settings → Models',
+    unserved: 'Choose another model',
 };
 
 export function connectionIssueTitle(issue: AgentConnectionIssue) {
@@ -67,6 +74,8 @@ export function connectionIssueTitle(issue: AgentConnectionIssue) {
             return `${issue.providerName} connection failed`;
         case 'missing':
             return `No ${issue.providerName} connection`;
+        case 'unserved':
+            return `Haus does not offer ${issue.modelId}`;
     }
 }
 

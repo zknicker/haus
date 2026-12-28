@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createConnectionBook } from '../../apps/runner/src/model-connections/connection-book.ts';
-import { connectionModels, piProviderFor } from '../../apps/runner/src/pi/pi-models.ts';
 import { briefPreview } from '../../apps/website/src/features/tasks/conversation/task-brief-text.ts';
 import { renderAgentInstructions } from '../../packages/agent-prompt/src/managed-instructions.ts';
 import { codexAuthPath, codexCredential } from '../agent-tests/chatgpt-login.mjs';
 import { schedule } from './args.mjs';
 import { exportPrompt } from './baseline.mjs';
+import { completeWithCodex } from './task-writing-model.mjs';
 import {
     approval,
     approvedSendContext,
@@ -28,11 +27,8 @@ if (import.meta.main) {
     );
     await mkdir(dir, { recursive: true, mode: 0o700 });
     console.log(dir);
-    const { models, providerId } = await openModels();
-    const model = models.getModel(providerId, 'gpt-6.1-sol');
-    if (!model) {
-        throw new Error('Sol 6.1 is unavailable');
-    }
+    const credential = await evalCredential();
+    const model = 'gpt-6.1-sol';
     const review = [];
     const key = [];
     using comparison = baseline ? await baselinePrompt(baseline) : null;
@@ -47,20 +43,14 @@ if (import.meta.main) {
     }
     async function sample({ scenario, pass, build }) {
         const { context, run } = contextFor({ scenario, build });
-        const out = await models.completeSimple(model, context, {
-            reasoning: 'medium',
-            signal: AbortSignal.timeout(180000),
+        const content = await completeWithCodex({ context, credential, model }).catch((cause) => {
+            const detail = String(cause?.message).slice(0, 160);
+            throw new Error(`Incomplete model response for ${scenario}: ${detail}`, { cause });
         });
-        if (out.model !== model.id || out.stopReason === 'error' || out.stopReason === 'aborted') {
-            throw new Error(
-                'Incomplete model response for ' + scenario + ': ' + out.errorMessage?.slice(0, 160)
-            );
-        }
         const id = randomUUID();
-        const card =
-            scenario === 'approval' ? approvalCard(out.content) : writingCard(out.content, run);
+        const card = scenario === 'approval' ? approvalCard(content) : writingCard(content, run);
         review.push({ id, scenario, ...card });
-        key.push({ id, pass, build, model: out.model, effort: 'medium' });
+        key.push({ id, pass, build, model, effort: 'medium' });
         console.log(scenario, pass, id, card.review);
     }
     const scenarios = comparison ? ['approval', ...shiftNames] : shiftNames;
@@ -168,32 +158,10 @@ function readStart(content) {
     };
 }
 
-async function openModels() {
+async function evalCredential() {
     const credential = codexCredential(JSON.parse(await readFile(codexAuthPath, 'utf8')));
     if (credential.expires - Date.now() < 6 * 60 * 60 * 1000) {
         throw new Error('Refresh the Codex CLI login before starting.');
     }
-    const book = createConnectionBook();
-    const connectionId = 'mc_eval';
-    await book.replace([
-        {
-            id: connectionId,
-            credentialVersion: 1,
-            serverId: 'srv_eval',
-            provider: 'chatgpt',
-            label: 'Eval',
-            webSearch: false,
-            credential: { kind: 'oauth', credential },
-        },
-    ]);
-    return connectionModels({
-        book,
-        provider: piProviderFor('chatgpt'),
-        connectionId,
-        link: {
-            send() {
-                throw new Error('No credential rotation in writing evals.');
-            },
-        },
-    });
+    return credential;
 }

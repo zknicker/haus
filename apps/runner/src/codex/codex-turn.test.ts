@@ -270,3 +270,19 @@ test('a Codex process that dies mid-turn ends the turn with an error', async () 
 
     expect((await eventsOf(turn.events)).at(-1)?.type).toBe('error');
 });
+
+test('a turn on the default effort reasons at medium, and a chosen effort is sent as it is', async () => {
+    const rig = await codexRig({ answer: () => says('msg_1', 'Done.') });
+    const effortOf = async (reasoningEffort: 'default' | 'high') => {
+        const session = await rig.open(undefined, { reasoningEffort });
+        const turn = await session.startTurn({ prompt: 'Go.', signal: live() });
+        await eventsOf(turn.events);
+        await session.destroy();
+        const request = rig.openAi.requests.at(-1);
+        const updated = request?.input.findLast(({ type }) => type === 'configuration_update');
+        return updated?.reasoning ?? request?.body.reasoning;
+    };
+
+    expect(await effortOf('default')).toMatchObject({ effort: 'medium' });
+    expect(await effortOf('high')).toMatchObject({ effort: 'high' });
+});

@@ -22,10 +22,7 @@ export async function runMemoryTidy(input: RunTurnInput, attention: MemoryTidyAt
         agentDir: tidyDir,
         agentId: start.agentId,
         connection: input.connection,
-        harness: harnessFor({
-            modelId: start.modelId,
-            provider: input.connection.provider,
-        }),
+        harness: harnessFor(input.connection),
         instructions: `${renderMemoryTidyPrompt({ handle: context.handle })}\n`,
         modelId: start.modelId,
         reasoningEffort: input.reasoningEffort,

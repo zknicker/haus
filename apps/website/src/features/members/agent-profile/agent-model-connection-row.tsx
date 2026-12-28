@@ -49,6 +49,9 @@ export function AgentConnectionControl({
     const { assign } = useAgentModelConnection(agent.serverId, agent.id);
     const choice = agentConnectionChoice(agent, connections);
 
+    if (choice.kind === 'unserved') {
+        return <SettingsFact>No connection</SettingsFact>;
+    }
     if (choice.kind === 'none') {
         return slug ? (
             <Link

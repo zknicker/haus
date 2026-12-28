@@ -12,9 +12,9 @@ const options = agentModelOptions(
             models: [{ contextWindow: 1_000_000, id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }],
         },
         {
-            id: 'openrouter',
-            label: 'OpenRouter',
-            models: [{ id: 'moonshotai/kimi-k3.1-pro', label: 'Kimi K3.1 Pro' }],
+            id: 'gemini',
+            label: 'Gemini',
+            models: [{ id: 'gemini-4-neon', label: 'Neon' }],
         },
     ],
     [{ enabled: true, provider: 'claude' }]
@@ -31,7 +31,7 @@ const rows = [
 ].map(([markup]) => markup);
 
 test('a model whose provider is not connected links to Settings Models', () => {
-    const row = rows.find((markup) => markup.includes('Kimi K3.1 Pro'));
+    const row = rows.find((markup) => markup.includes('Neon'));
 
     expect(row).toContain('href="/s/dev/settings/models"');
     expect(row).not.toContain('aria-disabled');

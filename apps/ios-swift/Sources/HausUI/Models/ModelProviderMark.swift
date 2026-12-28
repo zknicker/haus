@@ -19,16 +19,14 @@ struct ModelProviderMark: View {
         switch provider {
         case .claude: "asterisk"
         case .chatgpt: "circle.circle"
-        case .xai: "xmark"
         case .gemini: "sparkle"
-        case .openrouter: "arrow.triangle.branch"
         }
     }
 
     static func tint(for provider: ModelProvider) -> HausTone {
         switch provider {
         case .claude: HausTone(HausSwatch(0xD97757))
-        case .chatgpt, .xai, .openrouter: .mutedInk
+        case .chatgpt: .mutedInk
         case .gemini: .accentInk
         }
     }

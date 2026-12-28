@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { modelDefaultReasoningEffort, reasoningChangeResetsSession } from './agent-execution.ts';
+import { modelDefaultReasoningEffort } from './agent-execution.ts';
 import { computerModelSchema } from './computer-inventory.ts';
 
 test('model defaults are concrete, supported settings', () => {
@@ -25,11 +25,4 @@ test('model features are a bounded known vocabulary', () => {
     expect(computerModelSchema.safeParse({ ...model, features: ['web-search'] }).success).toBe(
         false
     );
-});
-
-test('only the Grok adapter requires a fresh session for an effort change', () => {
-    for (const runtimeId of ['claude-code', 'codex']) {
-        expect(reasoningChangeResetsSession(runtimeId)).toBe(false);
-    }
-    expect(reasoningChangeResetsSession('grok-build')).toBe(true);
 });

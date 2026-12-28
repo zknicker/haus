@@ -35,7 +35,7 @@ export function createCodexHarness(options: {
     const openThread = async (
         launch: RuntimeLaunch,
         tools: CodexToolSpecs,
-        { history, resumeFrom, signal }: OpenSessionOptions,
+        { resumeFrom, signal }: OpenSessionOptions,
         slot: ProcessSlot
     ) => {
         const process = await openCodexProcess({
@@ -52,7 +52,7 @@ export function createCodexHarness(options: {
             const threadId = await process.rpc.opening(signal, () =>
                 resumeFrom
                     ? resumeThread(process, launch, resumeFrom)
-                    : startThread(process, launch, { ephemeral: false, history })
+                    : startThread(process, launch, { ephemeral: false })
             );
             const [account, toolNews] = await Promise.all([
                 codexAccount(launch, process.account, threadId),

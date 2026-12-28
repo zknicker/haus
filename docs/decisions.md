@@ -70,9 +70,8 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **Text outside `haus message send` reaches nobody, except from a Task on Claude Code, Codex or
   Antigravity.**
   Silence is the default for a Captain. New product actions are CLI verbs, not engine tools.
-- **Claude runs on Claude Code, ChatGPT models on Codex and Gemini on Google's Antigravity CLI; Pi runs
-  the rest.** GPT and Gemini reached through OpenRouter stay on Pi, because Codex signs in only to
-  OpenAI and Antigravity only to Google.
+- **Claude runs on Claude Code, ChatGPT models on Codex and Gemini on Google's Antigravity CLI.** A model
+  from any other provider has no engine, so Haus fails the turn instead of picking one.
 - **A Task keeps its vendor's own prompt, and Haus posts the text it writes.** The models are tuned for
   those harnesses, so Haus appends only facts they cannot know. Its text skips the freshness hold and
   the rule on naming Captains from other Projects, because nobody would tell it to rewrite.
@@ -95,9 +94,6 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
   message through a compaction, so copies sent in the turn's text pile up. Of additional context it
   keeps only the current set. People's messages survive a compaction word for word, up to 64,000
   tokens of them. A part that stops being sent stays in force, so each set ends with a part that says so.
-- **A conversation moved from Pi reaches Codex as history, not as a message.** Sent as context, old web
-  pages and tool output would speak with Haus's authority. Codex writes the history to disk before the
-  first turn starts, so a crash cannot lose it.
 - **A GPT session belongs to the account that made it.** Another account cannot open its sealed
   reasoning, so Haus fails that Captain's turn as a sign-in problem and keeps the session instead of
   starting over. The account it tried works, so its connection stays healthy.

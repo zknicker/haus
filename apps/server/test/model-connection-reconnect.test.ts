@@ -88,9 +88,9 @@ describe('replaceCredential', () => {
 
     test('a new API key keeps a web search the Owner turned off', async () => {
         const key = await seed.owner.trpc.modelConnections.add.mutate({
-            credential: { key: 'xai-first-api-key', kind: 'api-key' },
-            label: 'xAI key',
-            provider: 'xai',
+            credential: { key: 'gemini-first-api-key', kind: 'api-key' },
+            label: 'Gemini key',
+            provider: 'gemini',
             serverId: seed.serverId,
         });
         await seed.owner.trpc.modelConnections.setWebSearch.mutate({
@@ -101,11 +101,11 @@ describe('replaceCredential', () => {
 
         const replaced = await seed.owner.trpc.modelConnections.replaceCredential.mutate({
             connectionId: key.id,
-            credential: { key: 'xai-second-api-key', kind: 'api-key' },
+            credential: { key: 'gemini-second-api-key', kind: 'api-key' },
             serverId: seed.serverId,
         });
 
-        expect(replaced).toMatchObject({ id: key.id, label: 'xAI key', webSearch: false });
+        expect(replaced).toMatchObject({ id: key.id, label: 'Gemini key', webSearch: false });
         expect(await credentialVersion(key.id)).toBe(2);
     });
 
@@ -212,7 +212,7 @@ describe('sign-in with replaceConnectionId', () => {
         const [foreign] = (
             await other.owner.trpc.modelConnections.list.query({ serverId: other.serverId })
         ).connections;
-        const start = (provider: 'chatgpt' | 'xai', replaceConnectionId: string) =>
+        const start = (provider: 'chatgpt' | 'gemini', replaceConnectionId: string) =>
             seed.owner.trpc.modelConnections.startSignIn.mutate({
                 label: 'Replacement',
                 provider,
@@ -225,8 +225,8 @@ describe('sign-in with replaceConnectionId', () => {
         };
 
         await expect(start('chatgpt', idOf('claude'))).rejects.toMatchObject(refusal);
-        await expect(start('xai', idOf('chatgpt'))).rejects.toMatchObject(refusal);
-        await expect(start('xai', idOf('xai'))).rejects.toMatchObject(refusal);
+        await expect(start('gemini', idOf('chatgpt'))).rejects.toMatchObject(refusal);
+        await expect(start('gemini', idOf('gemini'))).rejects.toMatchObject(refusal);
         await expect(start('chatgpt', foreign?.id ?? '')).rejects.toMatchObject({
             data: { code: 'NOT_FOUND' },
         });

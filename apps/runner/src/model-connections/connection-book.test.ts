@@ -18,12 +18,12 @@ const claudePlan: RunnerModelConnection = {
     serverId: 'srv_1',
     webSearch: true,
 };
-const xaiKey: RunnerModelConnection = {
-    credential: { key: 'xai-connection-key', kind: 'api-key' },
+const openAiKey: RunnerModelConnection = {
+    credential: { key: 'sk-connection-key', kind: 'api-key' },
     credentialVersion: 1,
-    id: 'mc_xai',
-    label: 'xAI key',
-    provider: 'xai',
+    id: 'mc_openai',
+    label: 'OpenAI key',
+    provider: 'chatgpt',
     serverId: 'srv_2',
     webSearch: true,
 };
@@ -35,10 +35,10 @@ describe('model connection book', () => {
         await server.frame('runner-inventory');
         expect(runner.book.list()).toEqual([]);
 
-        server.send({ connections: [claudePlan, xaiKey], type: 'runner-model-connections' });
+        server.send({ connections: [claudePlan, openAiKey], type: 'runner-model-connections' });
         server.start();
         await runner.host.started;
-        expect(runner.book.list()).toEqual([claudePlan, xaiKey]);
+        expect(runner.book.list()).toEqual([claudePlan, openAiKey]);
 
         const rotated: RunnerModelConnection = {
             ...claudePlan,
@@ -48,7 +48,7 @@ describe('model connection book', () => {
         server.send({ agentId: 'agt_1', runId: 'run_1', type: 'stop' });
         await runner.host.stopped;
         expect(runner.book.list()).toEqual([rotated]);
-        expect(runner.book.get('mc_xai')).toBeUndefined();
+        expect(runner.book.get('mc_openai')).toBeUndefined();
     });
 
     test('a snapshot older than the credential the book holds never replaces it', async () => {
@@ -69,25 +69,26 @@ describe('model connection book', () => {
 
     test('a run gets its connection only when the book holds it for the model’s provider', async () => {
         const book = createConnectionBook();
-        await book.replace([claudePlan, xaiKey]);
+        await book.replace([claudePlan, openAiKey]);
 
         expect([
             connectionForRun(book, 'mc_claude', 'claude-opus-4-5'),
-            connectionForRun(book, 'mc_xai', 'grok-4.7'),
+            connectionForRun(book, 'mc_openai', 'gpt-5.6-sol'),
             connectionForRun(book, null, 'claude-opus-4-5'),
             connectionForRun(book, 'mc_gone', 'claude-opus-4-5'),
-            connectionForRun(book, 'mc_xai', 'gpt-5.6-sol'),
-        ]).toEqual([claudePlan, xaiKey, null, null, null]);
+            connectionForRun(book, 'mc_openai', 'gemini-2.5-pro'),
+            connectionForRun(book, 'mc_openai', 'grok-4.7'),
+        ]).toEqual([claudePlan, openAiKey, null, null, null, null]);
         expect(
-            ['claude-opus-4-5', 'gpt-5.6-sol', 'grok-4.7', 'gemini-2.5-pro', 'openai/gpt-6'].map(
+            ['claude-opus-4-5', 'gpt-5.6-sol', 'gemini-2.5-pro', 'grok-4.7', 'openai/gpt-6'].map(
                 missingConnectionMessage
             )
         ).toEqual([
             'No Claude connection. Connect one in Settings → Models.',
             'No ChatGPT connection. Connect one in Settings → Models.',
-            'No xAI connection. Connect one in Settings → Models.',
             'No Gemini connection. Connect one in Settings → Models.',
-            'No OpenRouter connection. Connect one in Settings → Models.',
+            'Haus does not offer grok-4.7. Choose another model.',
+            'Haus does not offer openai/gpt-6. Choose another model.',
         ]);
     });
 });

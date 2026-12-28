@@ -1,6 +1,6 @@
-import { modelProviderFor, modelProviderNames, type TaskActor } from '@haus/api';
+import { modelProviderFor, type TaskActor } from '@haus/api';
 import { Button, Chip, Tooltip } from '@heroui/react';
-import { LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
+import { CpuIcon, LaptopIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
 import { ProjectIconBox } from '../../components/chats/project-icon-box.tsx';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
@@ -85,16 +85,18 @@ export function TaskProjectBadge({ projectId, serverId }: { projectId: string; s
     );
 }
 
-export function TaskModelBadge({ label, model }: { label: null | string; model: string }) {
+export function TaskModelBadge({ label, model }: { label: string; model: string }) {
     const provider = modelProviderFor(model);
     return (
         <Chip className="task-badge" size="sm" variant="soft">
             <span className="chip-mark">
-                <ModelAccountLogo account={provider} />
+                {provider ? (
+                    <ModelAccountLogo account={provider} />
+                ) : (
+                    <Icon aria-hidden="true" className="shrink-0" icon={CpuIcon} size={16} />
+                )}
             </span>
-            <Chip.Label className="max-w-40 truncate">
-                {label ?? modelProviderNames[provider]}
-            </Chip.Label>
+            <Chip.Label className="max-w-40 truncate">{label}</Chip.Label>
         </Chip>
     );
 }

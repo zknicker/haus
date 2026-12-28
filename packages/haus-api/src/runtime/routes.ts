@@ -53,7 +53,6 @@ export const agentRuntimeRoutes = {
     modelAccessOAuthSubmit: (providerId: string) =>
         `/model-access/oauth/${encodeURIComponent(providerId)}/submit`,
     modelAccessOpenAiSettings: '/model-access/openai',
-    modelAccessOpenRouterSettings: '/model-access/openrouter',
     modelCapabilitySelections: '/model-capabilities/selections',
     modelCategorySettings: '/model-categories/settings',
     modelProvider: (providerId: string) => `/model-providers/${encodeURIComponent(providerId)}`,

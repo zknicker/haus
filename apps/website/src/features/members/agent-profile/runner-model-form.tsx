@@ -1,9 +1,4 @@
-import {
-    type Agent,
-    type ComputerInventory,
-    type ModelConnection,
-    reasoningChangeResetsSession,
-} from '@haus/api';
+import type { Agent, ComputerInventory, ModelConnection } from '@haus/api';
 import { Button, Description, Form, Modal } from '@heroui/react';
 import { CpuIcon } from '@hugeicons-pro/core-stroke-rounded';
 import * as React from 'react';
@@ -78,9 +73,6 @@ export function RunnerModelForm({
                     <Description className="text-sm">
                         Changes apply on the next turn. Changing the model starts a fresh session
                         and keeps your workspace, memory, and chat history.
-                        {reasoningChangeResetsSession(draft.runtimeId)
-                            ? ' Grok also starts a fresh session when reasoning effort changes.'
-                            : null}
                     </Description>
                 </Form>
             </Modal.Body>
@@ -101,7 +93,7 @@ function chosenConnection(agent: Agent, modelId: string, connections: ModelConne
         { desiredModelId: modelId, modelConnectionId: agent.modelConnectionId },
         connections
     );
-    if (choice.kind === 'none') {
+    if (choice.kind !== 'choose') {
         return null;
     }
     return (

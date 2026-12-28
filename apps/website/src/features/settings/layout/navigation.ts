@@ -95,7 +95,6 @@ export const settingsNavItems = [
         rows: [
             'Claude plan',
             'ChatGPT plan',
-            'SuperGrok',
             'API keys',
             'Default connection',
             'Effort',

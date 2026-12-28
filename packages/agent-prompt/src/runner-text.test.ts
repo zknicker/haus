@@ -12,7 +12,6 @@ import {
     runnerRuntimeVersions,
     runnerToolDescriptions,
     runnerUnsentWrite,
-    webSearchNotConfigured,
 } from './runner-text.ts';
 
 test('the turn after a runner crash names each tool call whose outcome is unknown', () => {
@@ -49,7 +48,6 @@ test('a runner render names the Machine fallback, never a host the runner cannot
         ].join('\n')
     );
     expect(prompt).not.toContain('not known to Haus');
-    expect(runnerRuntimeVersions['pi-durable']).toBe('Haus runner, Pi Durable');
 });
 
 test('machine tools reach another Computer through computer across Captains and Tasks', () => {
@@ -123,11 +121,5 @@ test("a PDF's view names what it cut and left out, and the view_range that shows
     );
     expect(pdfViewNotes.invalidRange([5, 9], 3)).toBe(
         'Invalid view_range [5, 9]: on a PDF it selects pages, from 1 to 3, and an end of -1 runs to the last page.'
-    );
-});
-
-test('a Pi Agent without search hears that it is not configured and where to go instead', () => {
-    expect(webSearchNotConfigured).toBe(
-        'Web search is not configured for this Haus. Use `web_fetch` to read a URL you already know.'
     );
 });

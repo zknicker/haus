@@ -228,14 +228,14 @@ export const backlogIssues: readonly BacklogIssue[] = [
     },
     {
         creator: 'blippy',
-        description: 'List Grok Build models next to Codex in the model picker.',
+        description: 'List Gemini models next to Codex in the model picker.',
         discussion: [
             { author: 'blippy', body: 'Parking this until the runtime ships on the mini.' },
         ],
         labels: ['Feature'],
         priority: 'low',
         states: ['todo', 'canceled'],
-        title: 'Add Grok Build to the model picker',
+        title: 'Add Gemini to the model picker',
     },
     {
         assignee: 'owner',

@@ -49,6 +49,16 @@ test('a missing or unreadable session.json reads as no session', async () => {
     expect(await readAgentSession(agentDir)).toBeNull();
 });
 
+test('a session.json naming an engine the runner does not have reads as no session', async () => {
+    const agentDir = join(root, 'agents', 'agent-4');
+    await writeAgentSession(agentDir, stored);
+    await writeFile(
+        join(agentDir, 'session.json'),
+        JSON.stringify({ ...stored, harness: 'pi-durable' })
+    );
+    expect(await readAgentSession(agentDir)).toBeNull();
+});
+
 test('the same generation and model resumes the stored session', () => {
     expect(
         resolveTurnSession(stored, {
@@ -87,29 +97,29 @@ test('the same model on another harness starts fresh, since neither reads the ot
     expect(
         resolveTurnSession(stored, {
             generation: 3,
-            harness: 'pi-durable',
+            harness: 'antigravity',
             modelId: 'claude-sonnet-5',
         })
-    ).toEqual({ ...fresh, generation: 3, harness: 'pi-durable', modelId: 'claude-sonnet-5' });
+    ).toEqual({ ...fresh, generation: 3, harness: 'antigravity', modelId: 'claude-sonnet-5' });
 });
 
-test('a model change that crosses to Pi Durable is the same reset, and the Pi record round-trips', async () => {
+test('a model change that crosses to Codex is the same reset, and the Codex record round-trips', async () => {
     const crossed = resolveTurnSession(stored, {
         generation: 3,
-        harness: 'pi-durable',
+        harness: 'codex-app-server',
         modelId: 'gpt-5.6-sol',
     });
     const agentDir = join(root, 'agents', 'agent-3');
-    await writeAgentSession(agentDir, { ...crossed, nativeSessionId: 'pi-session-1' });
+    await writeAgentSession(agentDir, { ...crossed, nativeSessionId: 'codex-thread-1' });
 
     expect(crossed).toEqual({
         ...fresh,
         generation: 3,
-        harness: 'pi-durable',
+        harness: 'codex-app-server',
         modelId: 'gpt-5.6-sol',
     });
     expect(await readAgentSession(agentDir)).toEqual({
         ...crossed,
-        nativeSessionId: 'pi-session-1',
+        nativeSessionId: 'codex-thread-1',
     });
 });

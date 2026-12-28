@@ -76,6 +76,9 @@ export function inheritedModel<Execution extends Omit<ModelChoice, 'serverId'>>(
         return execution;
     }
     const provider = modelProviderFor(execution.modelId);
+    if (!provider) {
+        return execution;
+    }
     for (const runtime of runtimes) {
         const successor = runtime.models.find((model) => modelProviderFor(model.id) === provider);
         if (successor) {

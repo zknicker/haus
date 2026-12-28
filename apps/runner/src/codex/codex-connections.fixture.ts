@@ -1,4 +1,4 @@
-import type { RunnerModelConnection } from '@haus/api';
+import type { ModelOAuthCredential, RunnerModelConnection } from '@haus/api';
 
 export function chatGptToken(name: string, accountId = 'acct_1') {
     const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -45,3 +45,27 @@ export function apiKeyConnection(key: string) {
     };
     return connection;
 }
+
+export function chatGptPlan(
+    credential: ModelOAuthCredential,
+    overrides: Partial<Pick<RunnerModelConnection, 'credentialVersion' | 'label'>> = {}
+) {
+    const connection: RunnerModelConnection = {
+        ...chatGptConnection('unused'),
+        credential: { credential, kind: 'oauth' },
+        ...overrides,
+    };
+    return connection;
+}
+
+export function chatGptCredential(name: string, expires = 4_000_000_000_000) {
+    const credential: ModelOAuthCredential = {
+        access: chatGptToken(name),
+        accountId: 'acct_1',
+        expires,
+        refresh: `refresh-${name}`,
+    };
+    return credential;
+}
+
+export const chatGptRun = { modelConnectionId: 'mc_chatgpt', modelId: 'gpt-6.2-sol' };

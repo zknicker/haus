@@ -30,10 +30,20 @@ export function describeRunFailure(input: {
 }) {
     const { failure, machineLabel, modelId } = input;
     if (input.failureKind === 'authentication' && modelId) {
-        const providerName = modelProviderNames[modelProviderFor(modelId)];
+        const provider = modelProviderFor(modelId);
+        if (!provider) {
+            const unserved: RunFailureNotice = {
+                description: `Haus does not offer ${modelId}.`,
+                detail: null,
+                kind: 'failed',
+                showsOutput: false,
+                title: 'Agent could not reply',
+            };
+            return unserved;
+        }
         const place = machineLabel ? ` on ${machineLabel}` : '';
         const notice: RunFailureNotice = {
-            description: `${providerName} is disconnected${place}.`,
+            description: `${modelProviderNames[provider]} is disconnected${place}.`,
             kind: 'connection',
             title: 'Agent could not reply',
         };

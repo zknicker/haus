@@ -17,17 +17,13 @@ test('provider config normalizes known model providers for the app UI', () => {
 });
 
 test('provider config resolves branded runtime provider variants to SVGL logos', () => {
-    expect(getModelProviderConfig('xai')).toMatchObject({
-        configName: 'xai',
-        displayName: 'xAI',
+    expect(getModelProviderConfig('grok-build')).toMatchObject({
+        configName: 'grok-build',
+        displayName: 'Grok Build',
         logo: {
             dark: 'https://svgl.app/library/xai_dark.svg',
             light: 'https://svgl.app/library/xai_light.svg',
         },
-    });
-    expect(getModelProviderConfig('xai-grok-oauth')).toMatchObject({
-        configName: 'xai',
-        displayName: 'xAI',
     });
     expect(getModelProviderConfig('qwen-oauth-portal')).toMatchObject({
         configName: 'qwen',
@@ -144,10 +140,10 @@ test('model config uses provider labels without repeating the provider label', (
     });
 
     expect(
-        getModelIdentityConfigFromRef('openrouter/moonshotai/kimi-k2.5', 'MoonshotAI: Kimi K2.5')
+        getModelIdentityConfigFromRef('kimi/moonshotai/kimi-k2.5', 'MoonshotAI: Kimi K2.5')
     ).toMatchObject({
         displayName: 'MoonshotAI: Kimi K2.5',
-        ref: 'openrouter/moonshotai/kimi-k2.5',
+        ref: 'kimi/moonshotai/kimi-k2.5',
     });
 });
 

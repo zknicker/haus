@@ -33,12 +33,7 @@ export function reportRunnerCatalog(serverPort: string) {
             if (frame.type === 'runner-hello-accepted') {
                 socket.send(
                     JSON.stringify({
-                        harnesses: [
-                            'antigravity',
-                            'claude-agent-sdk',
-                            'codex-app-server',
-                            'pi-durable',
-                        ],
+                        harnesses: ['antigravity', 'claude-agent-sdk', 'codex-app-server'],
                         runtimes: e2eRunnerRuntimes,
                         type: 'runner-inventory',
                     })

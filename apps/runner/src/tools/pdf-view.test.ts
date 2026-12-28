@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
+import { runAntigravityTool } from '../antigravity/antigravity-tools.ts';
 import { HausToolBinding } from '../claude/haus-tools.ts';
-import { PiToolBinding } from '../pi/pi-tools.ts';
 import { drainCleanups, live, startedRun } from '../runner-test-server.ts';
 import { answerWithPdf, darkPixels, imageFacts } from './pdf-view.test-support.ts';
 
@@ -11,19 +10,20 @@ const scannedPage = { height: 1568, mimeType: 'image/jpeg', type: 'image', width
 const figurePage = { height: 1568, mimeType: 'image/png', type: 'image', width: 1211 } as const;
 
 describe('view of a PDF on the runner', () => {
-    test('a Pi model gets the text of every page and images of exactly the scanned and figure pages', async () => {
+    test('a Gemini model gets the text of every page and images of exactly the scanned and figure pages', async () => {
         const { run, server } = await startedRun();
-        const binding = new PiToolBinding();
-        binding.bind(run.tools);
 
-        const viewed = binding.run('call_pdf', BACKGROUND_CONTEXT, (tools, signal) =>
-            tools.edit('call_pdf', { command: 'view', path: 'report.pdf' }, signal)
-        );
+        const viewed = runAntigravityTool(run.tools, {
+            args: { command: 'view', path: 'report.pdf' },
+            callId: 'call_pdf',
+            name: 'str_replace_based_edit_tool',
+            signal: live(),
+        });
         await answerWithPdf(server, 'call_pdf', 'text-scan-figure.pdf');
-        const { isError, output } = await viewed;
+        const { content, isError } = await viewed;
 
         expect(isError).toBe(false);
-        expect(output.map(imageFacts)).toEqual([
+        expect(content.map(imageFacts)).toEqual([
             {
                 text: [
                     '[Page 1 of 3]',

@@ -6,7 +6,6 @@ import { createRunThoughts } from '../thoughts/run-thoughts.ts';
 import { turnKnownSecrets } from '../thoughts/thought-redaction.ts';
 import { type LastDriveReads, readAgentContext } from './agent-context.ts';
 import { beginTurn } from './begin-turn.ts';
-import { carriedConversation } from './carried-conversation.ts';
 import type { inboxStore } from './inbox-store.ts';
 import { composeInstructions, crossesMemoryWarning } from './instructions.ts';
 import { ackManagedSkillNotice, type ManagedSkillNotice } from './managed-skill-notice.ts';
@@ -72,10 +71,7 @@ export async function runTurn(input: RunTurnInput) {
     const { start } = input;
     const context = await readAgentContext(input);
     const { kind } = context.policy;
-    const harness = harnessFor({
-        modelId: start.modelId,
-        provider: input.connection.provider,
-    });
+    const harness = harnessFor(input.connection);
     const composed = composeInstructions(start, context.skills, harness, context.policy);
     const assigned = {
         generation: start.sessionGeneration,
@@ -101,10 +97,8 @@ export async function runTurn(input: RunTurnInput) {
     });
     const bootstrapFingerprint = await driver.bootstrapFingerprint(input.signal);
     input.timings.mark('harnessReadyMs');
-    const history = await carriedConversation({ ...input, assigned, previous });
     const live = await input.timings.measure('sessionCreateMs', () =>
         driver.openSession({
-            ...(history ? { history } : {}),
             onCompactionWait: () => input.activity.start('idle-compaction', 'compacting'),
             onSlotWait: (waitedMs) => {
                 input.timings.record('slotWaitMs', waitedMs);
@@ -123,10 +117,8 @@ export async function runTurn(input: RunTurnInput) {
         assigned,
         bootstrapFingerprint,
         context,
-        harness,
         live,
         previous,
-        takesOver: history !== null,
     }).catch(async (error: unknown) => {
         await live.destroy();
         throw error;
@@ -166,7 +158,7 @@ export async function runTurn(input: RunTurnInput) {
     });
     const observation = await observeTurn(
         input.timings.observe(
-            input.journal.journaled(postedTurn(keep(turn.events), input, harness, context.policy))
+            input.journal.journaled(postedTurn(keep(turn.events), input, context.policy))
         ),
         {
             activity: input.activity,

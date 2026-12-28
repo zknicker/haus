@@ -171,9 +171,7 @@ public extension ModelProvider {
         switch self {
         case .claude: "Claude"
         case .chatgpt: "ChatGPT"
-        case .xai: "xAI"
         case .gemini: "Gemini"
-        case .openrouter: "OpenRouter"
         }
     }
 }

@@ -12,7 +12,7 @@ const reported: ReportedComputer[] = [
                 {
                     id: 'claude-code',
                     label: 'Claude Code',
-                    models: [{ id: 'opus', label: 'Opus' }],
+                    models: [{ id: 'claude-opus-5-5', label: 'Opus' }],
                 },
             ],
         },

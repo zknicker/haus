@@ -1,4 +1,3 @@
-import { type CarriedHistory, fittedHistory } from '../turn/carried-history.ts';
 import type { ProcessSlot } from '../turn/process-slots.ts';
 import {
     type RuntimeResumeRejection,
@@ -7,7 +6,6 @@ import {
 import type { RuntimeLaunch } from '../turn/runtime-driver.ts';
 import { SessionFailureError } from '../turn/turn-failure.ts';
 import { codexBinary } from './codex-binary.ts';
-import { codexHistoryItems } from './codex-history.ts';
 import { type CodexSettings, openCodexHome } from './codex-home.ts';
 import { codexRateLimitsParams, codexThreadResult } from './codex-messages.ts';
 import { type CodexRpc, CodexRpcError, startCodexRpc } from './codex-rpc.ts';
@@ -120,7 +118,7 @@ async function login(rpc: CodexRpc, signIn: CodexSignIn) {
 export async function startThread(
     process: CodexProcess,
     launch: RuntimeLaunch,
-    options: { ephemeral: boolean; history?: CarriedHistory }
+    options: { ephemeral: boolean }
 ) {
     const { thread } = codexThreadResult.parse(
         await process.rpc.request('thread/start', {
@@ -129,13 +127,6 @@ export async function startThread(
             ephemeral: options.ephemeral,
         })
     );
-    if (options.history) {
-        const entries = fittedHistory(options.history, process.context.contextWindow);
-        await process.rpc.request('thread/inject_items', {
-            items: codexHistoryItems(entries),
-            threadId: thread.id,
-        });
-    }
     return thread.id;
 }
 

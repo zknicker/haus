@@ -2,7 +2,6 @@ import type { ComputerRuntimeId, ModelProvider } from '@haus/api';
 import {
     ChatGptIcon,
     ClaudeIcon,
-    Globe02Icon,
     GoogleGeminiIcon,
     GrokIcon,
 } from '@hugeicons-pro/core-stroke-rounded';
@@ -45,8 +44,6 @@ const accountMarks: Record<ModelAccountMarkId, IconSvgElement> = {
     codex: ChatGptIcon,
     gemini: GoogleGeminiIcon,
     'grok-build': GrokIcon,
-    openrouter: Globe02Icon,
-    xai: GrokIcon,
 };
 
 const providerConfigIds: Record<ModelAccountMarkId, string> = {
@@ -56,6 +53,4 @@ const providerConfigIds: Record<ModelAccountMarkId, string> = {
     codex: 'codex',
     gemini: 'gemini',
     'grok-build': 'grok-build',
-    openrouter: 'openrouter',
-    xai: 'xai',
 };

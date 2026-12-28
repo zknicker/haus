@@ -1,35 +1,28 @@
-import { fauxAssistantMessage, fauxText, fauxToolCall } from '@earendil-works/pi-ai/providers/faux';
-import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
-import type { RunnerModelConnection } from '@haus/api';
+import { chatGptConnection } from '../codex/codex-connections.fixture.ts';
+import { calls, says } from '../codex/codex-stand-in.ts';
 import { connectedRunner } from '../model-connections/connection-test-host.ts';
-import { fauxProviderAs } from '../pi/pi-faux-run.ts';
 import type { StandInRoutes } from '../runner-test-server.ts';
 
 export const mcpSearchCode =
     'return (await tools.search({ query: "private-search-query" })).total;';
 
-const xaiKey: RunnerModelConnection = {
-    credential: { key: 'xai-connection-key', kind: 'api-key' },
-    credentialVersion: 1,
-    id: 'mc_xai',
-    label: 'xAI key',
-    provider: 'xai',
-    serverId: 'srv_1',
-    webSearch: true,
-};
-
 export async function mcpSearchingRunner(routes: StandInRoutes, turns: number) {
-    const faux = fauxProviderAs('xai', xaiProvider().auth, ['grok-faux']);
-    faux.core.setResponses(
-        Array.from({ length: turns }, (_, index) => [
-            fauxAssistantMessage(
-                [fauxToolCall('execute', { code: mcpSearchCode }, { id: `call_${index + 1}` })],
-                { stopReason: 'toolUse' }
-            ),
-            fauxAssistantMessage([fauxText('private-model-reply')]),
-        ]).flat()
+    let answered = 0;
+    const runner = await connectedRunner(
+        () => {
+            answered += 1;
+            if (answered > turns * 2) {
+                return new Response(null, { status: 500 });
+            }
+            return answered % 2 === 1
+                ? calls(`call_${(answered + 1) / 2}`, 'execute', { code: mcpSearchCode })
+                : says(`msg_${answered / 2}`, 'private-model-reply');
+        },
+        { usageRoutes: routes }
     );
-    const runner = await connectedRunner(faux.provider, { usageRoutes: routes });
-    runner.server.send({ connections: [xaiKey], type: 'runner-model-connections' });
+    runner.server.send({
+        connections: [chatGptConnection('first')],
+        type: 'runner-model-connections',
+    });
     return runner;
 }

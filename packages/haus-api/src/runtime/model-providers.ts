@@ -6,7 +6,6 @@ export const knownAgentRuntimeModelProviderIds = [
     'custom',
     'kimi',
     'openai',
-    'openrouter',
 ] as const;
 
 export const agentRuntimeModelProviderIdSchema = z.string().trim().min(1);
@@ -47,11 +46,6 @@ export const agentRuntimeModelProviderCapabilities = {
         supportsSubAgentRouting: false,
     },
     openai: {
-        executionProvider: null,
-        supportsMemory: true,
-        supportsSubAgentRouting: false,
-    },
-    openrouter: {
         executionProvider: null,
         supportsMemory: true,
         supportsSubAgentRouting: false,

@@ -18,10 +18,6 @@ test('each provider and runtime draws the company logo Haus already uses', () =>
     expect(sources(renderToStaticMarkup(<ModelAccountMark account="gemini" />))).toEqual([
         'https://svgl.app/library/gemini.svg',
     ]);
-    expect(sources(renderToStaticMarkup(<ModelAccountMark account="openrouter" />))).toEqual([
-        'https://svgl.app/library/openrouter_light.svg',
-        'https://svgl.app/library/openrouter_dark.svg',
-    ]);
     expect(sources(renderToStaticMarkup(<ModelAccountMark account="grok-build" />))).toEqual([
         'https://svgl.app/library/xai_light.svg',
         'https://svgl.app/library/xai_dark.svg',
@@ -33,7 +29,7 @@ test('each provider and runtime draws the company logo Haus already uses', () =>
 });
 
 test('the tile pairs its radius with its 32px box', () => {
-    expect(renderToStaticMarkup(<ModelAccountMark account="xai" />)).toContain(
+    expect(renderToStaticMarkup(<ModelAccountMark account="chatgpt" />)).toContain(
         'border-radius:calc(var(--radius) * 2);height:32px;width:32px'
     );
 });

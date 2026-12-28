@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { codexCredential } from './chatgpt-login.mjs';
 
 describe('ChatGPT eval login', () => {
-    test("a Codex CLI login becomes Pi's credential with the token's expiry and account", () => {
+    test("a Codex CLI login becomes a ChatGPT credential with the token's expiry and account", () => {
         const access = jwt({
             exp: 1_800_000_000,
             'https://api.openai.com/auth': { chatgpt_account_id: 'acct_1' },

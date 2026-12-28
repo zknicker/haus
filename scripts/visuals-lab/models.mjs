@@ -1,12 +1,5 @@
 export const models = [
     {
-        id: 'grok-4-7',
-        label: 'Grok 4.7',
-        model: 'grok-4.7',
-        reasoning: 'medium',
-        runtime: 'grok-build',
-    },
-    {
         id: 'sol-6-1',
         label: 'Sol 6.1',
         model: 'gpt-6.1-sol',

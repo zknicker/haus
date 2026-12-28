@@ -55,19 +55,16 @@ export function missingLoginMessage(provider) {
 }
 
 export function providerForModel(modelId) {
-    if (modelId.includes('/')) {
-        return 'openrouter';
-    }
     for (const [prefix, provider] of [
         ['claude-', 'claude'],
-        ['grok-', 'xai'],
+        ['gpt-', 'chatgpt'],
         ['gemini-', 'gemini'],
     ]) {
         if (modelId.startsWith(prefix)) {
             return provider;
         }
     }
-    return 'chatgpt';
+    throw new Error(`Haus has no provider for the model ${modelId}.`);
 }
 
 async function refreshChatgptLogin(harness, connections, env) {

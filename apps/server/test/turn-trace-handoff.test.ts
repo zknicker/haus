@@ -110,7 +110,7 @@ test('dispatch → runner turn → Server MCP keeps one trace without trusting A
         'haus.agent.id': 'agt_1',
         'haus.chat.id': 'chat_1',
         'haus.message.count': 0,
-        'haus.model.id': 'grok-faux',
+        'haus.model.id': 'gpt-6.2-sol',
         'haus.operation': 'agent.turn',
         'haus.outcome': 'completed',
         'haus.output.produced': false,
@@ -151,7 +151,7 @@ test('dispatch → runner turn → Server MCP keeps one trace without trusting A
 
 function runnerStart(runId: string) {
     return {
-        modelConnectionId: 'mc_xai',
+        modelConnectionId: 'mc_chatgpt',
         runCredential,
         serverId: 'srv_1',
         sessionResetKind: 'session' as const,
@@ -162,7 +162,7 @@ function runnerStart(runId: string) {
             chatId: 'chat_1',
             drainItemIds: [],
             inboxDelivery: 'notice' as const,
-            modelId: 'grok-faux',
+            modelId: 'gpt-6.2-sol',
             runId,
             runtimeId: 'claude-agent-sdk',
             sessionGeneration: 1,

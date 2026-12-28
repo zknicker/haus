@@ -1,95 +1,38 @@
-import type { Api, Model, Provider } from '@earendil-works/pi-ai';
-import { createModels } from '@earendil-works/pi-ai/models';
-import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
-import { openaiCodexProvider } from '@earendil-works/pi-ai/providers/openai-codex';
-import { openrouterProvider } from '@earendil-works/pi-ai/providers/openrouter';
-import { xaiProvider } from '@earendil-works/pi-ai/providers/xai';
-import type { AgentReasoningEffort, ComputerRuntime } from '@haus/api';
+import type { ComputerRuntime } from '@haus/api';
 import { antigravityCatalog } from './antigravity/antigravity-models.ts';
-import { noAmbientAuth } from './pi/pi-models.ts';
 
-export const curatedModels = [
+const reasoningEfforts = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+const listedModels = [
     {
         id: 'claude-code',
         label: 'Claude',
-        modelIds: ['claude-fable-5-2', 'claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'],
-        provider: anthropicProvider,
+        models: [
+            { contextWindow: 1_000_000, id: 'claude-fable-5-2', label: 'Claude Fable 5.2' },
+            { contextWindow: 1_000_000, id: 'claude-opus-5-5', label: 'Claude Opus 5.5' },
+            { contextWindow: 1_000_000, id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' },
+            { contextWindow: 1_000_000, id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' },
+        ],
     },
     {
         id: 'codex',
         label: 'ChatGPT',
-        modelIds: ['gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.1-sol', 'gpt-6.1-terra', 'gpt-6-luna'],
-        provider: openaiCodexProvider,
-    },
-    {
-        id: 'grok-build',
-        label: 'Grok',
-        modelIds: ['grok-4.7', 'grok-4.6'],
-        provider: xaiProvider,
-    },
-    {
-        id: 'openrouter',
-        label: 'OpenRouter',
-        modelIds: [
-            'deepseek/deepseek-v4.1-flash',
-            'z-ai/glm-5.3',
-            'moonshotai/kimi-k3.1-pro',
-            'xiaomi/mimo-v2.6-pro',
+        models: [
+            { contextWindow: 500_000, id: 'gpt-6.2-sol', label: 'GPT-6.2 Sol' },
+            { contextWindow: 272_000, id: 'gpt-6.3-astra', label: 'GPT-6.3 Astra' },
+            { contextWindow: 500_000, id: 'gpt-6.1-sol', label: 'GPT-6.1 Sol' },
+            { contextWindow: 500_000, id: 'gpt-6.1-terra', label: 'GPT-6.1 Terra' },
+            { contextWindow: 272_000, id: 'gpt-6-luna', label: 'GPT-6 Luna' },
         ],
-        provider: openrouterProvider,
     },
-] as const satisfies readonly {
-    id: string;
-    label: string;
-    modelIds: readonly string[];
-    provider: () => Provider;
-}[];
+] as const;
 
 export function runnerModelCatalog() {
-    const families = curatedModels.map((family) => {
-        const provider = family.provider();
-        const models = createModels({ authContext: noAmbientAuth });
-        models.setProvider(provider);
-        const runtime: ComputerRuntime = {
-            id: family.id,
-            label: family.label,
-            models: family.modelIds.map((modelId) => {
-                const model = models.getModel(provider.id, modelId);
-                if (!model) {
-                    throw new Error(`Pi does not know the curated model ${modelId}.`);
-                }
-                return catalogModel(model);
-            }),
-        };
-        return runtime;
-    });
+    const families: ComputerRuntime[] = listedModels.map(({ id, label, models }) => ({
+        id,
+        label,
+        models: models.map((model) => ({ ...model, reasoningEfforts: [...reasoningEfforts] })),
+    }));
     const gemini: ComputerRuntime = { id: 'gemini', label: 'Gemini', models: antigravityCatalog() };
-    return families.toSpliced(-1, 0, gemini);
+    return [...families, gemini];
 }
-
-function catalogModel(model: Model<Api>) {
-    const efforts = model.reasoning ? reasoningEfforts(model) : [];
-    return {
-        contextWindow: model.contextWindow,
-        id: model.id,
-        label: model.name.replace(vendorPrefix, ''),
-        ...(efforts.length > 0 ? { reasoningEfforts: efforts } : {}),
-    };
-}
-
-export function defaultThinkingLevel(model: Model<Api>) {
-    const efforts = model.reasoning ? reasoningEfforts(model) : [];
-    return efforts.includes('medium') ? 'medium' : (efforts[0] ?? null);
-}
-
-function reasoningEfforts(model: Model<Api>) {
-    const levels = model.thinkingLevelMap ?? {};
-    return effortLevels.filter((effort) => levels[effort] !== null);
-}
-
-const vendorPrefix = /^[^:]+:\s*/u;
-
-const effortLevels = ['low', 'medium', 'high', 'xhigh', 'max'] as const satisfies readonly Exclude<
-    AgentReasoningEffort,
-    'default'
->[];

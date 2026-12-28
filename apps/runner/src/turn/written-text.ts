@@ -1,20 +1,14 @@
 import { formatTaskTarget, type RunnerSessionPolicy } from '@haus/api';
 import type { RunTools } from '../run-context.ts';
-import type { HarnessId } from './runtime-driver.ts';
 import type { TurnEvent } from './turn-event.ts';
-
-export function postsOwnText(harness: HarnessId, policy: RunnerSessionPolicy | null) {
-    return harness !== 'pi-durable' && Boolean(policy?.task);
-}
 
 export function postedTurn(
     events: AsyncIterable<TurnEvent>,
     run: { readonly signal: AbortSignal; readonly tools: Pick<RunTools, 'postText'> },
-    harness: HarnessId,
     policy: RunnerSessionPolicy | null
 ) {
     const task = policy?.task;
-    if (!(task && postsOwnText(harness, policy))) {
+    if (!task) {
         return events;
     }
     const target = formatTaskTarget(task.shortId);

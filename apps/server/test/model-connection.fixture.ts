@@ -88,7 +88,7 @@ export async function addClaudeConnection(seed: ConnectionServer, label: string,
 export async function signInConnection(
     seed: ConnectionServer,
     runner: RunnerClient,
-    input: { credential: Record<string, unknown>; label: string; provider: 'chatgpt' | 'xai' }
+    input: { credential: Record<string, unknown>; label: string; provider: 'chatgpt' }
 ) {
     const { signInId } = await seed.owner.trpc.modelConnections.startSignIn.mutate({
         label: input.label,

@@ -7,7 +7,6 @@ export {
 } from './task-note.ts';
 export { composeDriveConflictInput } from './inbox-drive-conflict-format.ts';
 export { composeProcessExitInput } from './inbox-process-exit-format.ts';
-export { carriedHistoryCut } from './carried-history.ts';
 export {
     formatCutRequest,
     formatEarlierMessages,
@@ -40,7 +39,6 @@ export {
 export { managedSkillChangeText } from './managed-skill-notice.ts';
 export { composeTaskCheckout, taskCheckoutCommand } from './task-checkout-format.ts';
 export { composeTaskReplay } from './task-replay-format.ts';
-export { renderTaskInstructions, type TaskPromptRenderInput } from './task-session-instructions.ts';
 export {
     formatMemoryBlock,
     memoryCharacterCap,
@@ -64,7 +62,6 @@ export {
     runnerToolDescriptions,
     runnerUnsentWrite,
     runnerWordsAlreadyPosted,
-    webSearchNotConfigured,
 } from './runner-text.ts';
 export { renderSkillListing, type SkillListingEntry } from './skill-listing.ts';
 export { renderSubagentInstructions } from './subagent-instructions.ts';

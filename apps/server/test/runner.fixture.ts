@@ -90,7 +90,7 @@ export async function reportRunnerModels(
         await client.next(frameOfType('runner-hello-accepted'));
     }
     client.send({
-        harnesses: ['antigravity', 'claude-agent-sdk', 'codex-app-server', 'pi-durable'],
+        harnesses: ['antigravity', 'claude-agent-sdk', 'codex-app-server'],
         runtimes,
         type: 'runner-inventory',
     });

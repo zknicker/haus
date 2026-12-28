@@ -9,7 +9,6 @@ export const runnerRuntimeVersions = {
     antigravity: 'Haus runner, Antigravity',
     'claude-agent-sdk': 'Haus runner, Claude Agent SDK',
     'codex-app-server': 'Haus runner, Codex',
-    'pi-durable': 'Haus runner, Pi Durable',
 } as const;
 
 /** Leads the turn after a runner crash, naming the tool calls whose outcome died with it. */
@@ -47,8 +46,6 @@ export const runnerToolDescriptions = {
     view_image: 'Shows you an image file from your Machine, or the one `computer` names.',
     web_fetch:
         'Fetches one public http or https URL and returns the page as Markdown. It runs in Haus, not on your Machine, so it cannot reach private or local addresses.',
-    web_search:
-        'Searches the web and returns what it found with links to the sources. Use `web_fetch` to read a source in full.',
 } as const;
 
 export type RunnerToolDescriptions = Record<keyof typeof runnerToolDescriptions, string>;
@@ -128,7 +125,3 @@ function pageList(pages: readonly number[]) {
         spans.length === 1 ? spans[0] : `${spans.slice(0, -1).join(', ')} and ${spans.at(-1)}`;
     return `${pages.length === 1 ? 'Page' : 'Pages'} ${listed}`;
 }
-
-/** What `web_search` answers on a Pi Agent whose provider's search is off. */
-export const webSearchNotConfigured =
-    'Web search is not configured for this Haus. Use `web_fetch` to read a URL you already know.';

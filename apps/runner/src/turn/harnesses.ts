@@ -8,11 +8,9 @@ import { createIdleCompactionReporter } from '../idle-compaction/idle-compaction
 import type { IdleCompactionGate } from '../idle-compaction/idle-compaction-scheduler.ts';
 import type { ConnectionBook } from '../model-connections/connection-book.ts';
 import type { CapacityReader } from '../model-connections/connection-capacity.ts';
-import { createPiHarness } from '../pi/pi-driver.ts';
-import { connectionModels, piProviderFor } from '../pi/pi-models.ts';
 import type { RunnerLink } from '../run-context.ts';
 import { createMemoryRoom } from './memory-room.ts';
-import type { RuntimeDriverFactory, RuntimeLaunch } from './runtime-driver.ts';
+import type { RuntimeDriverFactory } from './runtime-driver.ts';
 
 export type HarnessConfig = Pick<
     RunnerConfig,
@@ -43,13 +41,6 @@ export function createHarnesses(input: {
             ? { onCapacity: (connection, windows) => capacity.observed(connection, windows) }
             : {}),
     });
-    const models = ({ connection }: RuntimeLaunch) =>
-        connectionModels({
-            book: input.book,
-            connectionId: connection.id,
-            link: input.link,
-            provider: piProviderFor(connection.provider),
-        });
     const codex = createCodexHarness({
         hooks,
         log: input.log,
@@ -60,10 +51,9 @@ export function createHarnesses(input: {
             codexSignIn({
                 book: input.book,
                 connectionId: launch.connection.id,
-                refresher: models(launch),
+                link: input.link,
             }),
     });
-    const pi = createPiHarness({ log: input.log, maxWarm: config.maxWarm, models });
     const antigravity = createAntigravityHarness({
         account: ({ connection }, profile) =>
             antigravityAccount({ connection, dataDir: config.dataDir, profile }),
@@ -78,13 +68,12 @@ export function createHarnesses(input: {
         antigravity: antigravity.factory,
         'claude-agent-sdk': claude.factory,
         'codex-app-server': codex.factory,
-        'pi-durable': pi.factory,
     } as const;
     const factory: RuntimeDriverFactory = (launch) => factories[launch.harness](launch);
     return {
         close() {
             claude.close();
-            return Promise.all([antigravity.close(), codex.close(), pi.close()]);
+            return Promise.all([antigravity.close(), codex.close()]);
         },
         factory,
         setIdleCompaction(gate: IdleCompactionGate) {
@@ -97,7 +86,6 @@ export function createHarnesses(input: {
                 antigravity.release(agentId),
                 claude.release(agentId),
                 codex.release(agentId),
-                pi.release(agentId),
             ]);
         },
     };

@@ -12,7 +12,7 @@ const lineup = [
         reasoning: 'medium',
         runtime: 'claude-code',
     },
-    { id: 'grok', label: 'Grok', model: 'grok-4.6', reasoning: 'medium', runtime: 'grok-build' },
+    { id: 'sol', label: 'Sol', model: 'gpt-6.1-sol', reasoning: 'medium', runtime: 'codex' },
 ];
 
 const roots: string[] = [];
@@ -39,7 +39,7 @@ test('without variants there is one skill, Current, and column ids are the model
         ['current', 'Current'],
     ]);
     const columns = readColumns(lineup, dir);
-    expect(columns.map((column) => column.id)).toEqual(['opus', 'grok']);
+    expect(columns.map((column) => column.id)).toEqual(['opus', 'sol']);
     expect(columns.every((column) => column.skillDir === null)).toBe(true);
 });
 
@@ -51,9 +51,9 @@ test('every model crosses every skill, and a revision column runs its own skill 
         ['opus', 'opus', 'current'],
         ['opus@v2', 'opus', 'v2'],
         ['opus@wide', 'opus', 'wide'],
-        ['grok', 'grok', 'current'],
-        ['grok@v2', 'grok', 'v2'],
-        ['grok@wide', 'grok', 'wide'],
+        ['sol', 'sol', 'current'],
+        ['sol@v2', 'sol', 'v2'],
+        ['sol@wide', 'sol', 'wide'],
     ]);
     expect(columnById('opus@v2', columns)).toMatchObject({
         label: 'Opus',
@@ -65,5 +65,5 @@ test('every model crosses every skill, and a revision column runs its own skill 
 test('directories without a SKILL.md, with an unsafe name, or named current are skipped', async () => {
     const root = await variantsRoot({ Bad_Name: {}, current: {}, 'no-skill': { skill: false } });
     expect(readSkills(root).map((skill) => skill.id)).toEqual(['current']);
-    expect(readColumns(lineup, root).map((column) => column.id)).toEqual(['opus', 'grok']);
+    expect(readColumns(lineup, root).map((column) => column.id)).toEqual(['opus', 'sol']);
 });

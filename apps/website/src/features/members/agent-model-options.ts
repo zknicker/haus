@@ -28,8 +28,11 @@ export function agentModelOptions(
     connections: readonly Pick<ModelConnection, 'enabled' | 'provider'>[] | null
 ) {
     return runtimes.flatMap((runtime) =>
-        runtime.models.map((model) => {
+        runtime.models.flatMap((model) => {
             const provider = modelProviderFor(model.id);
+            if (!provider) {
+                return [];
+            }
             const option: AgentModelOption = {
                 connected:
                     connections === null ||
@@ -42,7 +45,7 @@ export function agentModelOptions(
                 provider,
                 runtimeId: runtime.id,
             };
-            return option;
+            return [option];
         })
     );
 }

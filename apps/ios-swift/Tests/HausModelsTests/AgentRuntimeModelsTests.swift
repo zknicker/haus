@@ -120,9 +120,4 @@ final class AgentRuntimeModelsTests: XCTestCase {
             )
         )
     }
-
-    func testReasoningSessionRuleOnlyRotatesGrokBuild() {
-        XCTAssertFalse(reasoningChangeResetsSession(runtimeID: "codex"))
-        XCTAssertTrue(reasoningChangeResetsSession(runtimeID: "grok-build"))
-    }
 }

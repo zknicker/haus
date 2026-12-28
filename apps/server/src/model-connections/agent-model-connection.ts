@@ -17,6 +17,9 @@ export async function resolveModelConnection(
     input: { agentId: string; modelId: string; serverId: string }
 ) {
     const provider = modelProviderFor(input.modelId);
+    if (!provider) {
+        return null;
+    }
     const [chosen] = await db
         .select({ id: modelConnectionsTable.id })
         .from(agentsTable)

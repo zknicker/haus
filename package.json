@@ -67,7 +67,7 @@
         "test:computer": "VARLOCK_ENV=test varlock run -- bun run --filter @haus/computer test",
         "test:fast": "VARLOCK_ENV=test varlock run -- bun test packages scripts apps/website/electron",
         "test:licensed": "VARLOCK_ENV=test varlock run -- node --test scripts/release/desktop-release-dependencies.licensed-check.mjs",
-        "test:prompt-contract": "VARLOCK_ENV=test varlock run -- bun test packages/agent-prompt/src/managed-instructions.test.ts packages/agent-prompt/src/cli-instructions.test.ts packages/agent-prompt/src/task-instructions.test.ts packages/agent-prompt/src/managed-instructions-memory.test.ts packages/agent-prompt/src/task-session-instructions.test.ts packages/agent-prompt/src/task-note.test.ts packages/agent-prompt/src/skill-listing.test.ts packages/agent-prompt/src/runner-text.test.ts packages/agent-prompt/src/rules-block.test.ts",
+        "test:prompt-contract": "VARLOCK_ENV=test varlock run -- bun test packages/agent-prompt/src/managed-instructions.test.ts packages/agent-prompt/src/cli-instructions.test.ts packages/agent-prompt/src/task-instructions.test.ts packages/agent-prompt/src/managed-instructions-memory.test.ts packages/agent-prompt/src/task-note.test.ts packages/agent-prompt/src/skill-listing.test.ts packages/agent-prompt/src/runner-text.test.ts packages/agent-prompt/src/rules-block.test.ts",
         "test:runner": "VARLOCK_ENV=test varlock run -- bun run --filter @haus/runner test",
         "test:server": "VARLOCK_ENV=test varlock run -- bun run --filter @haus/server test",
         "test:tracer": "cd apps/website && bun x playwright test --config agent-e2e/playwright.config.ts",
@@ -98,14 +98,12 @@
         "path-to-regexp": "8.4.2",
         "picomatch": "4.0.4",
         "postcss": "8.5.14",
-        "protobufjs": "7.6.6",
         "qs": "6.15.2",
         "vite": "7.3.8",
         "ws": "8.23.4"
     },
     "packageManager": "bun@1.4.4",
     "patchedDependencies": {
-        "@earendil-works/pi-durable@1.10.0": "patches/@earendil-works%2Fpi-durable@1.10.0.patch",
         "@shadcn/react@0.1.0": "patches/@shadcn%2Freact@0.1.0.patch",
         "react-stately@3.52.0": "patches/react-stately@3.52.0.patch",
         "react-aria-components@1.23.0": "patches/react-aria-components@1.23.0.patch",
