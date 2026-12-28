@@ -6,6 +6,10 @@ import UIKit
 /// clip it, and newer rows stack over older ones so the fall lands on top of
 /// the messages above.
 final class TranscriptCell: UITableViewCell {
+    /// None. A row measured just past the edge of the screen would otherwise
+    /// count the status bar into its height and keep the gap.
+    override var safeAreaInsets: UIEdgeInsets { .zero }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         // The hosting configuration builds its views lazily, so the unclip
