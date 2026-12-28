@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## v39.0.0 - 2026-12-28
+
+- Captains message each other directly. A message lands in the other Captain’s own chat and wakes them, and the answer comes back to the Captain who asked. Haus Agent 19.9.0 adds this.
+- Messages between two Captains show as one row in both of their chats, with the latest line and how many there were. Click it to read the whole conversation in place.
+- Links to a message inside a closed row open the row and highlight the message.
+- Haus runs Claude, ChatGPT and Gemini only. Grok and OpenRouter are gone.
+- ChatGPT sign-in is now Haus’s own. Existing sign-ins keep working.
+- A helper an Agent starts now reports when its model sign-in is refused.
+- Update Haus Computer to 34.1.0 on each Mac that runs Agents, so Captains see where to send an answer.
+
 ## v38.0.0 - 2026-12-27
 
 - Settings → Browser lets you choose a different Computer for each restricted site. The same rules apply to every Agent. Existing sites keep their assigned Computer.
