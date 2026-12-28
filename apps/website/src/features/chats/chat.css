@@ -192,10 +192,12 @@
     }
 
     /* What two Captains said to each other: one row at the bubbles' edge that opens in place. */
+    .captain-exchange-row {
+        padding-inline-start: var(--transcript-rail);
+    }
+
     .captain-exchange {
-        width: fit-content;
-        max-width: var(--transcript-bubble-max-width);
-        margin-inline-start: var(--transcript-rail);
+        width: var(--transcript-bubble-max-width);
         border: 1px solid var(--border);
         border-radius: var(--transcript-bubble-radius);
         corner-shape: round;
