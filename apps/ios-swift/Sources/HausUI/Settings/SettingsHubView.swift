@@ -72,6 +72,7 @@ struct SettingsHubView: View {
                         row(.computers) {
                             DisclosureRow("Devices", value: data.devicesValue, icon: .computer, action: $0)
                         }
+                        row(.browser) { DisclosureRow("Browser", icon: .browser, action: $0) }
                         row(.people) {
                             DisclosureRow(
                                 "People",

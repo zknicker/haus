@@ -14,11 +14,23 @@ extension HausStore {
             },
             reloadProjects: { [projects] in try await projects.reload() },
             restoreProject: restoreProject,
+            browser: settingsBrowserContent,
             loadDrive: { [weak self] prefix in
                 guard let self else { throw CancellationError() }
                 return try await self.driveFolder(prefix: prefix)
             },
             openDriveFile: openDriveFile
+        )
+    }
+
+    private var settingsBrowserContent: SettingsBrowserContent {
+        SettingsBrowserContent(
+            sites: browserSites.sites,
+            reloadSites: { [browserSites] in try await browserSites.reload() },
+            reloadDevices: { [settingsModel] in try await settingsModel.reloadComputers() },
+            add: { [browserSites] domain, deviceID in try await browserSites.add(domain, computerID: deviceID) },
+            change: { [browserSites] site, deviceID in try await browserSites.change(site, computerID: deviceID) },
+            loadIcon: { [browserSites] site in await browserSites.icon(for: site) }
         )
     }
 

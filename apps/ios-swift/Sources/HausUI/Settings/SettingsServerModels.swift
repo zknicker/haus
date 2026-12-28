@@ -96,6 +96,7 @@ public struct SettingsServerContent {
     public let reloadProjects: @Sendable () async throws -> Void
     /// Takes a Project out of the archive; nil when the reader may not.
     public let restoreProject: (@MainActor (_ projectID: String) async throws -> Void)?
+    public let browser: SettingsBrowserContent
     /// `artifact.list` for one Drive folder, by its path prefix.
     public let loadDrive: @Sendable (String) async throws -> DriveListing
     public let openDriveFile: @MainActor (DriveFilePresentation) -> Void
@@ -105,6 +106,7 @@ public struct SettingsServerContent {
         modelConnections: [SettingsModelConnection]?,
         reloadProjects: @escaping @Sendable () async throws -> Void,
         restoreProject: (@MainActor (_ projectID: String) async throws -> Void)?,
+        browser: SettingsBrowserContent,
         loadDrive: @escaping @Sendable (String) async throws -> DriveListing,
         openDriveFile: @escaping @MainActor (DriveFilePresentation) -> Void
     ) {
@@ -112,6 +114,7 @@ public struct SettingsServerContent {
         self.modelConnections = modelConnections
         self.reloadProjects = reloadProjects
         self.restoreProject = restoreProject
+        self.browser = browser
         self.loadDrive = loadDrive
         self.openDriveFile = openDriveFile
     }
@@ -122,6 +125,7 @@ public struct SettingsServerContent {
             modelConnections: SettingsFixtures.modelConnections,
             reloadProjects: {},
             restoreProject: { _ in },
+            browser: .preview,
             loadDrive: { _ in DriveListing(folders: [], files: []) },
             openDriveFile: { _ in }
         )

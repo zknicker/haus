@@ -54,6 +54,8 @@ extension SettingsSheet {
             ServerPeopleView(members: data.members)
         case .computers:
             ServerComputersView(computers: data.computers)
+        case .browser:
+            BrowserSettingsView(browser: server.browser, devices: data.computers, canManage: canManageServer)
         case .appInfo:
             AppInfoView()
         case .profile, .agentRuntime, .agentAutomations, .description:

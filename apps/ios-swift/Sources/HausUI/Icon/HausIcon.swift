@@ -20,6 +20,7 @@ public enum HausIconName: String, CaseIterable, Sendable {
     case archive = "ArchiveIcon"
     case arrowDown = "ArrowDown01Icon"
     case attachment = "Attachment01Icon"
+    case browser = "BrowserIcon"
     case calendar = "Calendar03Icon"
     case camera = "Camera01Icon"
     /// App and plugin references — the App draws both with the same plug.

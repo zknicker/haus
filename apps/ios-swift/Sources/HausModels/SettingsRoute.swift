@@ -16,6 +16,7 @@ public enum SettingsRoute: Hashable, Sendable {
     case server
     case people
     case computers
+    case browser
     case appInfo
     case description(ownerID: String, title: String)
 }
