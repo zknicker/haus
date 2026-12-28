@@ -551,6 +551,7 @@
     "messageCreatedEventSchema": {
         "asked": { "chatId": "chatId", "messageId": "messageId" },
         "authorUserId": "authorUserId",
+        "betweenCaptains": false,
         "chatId": "chatId",
         "conversationKind": "channel",
         "mentionedUserIds": ["mentionedUserIds"],

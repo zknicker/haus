@@ -53,6 +53,7 @@ function Probe() {
         messages: [],
         model: null,
         serverId,
+        taskId: 'tsk_1',
     });
     const { transcript } = reading;
     Object.assign(seen, reading);

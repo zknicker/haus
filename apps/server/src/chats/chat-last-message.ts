@@ -51,6 +51,11 @@ export function chatLastMessageLateral(db: HausDatabase, scope?: SQL) {
             and(
                 eq(chatMessagesTable.serverId, chatsTable.serverId),
                 eq(chatMessagesTable.chatId, chatsTable.id),
+                sql`(
+                    ${chatsTable.captainAgentId} is null
+                    or ${chatMessagesTable.authorAgentId} is null
+                    or ${chatMessagesTable.authorAgentId} = ${chatsTable.captainAgentId}
+                )`,
                 scope
             )
         )
