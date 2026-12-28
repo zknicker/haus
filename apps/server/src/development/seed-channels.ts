@@ -95,7 +95,7 @@ async function seedCaptainExchange(tx: HausDatabase, context: InboxSeedContext, 
             {
                 authorAgentId: tinyId,
                 content:
-                    'It passed on the copy: 38,000 rows in 41 seconds. The check’s database is the problem, so Thursday can go.',
+                    'It passed on the copy, so Thursday can go.\n\n- **Rows:** 38,000 moved in 41 seconds, none skipped.\n- **Check:** its own database has no old Tasks, so it fails before it reaches the backfill.\n\nI’ll give the check a few old Tasks after the release.',
                 createdAt: before(now, 50 * minute),
                 id: ids.answer,
                 nonce: 'dev-captains-answer',

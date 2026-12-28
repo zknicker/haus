@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
     MessageScroller,
     MessageScrollerProvider,
@@ -64,6 +64,36 @@ test('a Captain writing into a Task chat keeps its name, avatar and bubble', () 
     expect(markup).not.toContain('data-bubble-tone="prose"');
     expect(markup).toContain('transcript-turn-name');
     expect(markup).toContain('transcript-bubble-row__avatar');
+});
+
+test('what another Captain sent reads as an outlined, folded bubble that leads back to its chat', () => {
+    const sent = agentRow('message-0', 0);
+    const markup = renderTranscript(
+        [
+            {
+                ...sent,
+                actor: captain,
+                message: {
+                    ...sent.message,
+                    sentFrom: { chatId: 'cht_blippy', messageId: 'msg_question' },
+                },
+            },
+            agentRow('message-1', 1),
+        ],
+        { betweenCaptains: true, ownerAgentId: 'tiny' }
+    );
+    const [, aside = '', own = ''] = markup.split('data-side="start"');
+
+    expect(markup.match(/data-bubble-tone="[a-z]+"/g)).toEqual([
+        'data-bubble-tone="aside"',
+        'data-bubble-tone="agent"',
+    ]);
+    expect(aside).toContain('transcript-bubble-row__avatar');
+    expect(aside).toMatch(
+        /href="\/s\/dev\/chats\/cht_blippy\?message=msg_question"[^>]*>.*to Tiny/
+    );
+    expect(aside).toContain('data-folded="true"');
+    expect(own).not.toContain('data-folded');
 });
 
 const captain = { id: 'blippy', kind: 'agent' } as const;
@@ -224,16 +254,26 @@ function renderTranscript(
     } satisfies TranscriptRenderContextValue;
 
     return renderWithTrpc(
-        <MemoryRouter>
-            <DevModeProvider>
-                <MessageScrollerProvider>
-                    <MessageScroller>
-                        <MessageScrollerViewport>
-                            <ChatTranscriptPresentation renderContext={context} rows={rows} />
-                        </MessageScrollerViewport>
-                    </MessageScroller>
-                </MessageScrollerProvider>
-            </DevModeProvider>
+        <MemoryRouter initialEntries={['/s/dev']}>
+            <Routes>
+                <Route
+                    path="/s/:slug"
+                    element={
+                        <DevModeProvider>
+                            <MessageScrollerProvider>
+                                <MessageScroller>
+                                    <MessageScrollerViewport>
+                                        <ChatTranscriptPresentation
+                                            renderContext={context}
+                                            rows={rows}
+                                        />
+                                    </MessageScrollerViewport>
+                                </MessageScroller>
+                            </MessageScrollerProvider>
+                        </DevModeProvider>
+                    }
+                />
+            </Routes>
         </MemoryRouter>
     );
 }

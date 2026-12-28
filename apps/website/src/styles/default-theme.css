@@ -1591,6 +1591,17 @@
         background: transparent;
     }
 
+    /* What another Captain sent here: an outlined bubble, a step quieter than this Captain's own. */
+    .chat-transcript-turn[data-bubble-tone="aside"] .transcript-bubble {
+        position: relative;
+        border: 1px solid var(--border);
+        background: transparent;
+    }
+
+    .chat-transcript-turn[data-bubble-tone="aside"] [data-folded="true"] {
+        --foreground: var(--muted);
+    }
+
     /* The message being replied to keeps a ring until the reply is sent or canceled. */
     .chat-reply-target .transcript-bubble {
         outline: 2px solid var(--transcript-reply-ring);

@@ -2,6 +2,7 @@ import { CodeBlock } from '@heroui-pro/react/code-block';
 import { Button } from '@heroui/react';
 import * as React from 'react';
 import { MicroLabel } from '../../components/micro-label.tsx';
+import { useOverflow } from '../../hooks/use-overflow.ts';
 import { cn } from '../../lib/utils.ts';
 import { formatTraceFold } from './turn-trace-fold.ts';
 import { clampTraceText } from './turn-trace-values.ts';
@@ -138,23 +139,3 @@ export function TurnTraceProse({ text }: { text: string }) {
 
 const proseFoldChars = 240;
 const proseFoldLines = 3;
-
-function useOverflow<T extends HTMLElement>(isExpanded: boolean) {
-    const ref = React.useRef<T>(null);
-    const [overflows, setOverflows] = React.useState(false);
-    React.useLayoutEffect(() => {
-        const element = ref.current;
-        if (!element || isExpanded) {
-            return;
-        }
-        const measure = () => setOverflows(element.scrollHeight > element.clientHeight + 1);
-        measure();
-        const observer = new ResizeObserver(measure);
-        observer.observe(element);
-        if (element.firstElementChild) {
-            observer.observe(element.firstElementChild);
-        }
-        return () => observer.disconnect();
-    }, [isExpanded]);
-    return { overflows, ref };
-}

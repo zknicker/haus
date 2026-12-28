@@ -16,10 +16,12 @@ import type { SessionNoticeRow } from './chat-transcript-row-model.ts';
 import { readTurnContext } from './chat-transcript-turn-context.tsx';
 import { transcriptTurnGeometry } from './chat-transcript-turn-geometry.ts';
 import { resolveMentionAgentId, TurnHeader } from './chat-transcript-turn-header.tsx';
+import { BubbleFold } from './folded-bubble-text.tsx';
 import { InlineReplyHoverProvider, useInlineReplyHoverState } from './inline-reply-action.tsx';
 import { useReplyQuote } from './inline-reply-preview.tsx';
 import { MessageContextActionsProvider } from './message/message-context-actions.tsx';
 import { filterPaneSegments } from './pane-segments.ts';
+import { SentFromNote } from './sent-from-note.tsx';
 import type {
     TranscriptActiveReply,
     TranscriptActorProfile,
@@ -75,7 +77,7 @@ export function AgentTurn({
     ) : (
         profileAvatar
     );
-    const look = readTurnLook(layout, entry, context.ownerAgentId, continues);
+    const look = readTurnLook(layout, entry, context, continues);
     const reply = useReplyQuote(entry, sharesQuote, {
         name: displayName,
         named: look.showName,
@@ -115,6 +117,7 @@ export function AgentTurn({
                 >
                     {look.showName ? (
                         <AgentName
+                            aside={look.tone === 'aside'}
                             context={context}
                             entry={entry}
                             name={displayName}
@@ -144,29 +147,32 @@ export function AgentTurn({
                                         }
                                     />
                                     <ChatMessage.Body>
-                                        {segments.map((segment, index) => (
-                                            <AgentTurnSegment
-                                                chatId={chatId}
-                                                currentSessionKey={currentSessionKey}
-                                                defaultOpenWorkGroups={defaultOpenWorkGroups}
-                                                key={segment.key}
-                                                revealNarration={state.active}
-                                                segment={segment}
-                                                turnActive={
-                                                    state.active && index === segments.length - 1
-                                                }
-                                                turnCompletedAt={
-                                                    lastMessageRow?.message.timestamp ?? null
-                                                }
-                                                turnStartedAt={turnStartedAt}
-                                                turnStopped={state.stopped}
-                                            />
-                                        ))}
-                                        {lastMessageRow ? null : (
-                                            <div className="transcript-turn-actions-fallback">
-                                                {island}
-                                            </div>
-                                        )}
+                                        <BubbleFold value={look.tone === 'aside'}>
+                                            {segments.map((segment, index) => (
+                                                <AgentTurnSegment
+                                                    chatId={chatId}
+                                                    currentSessionKey={currentSessionKey}
+                                                    defaultOpenWorkGroups={defaultOpenWorkGroups}
+                                                    key={segment.key}
+                                                    revealNarration={state.active}
+                                                    segment={segment}
+                                                    turnActive={
+                                                        state.active &&
+                                                        index === segments.length - 1
+                                                    }
+                                                    turnCompletedAt={
+                                                        lastMessageRow?.message.timestamp ?? null
+                                                    }
+                                                    turnStartedAt={turnStartedAt}
+                                                    turnStopped={state.stopped}
+                                                />
+                                            ))}
+                                            {lastMessageRow ? null : (
+                                                <div className="transcript-turn-actions-fallback">
+                                                    {island}
+                                                </div>
+                                            )}
+                                        </BubbleFold>
                                     </ChatMessage.Body>
                                     <AgentTurnDetails
                                         context={context}
@@ -188,14 +194,15 @@ export function AgentTurn({
 function readTurnLook(
     layout: ConversationMessageLayout,
     entry: TurnEntry,
-    ownerAgentId: string | undefined,
+    { betweenCaptains, ownerAgentId }: TranscriptRenderContextValue,
     continues: boolean
 ) {
-    const prose = layout.agentMessages === 'prose' && entry.actor?.id === ownerAgentId;
+    const owns = entry.actor?.id === ownerAgentId;
+    const prose = layout.agentMessages === 'prose' && owns;
     return {
         showAvatar: !(prose || continues),
         showName: layout.showAgentIdentity && !(prose || continues),
-        tone: prose ? 'prose' : 'agent',
+        tone: prose ? 'prose' : betweenCaptains && !owns ? 'aside' : 'agent',
     } as const;
 }
 
@@ -204,12 +211,14 @@ function AvatarCell({ avatar, slotted }: { avatar: ReactNode; slotted: boolean }
 }
 
 function AgentName({
+    aside,
     children,
     context,
     entry,
     name,
     profile,
 }: {
+    aside: boolean;
     children?: ReactNode;
     context: TranscriptRenderContextValue;
     entry: TurnEntry;
@@ -230,7 +239,7 @@ function AgentName({
                 canMention
             )}
         >
-            {children}
+            {aside ? <SentFromNote entry={entry} /> : children}
         </TurnHeader>
     );
 }
