@@ -3490,5 +3490,27 @@
             "computer": "34.1.0",
             "agent": "19.9.0"
         }
+    },
+    {
+        "version": "39.0.1",
+        "date": "2026-12-28",
+        "targets": {
+            "server": "38.0.1",
+            "app": null,
+            "ios": null,
+            "computer": null,
+            "agent": null
+        }
+    },
+    {
+        "version": "39.0.2",
+        "date": "2026-12-28",
+        "targets": {
+            "server": "38.0.2",
+            "app": null,
+            "ios": null,
+            "computer": null,
+            "agent": null
+        }
     }
 ]

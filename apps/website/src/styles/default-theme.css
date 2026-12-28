@@ -1548,12 +1548,21 @@
         --success-soft-foreground: var(--foreground);
         --warning-soft-foreground: var(--foreground);
         --danger-soft-foreground: var(--foreground);
+        --bubble-code-fill: oklch(
+            from var(--transcript-self-fill) calc(l + clamp(-0.065, (0.3 - l) * 1000, 0.18)) c h
+        );
         background: var(--transcript-self-fill);
         color: var(--foreground);
     }
 
     .chat-transcript-turn[data-bubble-tone="peer"] .transcript-bubble {
         background: var(--transcript-peer-fill);
+    }
+
+    /* Syntax colours are picked for the page, so on your bubble's fill code reads in the bubble's ink. */
+    .chat-transcript-turn[data-bubble-tone="self"] .transcript-bubble .code-block__code .shiki,
+    .chat-transcript-turn[data-bubble-tone="self"] .transcript-bubble .code-block__code .shiki span {
+        color: var(--foreground);
     }
 
     /*
@@ -2475,7 +2484,10 @@
         padding: 0.05em 0.25em;
         border-radius: calc(var(--radius) * 0.5);
         /* Composite over the message's resting or hovered surface in either theme. */
-        background-color: color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent);
+        background-color: var(
+            --bubble-code-fill,
+            color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent)
+        );
         font-size: var(--inline-code-size);
     }
 
@@ -2583,6 +2595,15 @@
     .code-block--compact .code-block__code {
         font-size: var(--text-xs);
         line-height: 1.5;
+    }
+
+    /* Code takes a tint of the text around it. Your bubble is too strong for that, so there it takes a darker shade of the fill, or a lighter one on a near-black fill. */
+    .chat-markdown .code-block {
+        background: var(
+            --bubble-code-fill,
+            color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent)
+        );
+        color: var(--foreground);
     }
 
     /* A fenced block in rendered Markdown reads at its prose's size, so chat code matches chat text. */

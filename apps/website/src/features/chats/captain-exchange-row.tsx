@@ -2,6 +2,7 @@ import { Button, Disclosure } from '@heroui/react';
 import type * as React from 'react';
 import { EntityAvatar } from '../../components/ui/entity-avatar.tsx';
 import type { CaptainPost } from '../../hooks/servers/use-captain-posts.ts';
+import { cn } from '../../lib/utils.ts';
 import type { CaptainExchangeEntry } from './captain-exchanges.ts';
 import type { TranscriptMessage } from './chat-transcript-message.tsx';
 import {
@@ -29,7 +30,7 @@ export function CaptainExchangeRow({ entry }: { entry: CaptainExchangeEntry }) {
     ].sort((left, right) => left.message.timestamp.localeCompare(right.message.timestamp));
     const latest = lines.at(-1);
     return (
-        <div className={transcriptTurnGeometry.turn} data-side="start">
+        <div className={cn(transcriptTurnGeometry.turn, 'captain-exchange-row')} data-side="start">
             <Disclosure className="captain-exchange">
                 <Disclosure.Heading>
                     <Button className="captain-exchange__trigger" slot="trigger" variant="ghost">
