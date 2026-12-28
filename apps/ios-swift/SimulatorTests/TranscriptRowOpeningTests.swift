@@ -51,6 +51,20 @@ final class TranscriptRowOpeningTests: XCTestCase {
         XCTAssertEqual(middle, table.contentInset.top + readable / 2, accuracy: 1)
     }
 
+    func testALandingHoldsWhileTheTableForgetsItsHeights() {
+        let items = (0..<30).map { Row(id: "m\($0)", height: $0 == 10 ? 600 : 180) }
+        let harness = TranscriptListBehaviorTests.Harness(items: items)
+        harness.model.reveal = TranscriptReveal(token: UUID(), id: "m10", animated: false)
+        harness.settle()
+        let landed = top(of: 10, in: harness)
+
+        harness.table.reloadData()
+        harness.settle()
+
+        XCTAssertGreaterThan(harness.distanceFromNewest(), 1_000)
+        XCTAssertEqual(top(of: 10, in: harness), landed, accuracy: 1)
+    }
+
     /// The row's visual top above the viewport's bottom.
     private func top(of index: Int, in harness: TranscriptListBehaviorTests.Harness) -> CGFloat {
         let table = harness.table
