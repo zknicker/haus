@@ -75,6 +75,7 @@ private struct RichMessageTableCell: View {
     var columnLabel: String?
 
     @Environment(\.openURL) private var openURL
+    @Environment(\.codeFill) private var codeFill
 
     var body: some View {
         // A `Text` link in a hosted transcript row never receives its tap, so
@@ -85,6 +86,7 @@ private struct RichMessageTableCell: View {
         let text = Text(RichMessageInlineText.attributed(
             segments,
             textStyle: textStyle,
+            appearance: RichMessageTextAppearance(codeFill: codeFill),
             carriesLinks: soleLink == nil
         ))
             .fontWeight(isHeader ? .medium : nil)

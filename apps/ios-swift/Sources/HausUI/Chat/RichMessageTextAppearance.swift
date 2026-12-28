@@ -23,6 +23,8 @@ struct RichMessageTextAppearance: Equatable, Sendable {
     /// reference reads in that ink rather than the accent, as desktop's
     /// self bubble maps `--accent-soft-foreground` to its foreground.
     var isOnBubbleInk = false
+    /// What a code span's plate is filled with.
+    var codeFill = TranscriptTint.codeFill
 
     static let body = RichMessageTextAppearance()
     static let denseScale = HausTextRole.denseChatBody.size / 15

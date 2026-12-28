@@ -68,6 +68,8 @@ enum HausDesignTokens {
     /// `--transcript-bubble-padding-inline`
     static let bubblePaddingInline: CGFloat = 14.0625
 
+    /// `--inline-code-tint`
+    static let inlineCodeTint: Double = 0.05
     /// `--transcript-name-ink`
     static let transcriptNameInk: Double = 0.82
     /// `--transcript-peer-tint`

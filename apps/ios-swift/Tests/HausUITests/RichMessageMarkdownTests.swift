@@ -226,6 +226,20 @@ struct RichMessageMarkdownTests {
 
     // MARK: - Drawing
 
+    @Test func aRebuiltCodeSpanIsTheSameTextUntilItsFillChanges() {
+        func body(on fill: HausTone) -> NSAttributedString {
+            RichMessageAttributedText.make(
+                segments: [.text("haus agents logs", style: .code)],
+                font: .systemFont(ofSize: 17),
+                metrics: RichReferenceMetricsFixture.sanFrancisco(pointSize: 17),
+                codeFill: fill
+            )
+        }
+
+        #expect(body(on: TranscriptTint.codeFill) == body(on: TranscriptTint.codeFill))
+        #expect(body(on: TranscriptTint.codeFill) != body(on: TranscriptTint.selfCodeFill(nil)))
+    }
+
     /// A code span's plate belongs to the layout manager. `.backgroundColor`
     /// fills the whole line fragment for a run that wraps, which painted a grey
     /// bar from the span's last word out to the right margin — so the span is

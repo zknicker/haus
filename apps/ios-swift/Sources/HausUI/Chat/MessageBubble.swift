@@ -63,19 +63,15 @@ private extension TranscriptBubbleTone {
 private struct BubbleInk: ViewModifier {
     let tone: TranscriptBubbleTone
 
-    @Environment(\.colorScheme) private var colorScheme
-
     func body(content: Content) -> some View {
-        Group {
-            if case .own(let tint) = tone {
-                content
-                    .environment(\.colorScheme, TranscriptTint.selfScheme(tint))
-                    .environment(\.isOnBubbleInk, true)
-            } else {
-                content
-            }
+        if case .own(let tint) = tone {
+            content
+                .environment(\.colorScheme, TranscriptTint.selfScheme(tint))
+                .environment(\.isOnBubbleInk, true)
+                .environment(\.codeFill, TranscriptTint.selfCodeFill(tint))
+        } else {
+            content
         }
-        .environment(\.pageSchemeUnderBubble, colorScheme)
     }
 }
 

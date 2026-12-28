@@ -11,7 +11,7 @@ import AppKit
 extension NSAttributedString.Key {
     /// Carries the `RichReferenceRun` a capsule is drawn behind.
     static let hausReference = NSAttributedString.Key("hausReference")
-    /// Marks a code span. Its plate is drawn by the layout manager rather than
+    /// Carries the `HausTone` a code span's plate is filled with. The plate is drawn by the layout manager rather than
     /// by `.backgroundColor`, so it hugs the span's glyphs instead of filling
     /// the line fragment a wrapped span leaves behind.
     static let hausCodeSpan = NSAttributedString.Key("hausCodeSpan")
@@ -97,7 +97,8 @@ enum RichMessageAttributedText {
             bodyColor: appearance.isMuted
                 ? RichReferenceChipInk.mutedText
                 : RichReferenceChipInk.bodyText,
-            isOnBubbleInk: appearance.isOnBubbleInk
+            isOnBubbleInk: appearance.isOnBubbleInk,
+            codeFill: appearance.codeFill
         )
     }
 
@@ -108,7 +109,8 @@ enum RichMessageAttributedText {
         metrics: PlatformFontMetrics,
         referenceWeight: PlatformFont.Weight = .medium,
         bodyColor: PlatformColor = RichReferenceChipInk.bodyText,
-        isOnBubbleInk: Bool = false
+        isOnBubbleInk: Bool = false,
+        codeFill: HausTone = TranscriptTint.codeFill
     ) -> NSAttributedString {
         let geometry = RichReferenceMarkGeometry(metrics: metrics)
         // The same point size as the body, only heavier: the face's ascent and
@@ -120,7 +122,7 @@ enum RichMessageAttributedText {
         for segment in segments {
             switch segment {
             case .text(let run, let style):
-                body.append(textRun(run, style: style, font: font, color: bodyColor))
+                body.append(textRun(run, style: style, font: font, color: bodyColor, codeFill: codeFill))
             case .reference(let reference):
                 body.append(
                     referenceRun(reference, geometry: geometry, font: referenceFont, isOnBubbleInk: isOnBubbleInk)
@@ -139,7 +141,8 @@ enum RichMessageAttributedText {
         _ run: String,
         style: RichInlineStyle,
         font: PlatformFont,
-        color: PlatformColor
+        color: PlatformColor,
+        codeFill: HausTone
     ) -> NSAttributedString {
         var attributes: [NSAttributedString.Key: Any] = [
             .font: style.font(base: font),
@@ -149,7 +152,7 @@ enum RichMessageAttributedText {
             attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
         }
         if style.contains(.code) {
-            attributes[.hausCodeSpan] = true
+            attributes[.hausCodeSpan] = codeFill
         }
         return NSAttributedString(string: run, attributes: attributes)
     }

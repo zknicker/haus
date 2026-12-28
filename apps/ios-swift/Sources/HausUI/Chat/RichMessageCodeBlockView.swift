@@ -3,10 +3,9 @@ import SwiftUI
 import UIKit
 #endif
 
-/// A fenced code block: the App's secondary surface, the control corner, a
+/// A fenced code block: a shade off whatever it sits on, the control corner, a
 /// header naming the language with a copy control, and lines that scroll
-/// sideways rather than wrap. Inside a bubble it takes its own fill and the page's
-/// ink, since its usual fill is a Captain's bubble's.
+/// sideways rather than wrap. Its ink is the ink of the words around it.
 ///
 /// The text is fixed at its ideal size on both axes. A transcript cell is
 /// first laid out at UIKit's placeholder height before self-sizing gives it
@@ -19,8 +18,7 @@ struct RichMessageCodeBlockView: View {
     let text: String
     let textStyle: Font.TextStyle
 
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.pageSchemeUnderBubble) private var pageScheme
+    @Environment(\.codeFill) private var codeFill
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -30,12 +28,8 @@ struct RichMessageCodeBlockView: View {
             )
             RichMessageCodeBlockBody(text: text, textStyle: textStyle)
         }
-        .background(
-            pageScheme == nil ? HausPlatformColor.inputSurface : TranscriptTint.codeFill.color,
-            in: RoundedRectangle.haus(HausRadius.medium)
-        )
+        .background(codeFill.color, in: RoundedRectangle.haus(HausRadius.medium))
         .clipShape(RoundedRectangle.haus(HausRadius.medium))
-        .environment(\.colorScheme, pageScheme ?? colorScheme)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -50,7 +44,12 @@ private struct RichMessageCodeBlockHeader: View {
     let label: String
     let text: String
 
+    @Environment(\.isOnBubbleInk) private var isOnBubbleInk
     @State private var copiedAt: Date?
+
+    private var mutedInk: AnyShapeStyle {
+        isOnBubbleInk ? AnyShapeStyle(.primary.opacity(0.72)) : AnyShapeStyle(.secondary)
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -58,13 +57,13 @@ private struct RichMessageCodeBlockHeader: View {
                 .font(.caption2.weight(.medium))
                 .textCase(.uppercase)
                 .tracking(0.6)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(mutedInk)
                 .lineLimit(1)
             Spacer(minLength: 0)
             Button(action: copy) {
                 Image(systemName: copiedAt == nil ? "doc.on.doc" : "checkmark")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(mutedInk)
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 32, height: 28)
                     .contentShape(Rectangle())

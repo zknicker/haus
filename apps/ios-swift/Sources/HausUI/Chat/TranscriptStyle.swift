@@ -104,7 +104,6 @@ extension EnvironmentValues {
     /// True inside the viewer's own bubble, whose words take the ink its fill
     /// calls for.
     @Entry var isOnBubbleInk = false
-    /// The page's scheme inside a bubble, whose own ink may differ. A code
-    /// block there is a piece of the page; nil outside a bubble.
-    @Entry var pageSchemeUnderBubble: ColorScheme?
+    /// What code sits on, a block or a span.
+    @Entry var codeFill = TranscriptTint.codeFill
 }

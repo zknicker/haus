@@ -75,7 +75,7 @@ enum RichMessageInlineText {
         )
         if style.contains(.strikethrough) { piece.strikethroughStyle = .single }
         if style.contains(.code) {
-            piece.backgroundColor = Color(platform: RichReferenceChipInk.codeGround)
+            piece.backgroundColor = appearance.codeFill.color
         }
         return piece
     }
