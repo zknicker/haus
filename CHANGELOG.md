@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## v39.0.1 - 2026-12-28
+
+- Code blocks stand out from the message around them in light mode, including the ones in your own messages.
+- Messages between two Captains sit in a row as wide as the messages around it.
+
 ## v39.0.0 - 2026-12-28
 
 - Captains message each other directly. A message lands in the other Captain’s own chat and wakes them, and the answer comes back to the Captain who asked. Haus Agent 19.9.0 adds this.
