@@ -41,6 +41,10 @@ enum TranscriptTint {
         light: HausDesignTokens.defaultFill.light
     )
 
+    /// A code block inside a bubble: desktop's `--bubble-code-fill`, a step off
+    /// a Captain's bubble in light and the page itself in dark.
+    static let codeFill = HausTone(dark: HausTone.canvas.dark, light: HausSwatch(0xF4F4F5))
+
     static let selfInkThreshold = 0.7
 
     private static func swatch(_ tint: AgentTint?) -> HausSwatch {
