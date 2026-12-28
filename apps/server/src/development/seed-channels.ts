@@ -123,7 +123,8 @@ async function seedCaptainExchange(tx: HausDatabase, context: InboxSeedContext, 
             },
             {
                 authorUserId: userId,
-                content: 'It printed `ready`, then this:\n\n```text\nready\n0 blocking, 1 warning\n```',
+                content:
+                    'It printed `ready`, then this:\n\n```text\nready\n0 blocking, 1 warning\n```',
                 createdAt: before(now, 54 * minute),
                 nonce: 'dev-captains-release-check',
             },
