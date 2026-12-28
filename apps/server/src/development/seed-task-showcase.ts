@@ -13,6 +13,7 @@ import {
 import { lockServerRow } from '../servers/server-lock.ts';
 import { type SeededDemoTask, seedDemoTasks } from './seed-demo-tasks.ts';
 import { findInboxSeedContext, type InboxSeedContext } from './seed-inbox-context.ts';
+import { ensureShowcaseCheckouts } from './seed-task-showcase-checkouts.ts';
 import { seedShowcaseContext } from './seed-task-showcase-context.ts';
 import {
     attachShowcaseImage,
@@ -91,6 +92,15 @@ export async function seedDevelopmentTaskShowcase(
     if (input.computerDataRoot && artifacts?.agentId) {
         await ensureShowcaseWorkspaceFiles({
             agentId: artifacts.agentId,
+            computerDataRoot: input.computerDataRoot,
+            serverId: input.serverId,
+        });
+    }
+    const finished = tasks?.get(finishedTask.title);
+    if (input.computerDataRoot && finished?.agentId) {
+        await ensureShowcaseCheckouts({
+            agentId: finished.agentId,
+            checkouts: finishedTask.checkouts ?? [],
             computerDataRoot: input.computerDataRoot,
             serverId: input.serverId,
         });
