@@ -1556,26 +1556,9 @@
         background: var(--transcript-peer-fill);
     }
 
-    /*
-     * A code block's stock fill is an Agent's bubble's own, so inside a bubble
-     * it sits halfway to the page's fill, with the page's ink over your
-     * bubble's. Halfway is the bubble's own shade in dark, so dark goes all the way.
-     */
-    .chat-transcript-turn {
-        --page-foreground: var(--foreground);
-        --page-muted: var(--muted);
-        --bubble-code-fill: color-mix(in oklab, var(--background), var(--surface-secondary));
-    }
-
-    [data-theme="dark"] .chat-transcript-turn,
-    .dark .chat-transcript-turn {
-        --bubble-code-fill: var(--background);
-    }
-
-    .chat-transcript-turn:not([data-bubble-tone="prose"]) .transcript-bubble .code-block {
-        --foreground: var(--page-foreground);
-        --muted: var(--page-muted);
-        background: var(--bubble-code-fill);
+    /* Syntax colours are picked for the page, so on your bubble's fill code reads in the bubble's ink. */
+    .chat-transcript-turn[data-bubble-tone="self"] .transcript-bubble .code-block__code .shiki,
+    .chat-transcript-turn[data-bubble-tone="self"] .transcript-bubble .code-block__code .shiki span {
         color: var(--foreground);
     }
 
@@ -2606,6 +2589,12 @@
     .code-block--compact .code-block__code {
         font-size: var(--text-xs);
         line-height: 1.5;
+    }
+
+    /* A fenced block takes inline code's tint of the text around it, so it holds on any bubble and on the page. */
+    .chat-markdown .code-block {
+        background: color-mix(in oklab, var(--foreground) var(--inline-code-tint), transparent);
+        color: var(--foreground);
     }
 
     /* A fenced block in rendered Markdown reads at its prose's size, so chat code matches chat text. */
