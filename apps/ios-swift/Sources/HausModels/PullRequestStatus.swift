@@ -4,10 +4,22 @@ import Foundation
 /// words (`tasks/task-progress.ts`).
 public protocol PullRequestStatus {
     var number: Int { get }
+    var repository: String { get }
     var state: String { get }
     var checks: String { get }
     var review: String { get }
     var deploymentFailed: Bool { get }
+}
+
+/// Which pull request, whatever is known of it.
+public struct PullRequestKey: Hashable, Sendable {
+    public let repository: String
+    public let number: Int
+
+    public init(repository: String, number: Int) {
+        self.repository = repository
+        self.number = number
+    }
 }
 
 /// How a live pull request is marked, in icon and colour.
@@ -18,6 +30,8 @@ public enum PullRequestMark: Hashable, Sendable {
 }
 
 extension PullRequestStatus {
+    public var key: PullRequestKey { PullRequestKey(repository: repository, number: number) }
+
     public var mark: PullRequestMark {
         if needsAttention { return .attention }
         return state == "open" ? .open : .draft

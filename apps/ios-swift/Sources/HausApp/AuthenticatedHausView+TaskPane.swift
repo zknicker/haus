@@ -32,7 +32,7 @@ extension AuthenticatedHausView {
             editing: store.taskChatEditing(taskID: taskID),
             originLabel: store.taskStartedBy(taskID: taskID)?.place,
             onOpenOrigin: { openTaskStart(taskID) },
-            onOpenPullRequest: { router.open(.pullRequest($0)) }
+            onOpenPullRequest: { openPullRequest($0, taskID: taskID) }
         )
     }
 }

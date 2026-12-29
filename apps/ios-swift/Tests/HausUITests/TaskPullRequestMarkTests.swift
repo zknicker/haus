@@ -44,17 +44,17 @@ struct TaskPullRequestMarkTests {
         #expect(header.line(outage: nil) == .pull(shown))
         #expect(shown.line == TaskRowMark(task(pulls: statuses)).label)
         #expect(shown.mark == rowMark(statuses))
-        #expect(shown.reading == reading(2))
+        #expect(shown.key == reading(2).key)
     }
 
-    @Test func theLineShowsBeforeItsPageCanOpen() throws {
+    @Test func theLineNamesItsPullRequestBeforeTheReadingArrives() throws {
         let shown = try #require(header(statuses: [pull(1)], readings: []).pull)
         #expect(shown.line == "PR #1 · Awaiting review")
-        #expect(shown.reading == nil)
+        #expect(shown.key == PullRequestKey(repository: "haus/haus", number: 1))
     }
 
     @Test func aTaskOnNoHeldListGoesByItsOwnReadings() {
-        #expect(header(statuses: nil, readings: [reading(1, state: "merged"), reading(2)]).pull?.reading == reading(2))
+        #expect(header(statuses: nil, readings: [reading(1, state: "merged"), reading(2)]).pull?.key == reading(2).key)
         #expect(header(statuses: [], readings: [reading(2)]).pull == nil)
     }
 

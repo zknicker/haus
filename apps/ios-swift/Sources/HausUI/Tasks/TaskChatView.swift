@@ -7,7 +7,7 @@ public struct TaskChatView: View {
     /// The Task's Details and Setup, behind the `…` menu's Details.
     let details: TaskDetailsPresentation?
     let onOpenOrigin: () -> Void
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
     private let messageProvider: () -> [MessagePresentation]
     private let isLoaded: Bool
     private let isConnected: Bool
@@ -77,7 +77,7 @@ public struct TaskChatView: View {
         startedBy: TaskStartedByPresentation?,
         details: TaskDetailsPresentation? = nil,
         onOpenOrigin: @escaping () -> Void,
-        onOpenPullRequest: @escaping (PullRequestReading) -> Void = { _ in },
+        onOpenPullRequest: @escaping (PullRequestKey) -> Void = { _ in },
         messages: @escaping () -> [MessagePresentation],
         isLoaded: Bool,
         isConnected: Bool = true,

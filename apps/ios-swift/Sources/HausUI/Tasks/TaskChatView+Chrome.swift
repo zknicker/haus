@@ -99,7 +99,7 @@ extension TaskChatView {
 struct TaskChatTitleBar: View {
     let header: TaskChatHeaderPresentation
     let outage: String?
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
 
     @Environment(\.isDenseDetail) private var isDense
     @ScaledMetric(relativeTo: .subheadline) private var denseBand = HausDensity.headerBand
@@ -117,7 +117,7 @@ struct TaskChatTitleBar: View {
 struct TaskToolbarTitle: View {
     let header: TaskChatHeaderPresentation
     let outage: String?
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
 
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass

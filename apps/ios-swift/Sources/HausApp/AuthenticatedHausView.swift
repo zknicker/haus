@@ -7,6 +7,7 @@ import SwiftUI
 struct AuthenticatedHausView: View {
     @State var store: HausStore
     @State var router = HausRouter()
+    @State var pullRequestOpening = PullRequestOpening()
     @State var agentCall: AgentCallRequest?
     @State var ask = AskAnythingDraft()
     /// What screens hold across a fold or unfold, which remounts every tab.
@@ -120,10 +121,10 @@ struct AuthenticatedHausView: View {
             }
             .onDisappear { push.taps.unmount() }
             .onChange(of: push.taps.pending) { Task { await routePendingPush() } }
-            .alert("Can't open that", isPresented: pushNoticeBinding) {
-                Button("OK") { push.taps.clearNotice() }
+            .alert("Can't open that", isPresented: openFailurePresented) {
+                Button("OK", action: clearOpenFailure)
             } message: {
-                Text(push.taps.notice ?? "")
+                Text(push.taps.notice ?? "Try again.")
             }
             .preferredColorScheme(preferredColorScheme)
             .seasonalIconOffer()
@@ -145,7 +146,15 @@ struct AuthenticatedHausView: View {
         (AppearancePreference(rawValue: appearanceRawValue) ?? .system).colorScheme
     }
 
-    private var pushNoticeBinding: Binding<Bool> {
-        Binding(get: { push.taps.notice != nil }, set: { if !$0 { push.taps.clearNotice() } })
+    private var openFailurePresented: Binding<Bool> {
+        Binding(
+            get: { push.taps.notice != nil || pullRequestOpening.hasFailed },
+            set: { if !$0 { clearOpenFailure() } }
+        )
+    }
+
+    private func clearOpenFailure() {
+        push.taps.clearNotice()
+        pullRequestOpening.clearFailure()
     }
 }

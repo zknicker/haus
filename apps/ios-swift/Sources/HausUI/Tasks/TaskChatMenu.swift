@@ -16,7 +16,7 @@ struct TaskChatMenu: View {
     /// Where the Task started, such as "#product", or nil when it is not known.
     let originLabel: String?
     let onOpenOrigin: () -> Void
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
     let onShowDetails: (() -> Void)?
     let onRename: () -> Void
     let run: (@escaping () async throws -> Void) -> Void
@@ -52,7 +52,7 @@ private struct TaskChatMenuItems: View {
     let editing: TaskChatEditing?
     let originLabel: String?
     let onOpenOrigin: () -> Void
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
     let onShowDetails: (() -> Void)?
     let onRename: () -> Void
     let run: (@escaping () async throws -> Void) -> Void
@@ -79,7 +79,7 @@ private struct TaskChatMenuItems: View {
                         }
                     }
                     ForEach(editing.pullRequests) { pull in
-                        Button { onOpenPullRequest(pull) } label: {
+                        Button { onOpenPullRequest(pull.key) } label: {
                             Label { Text(pull.menuTitle) } icon: { Image.menuIcon(.pullRequest) }
                         }
                     }

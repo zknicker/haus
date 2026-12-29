@@ -6,7 +6,7 @@ import SwiftUI
 struct TaskChatTitle: View {
     let header: TaskChatHeaderPresentation
     let outage: String?
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
     var alignment: HorizontalAlignment = .center
 
     @Environment(\.isDenseDetail) private var isDense
@@ -56,13 +56,13 @@ private struct TaskHeaderPullButton: View {
     private static let reach = EdgeInsets(top: 26, leading: 8, bottom: 8, trailing: 8)
 
     let pull: TaskHeaderPull
-    let onOpen: (PullRequestReading) -> Void
+    let onOpen: (PullRequestKey) -> Void
 
     @ScaledMetric(relativeTo: .caption) private var glyph: CGFloat = 12
 
     var body: some View {
         Button {
-            if let reading = pull.reading { onOpen(reading) }
+            onOpen(pull.key)
         } label: {
             HStack(spacing: 4) {
                 HausIcon(pull.mark.icon, size: glyph, weight: 1.8)
@@ -73,7 +73,6 @@ private struct TaskHeaderPullButton: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .allowsHitTesting(pull.reading != nil)
         .padding(EdgeInsets(
             top: -Self.reach.top, leading: -Self.reach.leading,
             bottom: -Self.reach.bottom, trailing: -Self.reach.trailing
