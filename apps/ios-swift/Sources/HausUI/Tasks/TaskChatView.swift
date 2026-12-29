@@ -246,7 +246,7 @@ public struct TaskChatView: View {
                 items: items,
                 topInset: proxy.safeAreaInsets.top,
                 bottomInset: proxy.safeAreaInsets.bottom,
-                followsKeyboard: keyboard?.isMoving == true,
+                keyboardInset: keyboardClearance(above: 0) + (isComposerFocused ? MessageComposerView.typingGap : 0),
                 showsAccessory: history.hasOlder,
                 onAppend: { previousItems, items, isNearNewest in
                     appendBehavior(previousItems: previousItems, items: items, isNearNewest: isNearNewest)

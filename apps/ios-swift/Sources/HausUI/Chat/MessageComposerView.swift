@@ -83,7 +83,7 @@ public struct MessageComposerView: View {
         )
             .padding(.horizontal, metrics.sideMargin)
             .padding(.top, 4)
-            .padding(.bottom, isExpanded || holdsTypingLayout ? 8 : 0)
+            .padding(.bottom, isExpanded || holdsTypingLayout ? Self.typingGap : 0)
             // No opaque band: the transcript passes under the glass, giving it something to refract.
             .animation(morph, value: isExpanded)
             .animation(morph, value: text)

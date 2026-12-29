@@ -182,7 +182,7 @@ public struct ChatScreenView: View {
         MessageTimelineView(
             messages: messages,
             isMessageHistoryLoaded: isMessageHistoryLoaded,
-            followsKeyboard: keyboard?.isMoving == true,
+            keyboardInset: chatBottomInset + (isComposerFocused ? MessageComposerView.typingGap : 0),
             emptyStateDescription: emptyStateDescription,
             style: chat.kind.transcriptStyle,
             onContentTap: { isComposerFocused = false },

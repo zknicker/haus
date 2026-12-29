@@ -18,6 +18,23 @@ struct WorkPillStateTests {
         #expect(pill.isVisible)
     }
 
+    @Test func countsEachOpenPullRequestOnceFromTaskRows() {
+        let shared = TaskPullStatus(number: 1, repository: "haus/haus", state: "open")
+        let pill = WorkPillState(tasks: [
+            task(pulls: [shared, TaskPullStatus(number: 2, repository: "haus/haus", state: "draft")]),
+            task(pulls: [shared, TaskPullStatus(number: 3, repository: "haus/haus", state: "merged", deploymentFailed: true)]),
+            task(pulls: nil),
+        ])
+        #expect(pill.count == 2)
+    }
+
+    private func task(pulls: [TaskPullStatus]?) -> TaskRecord {
+        TaskRecord(
+            id: UUID().uuidString, shortID: "k3mq7xta", title: "Fix it", projectID: "p", serverID: "s", version: 1,
+            createdAt: .now, updatedAt: .now, createdBy: .user(userID: "u"), pullStatuses: pulls
+        )
+    }
+
     @Test func aPlaceWithNoWorkShowsNoPill() {
         let pill = WorkPillState(content: WorkViewContent(pullRequests: [], files: []))
         #expect(pill.count == 0)

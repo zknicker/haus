@@ -26,9 +26,9 @@ where Item.ID == String {
     let topInset: CGFloat
     /// Visual-bottom clearance (the composer, plus the keyboard when open).
     let bottomInset: CGFloat
-    /// True while `bottomInset` is following a moving keyboard, one reading a
-    /// frame. A resting transcript then rides it exactly, both ways.
-    var followsKeyboard = false
+    /// How much of `bottomInset` is the keyboard. A resting transcript rides
+    /// its changes exactly, both ways.
+    var keyboardInset: CGFloat = 0
     /// Shown past the oldest item (visual top); used for history loading.
     let showsAccessory: Bool
     /// Decides the viewport's reaction to newer items arriving at the tail.
@@ -146,6 +146,7 @@ where Item.ID == String {
     /// The insets the screen asked for, the send landing's room included;
     /// `TranscriptListView+Insets`.
     var appliedInsets: UIEdgeInsets?
+    var appliedKeyboardInset: CGFloat = 0
     /// The reader's own send held at the top, and the room held open under
     /// it; `TranscriptListView+SendLanding`.
     var landedItemID: String?

@@ -15,10 +15,17 @@ extension HausStore {
     }
 
     func workPill(_ place: HausWorkPlace) -> WorkPillState? {
-        workContent(place).map(WorkPillState.init(content:))
+        guard let active = tasks.activeTasks else { return nil }
+        switch place {
+        case .chat(let chatID):
+            return WorkPillState(tasks: active.filter { belongs($0, to: chatID) })
+        case .task(let taskID):
+            if let task = active.first(where: { $0.id == taskID }) { return WorkPillState(tasks: [task]) }
+            return workContent(place).map(WorkPillState.init(content:))
+        }
     }
 
-    /// Reads what a place's pill needs and, when the Work view is open, its files.
+    /// Reads the place's pull requests and, when the Work view is open, its files.
     func loadWork(_ place: HausWorkPlace, includingFiles: Bool) async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadWorkTasks(place) }
