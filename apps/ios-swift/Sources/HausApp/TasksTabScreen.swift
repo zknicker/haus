@@ -9,6 +9,7 @@ struct TasksTabScreen: View {
     @Binding var view: TaskListView
     @Binding var captainID: String?
     let selectedTaskID: String?
+    let viewer: ViewerToolbarItem
     let onOpenTask: (String) -> Void
     let onNewTask: (() -> Void)?
 
@@ -19,6 +20,8 @@ struct TasksTabScreen: View {
             captain: captainID.map(store.taskCaptainFilter),
             onRemoveCaptain: { captainID = nil },
             selectedTaskID: selectedTaskID,
+            viewer: viewer,
+            onRefresh: { await store.loadTaskList(view) },
             onOpenTask: onOpenTask,
             onNewTask: onNewTask
         )

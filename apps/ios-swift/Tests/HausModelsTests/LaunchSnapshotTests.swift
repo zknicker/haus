@@ -156,6 +156,16 @@ struct LaunchSnapshotTests {
             chats: HausPreviewFixtures.chats,
             agents: HausPreviewFixtures.agents,
             members: HausPreviewFixtures.memberDirectory,
+            activeTasks: [
+                TaskRecord(
+                    id: "task_1", shortID: "k3mq7xta", title: "Fix the upload",
+                    origin: TaskOrigin(chatID: "chat_blippy", messageID: "msg_1"),
+                    projectID: "project_1", serverID: self.serverID, version: 1,
+                    createdAt: Date(timeIntervalSince1970: 1_000), updatedAt: Date(timeIntervalSince1970: 2_000),
+                    createdBy: .agent(agentID: "agent_blippy"),
+                    pullStatuses: [TaskPullStatus(number: 7, repository: "acme/app", state: "open")]
+                ),
+            ],
             pagesByChatID: [
                 "chat_blippy": ChatMessagePage(
                     messages: HausPreviewFixtures.messages,

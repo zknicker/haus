@@ -38,12 +38,12 @@ extension HausStore {
     private func homeTaskRow(_ task: TaskRecord) -> HomeRowPresentation {
         let captain = task.captainID.flatMap { agentsByID[$0] }.map(captainIdentity)
         let starter = captain?.name ?? task.createdBy.userID.map(personName)
-        let disc = TaskDiscState(task)
+        let mark = TaskRowMark(task)
         return HomeRowPresentation(
             id: task.id,
-            lead: .task(disc),
+            lead: .task(mark),
             title: task.title,
-            subtitle: [starter, disc.label].compactMap(\.self).joined(separator: " · "),
+            subtitle: [starter, mark.label].compactMap(\.self).joined(separator: " · "),
             metaCaptain: captain,
             time: task.createdAt,
             timePlacement: .meta,

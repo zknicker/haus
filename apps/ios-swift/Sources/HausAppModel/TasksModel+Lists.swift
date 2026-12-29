@@ -28,6 +28,11 @@ extension TasksModel {
         return true
     }
 
+    /// Shows the active Tasks this device last held, until a read lands.
+    public func paintActiveTasks(_ tasks: [TaskRecord]?) {
+        activeTasks = tasks
+    }
+
     /// Shows the active or archived Tasks, and keeps that list fresh: task
     /// events refresh the list shown last.
     public func showList(archived: Bool) async throws {
@@ -118,10 +123,17 @@ extension TasksModel {
         await logged { try await reloadActiveTasks() }
     }
 
+    /// True once this client holds the active Tasks or has asked for them.
+    var wantsActiveTasks: Bool {
+        activeTasks != nil || activeReads.hasBegun(.all)
+    }
+
+    /// Every list this client holds or has asked for: one whose first read
+    /// failed lands with the next refresh instead of staying blank.
     private func refreshHeldLists() async {
-        let archived = list == nil ? nil : listArchived
+        let archived = listArchived
         await withTaskGroup(of: Void.self) { group in
-            if activeTasks != nil {
+            if wantsActiveTasks {
                 group.addTask { await self.logged { try await self.reloadActiveTasks() } }
             }
             if let archived {

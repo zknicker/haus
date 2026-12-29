@@ -152,6 +152,17 @@ final class ComposerUITextView: UITextView {
     /// slide the first line out of view for a few frames; pinned, the card just opens under it.
     var pinsToTop = true
 
+    /// SwiftUI takes a replaced chat off the screen with animations off, and the keyboard leaves
+    /// the way its field lets go of it. The keyboard's animation lays the window out, so the chat
+    /// that came in is laid out first or it grows into place along with the keyboard.
+    override func resignFirstResponder() -> Bool {
+        let animates = UIView.areAnimationsEnabled
+        if !animates { window?.layoutIfNeeded() }
+        UIView.setAnimationsEnabled(true)
+        defer { UIView.setAnimationsEnabled(animates) }
+        return super.resignFirstResponder()
+    }
+
     override var contentOffset: CGPoint {
         get { super.contentOffset }
         set { super.contentOffset = pinsToTop ? CGPoint(x: newValue.x, y: 0) : newValue }

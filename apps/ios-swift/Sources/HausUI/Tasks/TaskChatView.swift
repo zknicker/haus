@@ -7,7 +7,7 @@ public struct TaskChatView: View {
     /// The Task's Details and Setup, behind the `…` menu's Details.
     let details: TaskDetailsPresentation?
     let onOpenOrigin: () -> Void
-    let onOpenPullRequest: (PullRequestReading) -> Void
+    let onOpenPullRequest: (PullRequestKey) -> Void
     private let messageProvider: () -> [MessagePresentation]
     private let isLoaded: Bool
     private let isConnected: Bool
@@ -23,9 +23,6 @@ public struct TaskChatView: View {
     /// is not loaded, which leaves the header read-only.
     let editing: TaskChatEditing?
     let unreadMessageID: String?
-    /// The Task's Work pill over the composer; nil or hidden while it has no work.
-    private let workPill: WorkPillState?
-    private let onOpenWork: () -> Void
     /// The Task agent's runs, whose steps sit above its prose; nil draws none.
     let runs: TaskRunsSource?
     let taskAgentID: String?
@@ -39,7 +36,7 @@ public struct TaskChatView: View {
     /// Owned above this screen, keyed by Server and Task, so leaving the Task
     /// keeps the draft and its staged files.
     @Binding private var draft: String
-    private let composerInteraction: ComposerInteraction
+    let composerInteraction: ComposerInteraction
     @State var projection = TaskTranscriptProjection()
     @State var showsOutage = false
     @State private var holdExpired = false
@@ -51,9 +48,8 @@ public struct TaskChatView: View {
     @State var attachmentTiles = AttachmentImageTileRegistry()
     @State var visualHeights = VisualHeightRegistry()
     @State var runContent = TaskRunsContent()
-    @State var expandedStretchIDs: Set<String> = []
-    @State var expandedStepIDs: Set<String> = []
-    @State var expandedFailureRunIDs: Set<String> = []
+    @State var openWork = TaskOpenWork()
+    @State var topHold: TranscriptTopHold?
     @State var isRetryingCheckout = false
     @State var isStopping = false
     @State var stopFailure: String?
@@ -69,6 +65,7 @@ public struct TaskChatView: View {
     @State var renameDraft = ""
     @State var editFailure: String?
     @State var isDetailsPresented = false
+    @State var keyboard: KeyboardInsetSample?
     @AppStorage(ScrollNewMessagesToTop.storageKey)
     var scrollsNewMessagesToTop = ScrollNewMessagesToTop.defaultValue
     @FocusState private var isComposerFocused: Bool
@@ -80,7 +77,7 @@ public struct TaskChatView: View {
         startedBy: TaskStartedByPresentation?,
         details: TaskDetailsPresentation? = nil,
         onOpenOrigin: @escaping () -> Void,
-        onOpenPullRequest: @escaping (PullRequestReading) -> Void = { _ in },
+        onOpenPullRequest: @escaping (PullRequestKey) -> Void = { _ in },
         messages: @escaping () -> [MessagePresentation],
         isLoaded: Bool,
         isConnected: Bool = true,
@@ -97,8 +94,6 @@ public struct TaskChatView: View {
         landingMessageID: String? = nil,
         unreadMessageID: String? = nil,
         editing: TaskChatEditing? = nil,
-        workPill: WorkPillState? = nil,
-        onOpenWork: @escaping () -> Void = {},
         runs: TaskRunsSource? = nil,
         taskAgentID: String? = nil,
         taskActiveRunID: String? = nil,
@@ -125,8 +120,6 @@ public struct TaskChatView: View {
         self.engagementChatID = engagementChatID
         self.unreadMessageID = unreadMessageID
         self.editing = editing
-        self.workPill = workPill
-        self.onOpenWork = onOpenWork
         self.runs = runs
         self.taskAgentID = taskAgentID
         self.taskActiveRunID = taskActiveRunID
@@ -146,7 +139,7 @@ public struct TaskChatView: View {
     static let scrimOverhang: CGFloat = 10
 
     public var body: some View {
-        chrome(screen)
+        chrome(screen.ignoresSafeArea(.keyboard).onKeyboardInsetChange { keyboard = $0 })
             .connectionOutage(isConnected: isConnected, showsOutage: $showsOutage)
             .task { await onLoadMentionOptions() }
             .task(id: highlightedMessageID) { await fadeHighlight() }
@@ -188,7 +181,6 @@ public struct TaskChatView: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         ComposerFloat {
                             VStack(spacing: 0) {
-                                WorkPillSlot(state: workPill, open: onOpenWork)
                                 if isReadOnly {
                                     ReadOnlyConversationNotice()
                                 } else {
@@ -205,6 +197,7 @@ public struct TaskChatView: View {
                                 }
                             }
                         }
+                        .padding(.bottom, keyboardClearance(above: geometry.safeAreaInsets.bottom))
                         .composerScrim(isDense: isDenseDetail)
                     }
             }
@@ -215,7 +208,7 @@ public struct TaskChatView: View {
             .composerPortalFreeze(
                 interaction: composerInteraction,
                 isTextFocused: $isComposerFocused,
-                liveBottomInset: geometry.safeAreaInsets.bottom
+                liveBottomInset: liveBottomInset(screen: geometry.safeAreaInsets.bottom)
             )
         }
         .background(HausPlatformColor.canvas)
@@ -245,11 +238,13 @@ public struct TaskChatView: View {
                 items: items,
                 topInset: proxy.safeAreaInsets.top,
                 bottomInset: proxy.safeAreaInsets.bottom,
+                keyboardInset: keyboardClearance(above: 0) + (isComposerFocused ? MessageComposerView.typingGap : 0),
                 showsAccessory: history.hasOlder,
                 onAppend: { previousItems, items, isNearNewest in
                     appendBehavior(previousItems: previousItems, items: items, isNearNewest: isNearNewest)
                 },
                 reveal: reveal,
+                topHold: topHold,
                 isNearNewest: $isNearNewest,
                 onContentTap: { isComposerFocused = false },
                 onVisibleItems: observeVisibleMessages,

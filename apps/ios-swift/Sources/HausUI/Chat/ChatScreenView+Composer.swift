@@ -15,7 +15,6 @@ extension ChatScreenView {
 
     private var composerStack: some View {
         VStack(spacing: 0) {
-            WorkPillSlot(state: workPill, open: onOpenWork)
             ChatComposerStatus(peerAgentID: chat.kind.peerAgentID)
             Group {
                 if let onJoin {
@@ -25,8 +24,7 @@ extension ChatScreenView {
                 }
             }
             // The shell ignores the keyboard, so this inset is the canvas's only keyboard
-            // response. Each reading arrives in its own transaction: the keyboard's curve
-            // for a rise or fall, none while a finger drags the keyboard down.
+            // response. A moving keyboard is read every frame, so nothing here animates.
             .padding(.bottom, chatBottomInset)
             .openingEntrance(.composer)
         }
@@ -58,7 +56,7 @@ extension ChatScreenView {
     }
 
     var liveBottomInset: CGFloat {
-        ChatComposerInset.bottom(keyboard: keyboardInset, screen: contentInsets.bottom)
+        ChatComposerInset.bottom(keyboard: keyboard?.inset, screen: contentInsets.bottom)
     }
 }
 

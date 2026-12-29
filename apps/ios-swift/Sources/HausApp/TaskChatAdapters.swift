@@ -20,7 +20,14 @@ extension HausStore {
     /// record carries its activity; a preview says Active or Archived.
     func taskChatHeader(taskID: String) -> TaskChatHeaderPresentation? {
         if let task = tasks.record(taskID: taskID) {
-            return TaskChatHeaderPresentation(task, model: task.model.map { taskModelLabels[$0] ?? $0 })
+            return TaskChatHeaderPresentation(
+                task,
+                model: task.model.map { taskModelLabels[$0] ?? $0 },
+                pull: TaskHeaderPull(
+                    statuses: tasks.pullStatuses(taskID: taskID),
+                    readings: tasks.detailsByID[taskID]?.pullRequests ?? []
+                )
+            )
         }
         if let preview = transcripts.taskPreview(taskID: taskID) {
             return TaskChatHeaderPresentation(

@@ -27,6 +27,10 @@ struct ReadSequence<Key: Hashable & Sendable> {
         latest[read.key] == read.token
     }
 
+    func hasBegun(_ key: Key) -> Bool {
+        latest[key] != nil
+    }
+
     mutating func reset() {
         latest = [:]
     }

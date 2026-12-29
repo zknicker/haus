@@ -50,7 +50,7 @@ extension TranscriptListCoordinator {
         switch update {
         case .refresh where previousShowsAccessory == showsAccessory:
             break
-        case .reset:
+        case .reset, _ where reloadsUnderFinger(update, table: table, holds: anchor != nil):
             table.reloadData()
             table.layoutIfNeeded()
         default:
@@ -112,6 +112,18 @@ extension TranscriptListCoordinator {
         // Covers every path above — a reset's `reloadData`, an inset change, an
         // append's settle — with one reading taken after all of them.
         scheduleNearNewestSync(table)
+    }
+
+    /// Rows inserted at the tail while a finger drags further up: UIKit loses
+    /// track of the drag when a batch adds rows before the visible ones, and
+    /// the finger's next move threw the transcript by over a row. A reload
+    /// under the same anchor keeps it with the finger.
+    private func reloadsUnderFinger(_ update: TranscriptListUpdate, table: UITableView, holds: Bool) -> Bool {
+        guard table.isTracking, holds else { return false }
+        return switch update {
+        case .append, .window: true
+        case .refresh, .prepend, .reset: false
+        }
     }
 
     /// Whether the item a row now shows differs from what that row's cell was

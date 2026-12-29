@@ -58,6 +58,19 @@ struct TasksModelTests {
         #expect(tasks.activeTasks?.map(\.id) == ["task_1"])
     }
 
+    @Test("Active Tasks whose first read never landed are still read again")
+    func activeTasksRecover() throws {
+        let tasks = model()
+        #expect(!tasks.wantsActiveTasks)
+
+        _ = try tasks.beginActiveTasksRead()
+        #expect(tasks.activeTasks == nil)
+        #expect(tasks.wantsActiveTasks)
+
+        tasks.reset()
+        #expect(!tasks.wantsActiveTasks)
+    }
+
     @Test("The list remembers whether it is archived, and an older list's answer is dropped")
     func listKeepsNewestView() throws {
         let tasks = model()
@@ -82,6 +95,23 @@ struct TasksModelTests {
         #expect(tasks.taskID(chatID: "chat_task_1") == "task_1")
         #expect(tasks.heldRecords.map(\.title) == ["New"])
         #expect(!tasks.isUnreadTaskChat("chat_task_1"))
+    }
+
+    @Test("A Task's pull requests come from its list row, however new its detail is")
+    func pullStatusesOutliveTheDetail() throws {
+        let tasks = model()
+        let pull = TaskPullStatus(number: 524, repository: "haus/haus", state: "open")
+        let row = TaskRecord(
+            id: "task_1", shortID: "k3mq7xta", title: "Crop avatars", projectID: "p", serverID: "srv_a", version: 1,
+            createdAt: .distantPast, updatedAt: .distantPast, createdBy: .user(userID: "u"), pullStatuses: [pull]
+        )
+        tasks.landActiveTasks([row], for: try tasks.beginActiveTasksRead())
+        let detail = try tasks.beginDetailRead(taskID: "task_1")
+        tasks.landDetail(TaskDetail(task: AppModelFixtures.task("task_1", version: 2)), for: detail)
+
+        #expect(tasks.record(taskID: "task_1")?.pullStatuses == nil)
+        #expect(tasks.pullStatuses(taskID: "task_1") == [pull])
+        #expect(tasks.pullStatuses(taskID: "task_2") == nil)
     }
 
     @Test("Reset forgets every snapshot, so nothing reads as empty")

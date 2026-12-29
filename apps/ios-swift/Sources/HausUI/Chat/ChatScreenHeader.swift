@@ -114,6 +114,9 @@ struct ChatScreenHeader: View {
     @Environment(\.chatHeaderYieldsToolbar) private var yieldsToolbar
     @Environment(\.shellChrome) private var shellChrome
     @Environment(\.isDenseDetail) private var isDenseDetail
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
     @ScaledMetric(relativeTo: .subheadline) private var denseBand = HausDensity.headerBand
     @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.headerAvatar
     @State private var stopTarget: CaptainStopTarget?
@@ -143,8 +146,16 @@ struct ChatScreenHeader: View {
                 onOpenChatDetails: onOpenChatDetails
             )
         }
-        // A dense detail column has no status bar above it, so the row keeps its own margin.
-        .padding(.top, isDense ? HausDensity.rowInset : 0)
+        .padding(.top, hasStatusBarAbove ? 0 : HausDensity.rowInset)
+    }
+
+    /// A dense detail column and a short screen have none, so the row keeps its own margin.
+    private var hasStatusBarAbove: Bool {
+        #if os(iOS)
+        !isDense && verticalSizeClass != .compact
+        #else
+        !isDense
+        #endif
     }
 
     private var leadingRow: some View {
@@ -240,8 +251,8 @@ struct ChatScreenHeader: View {
             )
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, isFloating ? 0 : isDense ? HausDensity.listInset : 20)
-            .alignmentGuide(.bottom) { $0[.top] - gap }
-            .offset(y: isFloating ? 0 : isDense ? denseBand + 4 : HausChrome.headerHeight - 4)
+            .offset(y: isFloating ? gap : isDense ? denseBand + 4 : HausChrome.headerHeight - 4)
+            .frame(height: isFloating ? 0 : nil, alignment: .top)
         }
     }
 

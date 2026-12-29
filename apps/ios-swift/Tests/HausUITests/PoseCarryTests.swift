@@ -39,6 +39,17 @@ struct PoseCarryTests {
         #expect(carry.take(sheet, as: String.self) == "turn_2")
     }
 
+    @Test func anOldScreenThatRegistersLateAndLeavesUncoversTheReplacement() {
+        let carry = PoseCarry()
+        let old = UUID()
+        carry.register(sheet, token: UUID()) { "turn_2" }
+        carry.register(sheet, token: old) { "turn_1" }
+        carry.unregister(token: old)
+
+        carry.carry()
+        #expect(carry.take(sheet, as: String.self) == "turn_2")
+    }
+
     @Test func theNextPoseChangeDropsWhatNoScreenTook() {
         let carry = PoseCarry()
         let token = UUID()

@@ -9,7 +9,9 @@ import SwiftUI
 /// anchor, a focused composer, an open sheet.
 @MainActor
 public final class PoseCarry {
-    private var live: [PoseKey: Holder] = [:]
+    /// Newest last. A pose change mounts a screen's successor before the
+    /// screen leaves, so one key can have two holders for a moment.
+    private var live: [PoseKey: [Holder]] = [:]
     private var keys: [UUID: PoseKey] = [:]
     private var carried: [PoseKey: Any] = [:]
 
@@ -18,14 +20,14 @@ public final class PoseCarry {
     /// Snapshots every mounted screen's value. What was carried before and
     /// never taken is dropped.
     public func carry() {
-        carried = live.compactMapValues { $0.read() }
+        carried = live.compactMapValues { $0.last?.read() }
     }
 
     /// Snapshots every mounted screen's value over what is still carried, for
     /// a remount that can land before the screens of the last pose change
     /// have taken theirs.
     public func carryMounted() {
-        carried.merge(live.compactMapValues { $0.read() }) { _, mounted in mounted }
+        carried.merge(live.compactMapValues { $0.last?.read() }) { _, mounted in mounted }
     }
 
     /// The reader moved on after a pose change: what no screen took is
@@ -39,14 +41,14 @@ public final class PoseCarry {
     /// for the new draft only.
     public func register(_ key: PoseKey, token: UUID, read: @escaping @MainActor () -> Any?) {
         unregister(token: token)
-        live[key] = Holder(token: token, read: read)
+        live[key, default: []].append(Holder(token: token, read: read))
         keys[token] = key
     }
 
-    /// A screen leaving; a newer one registered under its key stays.
+    /// A screen leaving; any other registered under its key stays.
     public func unregister(token: UUID) {
         guard let key = keys.removeValue(forKey: token) else { return }
-        if live[key]?.token == token { live[key] = nil }
+        live[key]?.removeAll { $0.token == token }
     }
 
     /// The value carried for `key`, once.
@@ -123,10 +125,16 @@ private struct PoseCarrying<Value: Equatable>: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: value, initial: true) { _, value in slot.value = value }
+            .onChange(of: value) { _, value in slot.value = value }
             .onAppear {
+                slot.value = value
                 guard let carry, let resolvedKey else { return }
-                if let carried = carry.take(resolvedKey, as: Value.self) { restore(carried) }
+                // Focus lands a moment after it is asked for. A second pose
+                // change before then carries what was restored.
+                if let carried = carry.take(resolvedKey, as: Value.self) {
+                    slot.value = carried
+                    restore(carried)
+                }
                 carry.register(resolvedKey, token: slot.token) { [slot] in slot.value }
             }
             .onChange(of: resolvedKey) { _, key in

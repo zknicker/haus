@@ -35,7 +35,7 @@ extension AuthenticatedHausView {
             startedBy: store.taskStartedBy(taskID: taskID),
             details: store.taskDetails(taskID: taskID),
             onOpenOrigin: { openTaskStart(taskID) },
-            onOpenPullRequest: { router.open(.pullRequest($0)) },
+            onOpenPullRequest: { openPullRequest($0, taskID: taskID) },
             messages: { chatID.map { store.messagePresentations(chatID: $0) } ?? [] },
             isLoaded: store.isTaskChatLoaded(chatID: chatID),
             isConnected: store.isConnected,
@@ -58,8 +58,6 @@ extension AuthenticatedHausView {
             engagementChatID: chatID,
             landingMessageID: router.revealedMessageID(in: .task(taskID)),
             editing: store.taskChatEditing(taskID: taskID),
-            workPill: store.workPill(.task(taskID)),
-            onOpenWork: { router.open(.work(.task(taskID))) },
             runs: store.taskRunsSource,
             taskAgentID: agentID,
             taskActiveRunID: store.taskDetail(taskID: taskID)?.activeRunID,
@@ -77,6 +75,10 @@ extension AuthenticatedHausView {
         )
         .environment(\.composerPoseKey, String(describing: ComposerDestination.task(taskID)))
         .task(id: chatID) { await store.loadWork(.task(taskID), includingFiles: false) }
+    }
+
+    func openPullRequest(_ pull: PullRequestKey, taskID: String) {
+        Task { await pullRequestOpening.open(pull, taskID: taskID, tasks: store.tasks, router: router) }
     }
 
     /// Opens where a Task started: the Task that started it, else its origin message.

@@ -38,6 +38,8 @@ public final class TasksModel {
     @ObservationIgnored var activeReads = ReadSequence<WholeList>()
     @ObservationIgnored var listReads = ReadSequence<WholeList>()
     @ObservationIgnored var projectReads = ReadSequence<WholeList>()
+    /// The newest `task.get` for each Task still waiting on its answer.
+    @ObservationIgnored private var runningDetails: [String: Task<TaskDetail, any Error>] = [:]
     /// Whether the next list refresh asks for archived Tasks: the last list shown.
     @ObservationIgnored public internal(set) var listArchived: Bool?
 
@@ -48,6 +50,7 @@ public final class TasksModel {
 
     public func reset() {
         detailsByID = [:]
+        runningDetails = [:]
         checkoutsByTaskID = [:]
         unreadTasks = nil
         activeTasks = nil
@@ -65,9 +68,38 @@ public final class TasksModel {
     // MARK: - Details
 
     public func reloadDetail(taskID: String) async throws {
+        _ = try await startDetailRead(taskID: taskID).value
+    }
+
+    /// Runs apart from its caller, so a screen that goes away does not take the answer from
+    /// anyone else waiting on it.
+    private func startDetailRead(taskID: String) throws -> Task<TaskDetail, any Error> {
         let read = try beginDetailRead(taskID: taskID)
-        let detail = try await client.call(TaskProcedures.get, TaskGetInput(serverID: read.serverID, taskID: taskID))
-        landDetail(detail, for: read)
+        let running = Task {
+            defer { if detailReads.isNewest(read) { runningDetails[taskID] = nil } }
+            let detail = try await client.call(TaskProcedures.get, TaskGetInput(serverID: read.serverID, taskID: taskID))
+            landDetail(detail, for: read)
+            return detail
+        }
+        runningDetails[taskID] = running
+        return running
+    }
+
+    public func heldPullRequest(_ pull: PullRequestKey, taskID: String) -> PullRequestReading? {
+        detailsByID[taskID]?.pullRequests.first { $0.key == pull }
+    }
+
+    /// The pull request in the `task.get` running now, or in a new one; nil when the Task no
+    /// longer carries it.
+    public func pullRequest(_ pull: PullRequestKey, taskID: String) async throws -> PullRequestReading? {
+        do {
+            let detail = try await (runningDetails[taskID] ?? startDetailRead(taskID: taskID)).value
+            return detail.pullRequests.first { $0.key == pull }
+        } catch {
+            // A newer read may have begun while this one was failing.
+            guard runningDetails[taskID] != nil else { throw error }
+            return try await pullRequest(pull, taskID: taskID)
+        }
     }
 
     public func beginDetailRead(taskID: String) throws -> ScopedRead<String> {
@@ -148,6 +180,12 @@ public final class TasksModel {
         ]
         .compactMap(\.self)
         .max { $0.version < $1.version }
+    }
+
+    /// What the held list row says of the Task's pull requests: `task.get` answers with a record
+    /// that carries none, and that record is often the newest.
+    public func pullStatuses(taskID: String) -> [TaskPullStatus]? {
+        (activeTasks?.first { $0.id == taskID } ?? list?.tasks.first { $0.id == taskID })?.pullStatuses
     }
 
     public func chatID(taskID: String) -> String? {

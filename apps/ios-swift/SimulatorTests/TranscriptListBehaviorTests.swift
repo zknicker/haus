@@ -66,6 +66,33 @@ final class TranscriptListBehaviorTests: XCTestCase {
         }
     }
 
+    /// The rows between the reader and an old message have only estimated
+    /// heights until they are laid out, and the travel there lays them out.
+    func testAnAnimatedRevealCentersAMessagePastUnmeasuredRows() throws {
+        let items = (0..<120).map { Row(id: "m\($0)", height: 40 + CGFloat($0 % 7) * 45) }
+        let harness = Harness(items: items)
+        harness.model.reveal = TranscriptReveal(token: UUID(), id: "m20", animated: true)
+        harness.settle()
+
+        let table = harness.table
+        let row = table.rectForRow(at: IndexPath(row: 99, section: 0))
+        let visible = table.bounds.inset(by: table.contentInset)
+        XCTAssertEqual(row.midY, visible.midY, accuracy: 1)
+        XCTAssertFalse(harness.model.isNearNewest)
+    }
+
+    /// Replacing a chat takes its keyboard away in one frame, rows and all.
+    func testAKeyboardThatGoesInOneFrameTakesTheRowsWithIt() throws {
+        let harness = Harness(items: (0..<30).map { Row(id: "m\($0)", height: 60) })
+        let start = try XCTUnwrap(harness.position(of: "m29"))
+        for keyboard in [CGFloat(300), 0] {
+            harness.model.keyboardInset = keyboard
+            harness.model.bottomInset = 120 + keyboard
+            harness.pump()
+            XCTAssertEqual(try XCTUnwrap(harness.position(of: "m29")), start + keyboard, accuracy: 0.5)
+        }
+    }
+
     /// Sending attachments: the composer drops its strip a frame before the
     /// Store's row arrives, its glass keeps collapsing over the next frames,
     /// and Server confirms the row under its own id mid-flight. The rows
@@ -167,6 +194,7 @@ final class TranscriptListBehaviorTests: XCTestCase {
         @Published var topHold: TranscriptTopHold?
         @Published var items: [Row]
         @Published var bottomInset: CGFloat
+        @Published var keyboardInset: CGFloat = 0
         @Published var isNearNewest = true
         init(items: [Row], bottomInset: CGFloat) {
             self.items = items
@@ -182,6 +210,7 @@ final class TranscriptListBehaviorTests: XCTestCase {
                 items: model.items,
                 topInset: 100,
                 bottomInset: model.bottomInset,
+                keyboardInset: model.keyboardInset,
                 showsAccessory: false,
                 onAppend: { _, items, isNear in
                     isNear || items.last?.behavior == .animateToNewest

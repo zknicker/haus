@@ -132,7 +132,7 @@ extension SearchPaletteView {
 
     private func quietLine(_ text: String) -> some View {
         Text(text)
-            .hausFont(isDense ? .denseListSubtitle : .sectionLabel)
+            .hausFont(isDense ? .denseListSubtitle : .chrome)
             .foregroundStyle(HausPlatformColor.mutedInk)
             .padding(.top, isDense ? HausDensity.sectionTop : 28)
             .hausRowPadding()

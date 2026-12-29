@@ -3,7 +3,7 @@ import HausAppModel
 import HausModels
 import HausUI
 
-/// A place's work as the Work pill and the Work view read it: the pull
+/// A place's work as the Work view reads it: the pull
 /// requests its Tasks read, and the newest files in its Drive folder.
 extension HausStore {
     /// Everything the place's Work view lists; nil until its Tasks are known.
@@ -14,11 +14,7 @@ extension HausStore {
         return WorkViewContent(pullRequests: pullRequests, files: files.map(driveFilePresentation))
     }
 
-    func workPill(_ place: HausWorkPlace) -> WorkPillState? {
-        workContent(place).map(WorkPillState.init(content:))
-    }
-
-    /// Reads what a place's pill needs and, when the Work view is open, its files.
+    /// Reads the place's pull requests and, when the Work view is open, its files.
     func loadWork(_ place: HausWorkPlace, includingFiles: Bool) async {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadWorkTasks(place) }

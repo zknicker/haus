@@ -29,8 +29,9 @@ enum HomeListMetrics {
 }
 
 /// A Home row on a phone: the mark, the title, and the trailing columns of
-/// meta, time and the unread slot, on one line. `lead` gets the mark's side at
-/// the current text size.
+/// meta, time and the unread slot, on one line. At accessibility sizes the
+/// title wraps and the meta and time sit under it. `lead` gets the mark's side
+/// at the current text size.
 struct HomeListRow<Lead: View, Meta: View>: View {
     let title: String
     let isUnread: Bool
@@ -38,6 +39,7 @@ struct HomeListRow<Lead: View, Meta: View>: View {
     let lead: (CGFloat) -> Lead
     let meta: Meta
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .body) private var rowHeight = HomeListMetrics.rowHeight
     @ScaledMetric(relativeTo: .body) private var markSide = HomeListMetrics.markSide
 
@@ -60,24 +62,46 @@ struct HomeListRow<Lead: View, Meta: View>: View {
             lead(markSide)
                 .frame(width: markSide, height: markSide)
                 .padding(.trailing, HomeListMetrics.leadGap)
-            Text(title)
-                .font(.body)
-                .foregroundStyle(HausPlatformColor.ink)
-                .lineLimit(1)
-            Spacer(minLength: HomeListMetrics.trailingGap)
-            HStack(spacing: HomeListMetrics.trailingSpacing) {
-                meta
-                timeSlot
-                ListUnreadDot()
-                    .opacity(isUnread ? 1 : 0)
-                    .frame(width: HomeListMetrics.unreadSlot)
+            if isLargeText, let time {
+                VStack(alignment: .leading, spacing: HomeListMetrics.trailingSpacing) {
+                    titleText(lines: 3)
+                    HStack(spacing: HomeListMetrics.trailingSpacing) {
+                        meta
+                        Text(time)
+                    }
+                    .modifier(HomeRowDetail())
+                }
+                .padding(.vertical, HomeListMetrics.trailingSpacing)
+                Spacer(minLength: HomeListMetrics.trailingGap)
+                unreadSlot
+            } else {
+                titleText(lines: 1)
+                Spacer(minLength: HomeListMetrics.trailingGap)
+                HStack(spacing: HomeListMetrics.trailingSpacing) {
+                    meta
+                    if !isLargeText { timeSlot }
+                    unreadSlot
+                }
+                .modifier(HomeRowDetail())
             }
-            .font(.subheadline)
-            .foregroundStyle(HausPlatformColor.mutedInk)
-            .monospacedDigit()
         }
         .frame(minHeight: rowHeight)
         .contentShape(.rect)
+    }
+
+    private var isLargeText: Bool { dynamicTypeSize.isAccessibilitySize }
+
+    private func titleText(lines: Int) -> some View {
+        Text(title)
+            .font(.body.weight(isUnread ? .medium : .regular))
+            .foregroundStyle(HausPlatformColor.ink)
+            .lineLimit(lines)
+    }
+
+    private var unreadSlot: some View {
+        ListUnreadDot()
+            .opacity(isUnread ? 1 : 0)
+            .frame(width: HomeListMetrics.unreadSlot)
     }
 
     private var timeSlot: some View {
@@ -86,6 +110,15 @@ struct HomeListRow<Lead: View, Meta: View>: View {
             Text(time ?? "")
         }
         .accessibilityHidden(time == nil)
+    }
+}
+
+private struct HomeRowDetail: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline)
+            .foregroundStyle(HausPlatformColor.mutedInk)
+            .monospacedDigit()
     }
 }
 

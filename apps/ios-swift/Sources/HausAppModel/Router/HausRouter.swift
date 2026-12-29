@@ -10,12 +10,20 @@ public final class HausRouter {
     public var selectedTab: HausTab = .home {
         didSet {
             if selectedTab == .search, oldValue != .search { tabBeforeSearch = oldValue }
+            if selectedTab != oldValue { visit += 1 }
         }
     }
     /// The tab Search returns to when it closes.
     public private(set) var tabBeforeSearch: HausTab = .home
-    public private(set) var paths: [HausTab: [HausRoute]] = [:]
-    public private(set) var sheet: HausSheet?
+    public private(set) var paths: [HausTab: [HausRoute]] = [:] {
+        didSet { if paths != oldValue { visit += 1 } }
+    }
+    public private(set) var sheet: HausSheet? {
+        didSet { if sheet != oldValue { visit += 1 } }
+    }
+    /// Counts every move, so what a tap waited for can tell whether the person is still where
+    /// they tapped. A fold moves nobody.
+    @ObservationIgnored public private(set) var visit = 0
     /// The settings screens pushed in the Settings sheet, over its hub.
     public var settingsPath: [SettingsRoute] = []
     public var tasksView: TaskListView = .mine

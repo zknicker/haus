@@ -17,6 +17,8 @@ struct ComposerPortalGeometry {
     /// the bottom corners 4pt harder than the sides and read as a card sitting slightly askew in
     /// the bezel.
     static let nestingInset: CGFloat = 12
+    /// How far the card reaches past the composer on each side.
+    private static let composerOverhang = ComposerSurfaceMetrics.sideMargin - nestingInset
     /// The plus button's centre measured in from the composer shell's leading edge: the shell's own
     /// 6pt inset plus half the 36pt circle.
     private static let plusCenterInset: CGFloat = 24
@@ -41,7 +43,20 @@ struct ComposerPortalGeometry {
     var width: CGFloat {
         isSourceMenu
             ? min(286, availableSize.width - 32)
-            : availableSize.width - (Self.nestingInset * 2)
+            : mediaWidth
+    }
+
+    /// The display's edge, or the composer's own column when a list sits before it.
+    private var leading: CGFloat {
+        guard let composerFrame else { return Self.nestingInset }
+        return max(Self.nestingInset, composerFrame.minX - Self.composerOverhang)
+    }
+
+    private var mediaWidth: CGFloat {
+        guard let composerFrame, leading > Self.nestingInset else {
+            return availableSize.width - (Self.nestingInset * 2)
+        }
+        return composerFrame.width + (Self.composerOverhang * 2)
     }
 
     var height: CGFloat {
@@ -62,31 +77,19 @@ struct ComposerPortalGeometry {
     }
 
     var origin: CGPoint {
-        CGPoint(x: Self.nestingInset, y: availableSize.height - bottomPadding - height)
+        CGPoint(x: leading, y: availableSize.height - bottomPadding - height)
     }
 
-    /// How far past the composer's bottom edge the centred menu may sink while a keyboard holds
-    /// the floor — about one key row, matching the reference's card resting on the keys. The card
-    /// draws in a window above the keyboard's, so the overlap renders instead of being covered.
-    private static let keyboardOverlapAllowance: CGFloat = 56
-    /// Below this much space under the composer there is no keyboard, only the screen floor.
-    private static let keyboardPresenceThreshold: CGFloat = 100
-
-    /// Centres the menu on the composer's input so the card reads as growing out of it. With a
-    /// keyboard up the card may sink one key row past the composer, the way the reference rests on
-    /// the keys; with the keyboard down that same sink would run off the screen floor, so the
-    /// composer's own bottom edge is the limit. Never so high that a tall draft or a full
-    /// attachment strip pushes the card off the top.
+    /// Centres the menu on the composer's input so the card reads as growing out of it, down to
+    /// the composer's own bottom edge: below it is the screen floor or the keyboard, which iOS 27
+    /// draws over every window of ours. Never so high that a tall draft or a full attachment strip
+    /// pushes the card off the top.
     static func sourceMenuBottomPadding(
         composerFrame: CGRect,
         containerHeight: CGFloat,
         menuHeight: CGFloat
     ) -> CGFloat {
-        let keyboardHoldsTheFloor =
-            containerHeight - composerFrame.maxY > keyboardPresenceThreshold
-        let lowestAllowed =
-            composerFrame.maxY + (keyboardHoldsTheFloor ? keyboardOverlapAllowance : 0)
-        let menuBottom = min(lowestAllowed, composerFrame.midY + (menuHeight / 2))
+        let menuBottom = min(composerFrame.maxY, composerFrame.midY + (menuHeight / 2))
         let highestAllowed = max(nestingInset, containerHeight - menuHeight - nestingInset)
         return min(max(nestingInset, containerHeight - menuBottom), highestAllowed)
     }

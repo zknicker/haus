@@ -15,12 +15,13 @@ import UIKit
 /// under a send; `TranscriptSettleTravel` has the account of what that cost.
 extension TranscriptListCoordinator {
     /// Opens a settle from wherever the viewport stands now and travels it
-    /// home. A settle in flight is replaced, not queued.
+    /// home. A settle in flight is replaced, not queued. Under Reduce Motion it
+    /// arrives without travelling.
     func settleToNewest(table: UITableView) {
         let home = settleHome(table)
         // Replacing a travel keeps any inset it held open: this one starts
         // from the same standing offset.
-        guard abs(table.contentOffset.y - home) > 0.5 else {
+        guard abs(table.contentOffset.y - home) > 0.5, !UIAccessibility.isReduceMotionEnabled else {
             endSettling(closingInset: false)
             setTravelOffset(home, in: table)
             scheduleNearNewestSync(table)
@@ -87,6 +88,7 @@ extension TranscriptListCoordinator {
     func endSettling(closingInset: Bool = true) {
         nearNewest.endSettling()
         stopSettleTravel()
+        endRevealTravel()
         guard closingInset else { return }
         if let table, let top = appliedInsets?.top, abs(table.contentInset.top - top) > 0.01 {
             table.contentInset.top = top

@@ -65,7 +65,7 @@ private struct RichMessageCodeBlockHeader: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(mutedInk)
                     .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 32, height: 28)
+                    .frame(minWidth: 32, minHeight: 28)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.pressable)

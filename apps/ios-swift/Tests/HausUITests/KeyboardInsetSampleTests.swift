@@ -61,9 +61,9 @@ struct KeyboardInsetSampleTests {
 
     @Test func theGuideLeadsWhileAFingerDragsTheKeyboard() {
         var tracking = KeyboardGuideTracking()
-        #expect(tracking.keyboardTop(guide: 480, announced: 405, hidden: 635) == 480)
-        #expect(tracking.keyboardTop(guide: 520, announced: 405, hidden: 635) == 520)
-        #expect(tracking.keyboardTop(guide: 635, announced: 405, hidden: 635) == 635)
+        #expect(tracking.keyboardTop(guide: 480, announced: 405, hidden: 635, isDragging: true) == 480)
+        #expect(tracking.keyboardTop(guide: 520, announced: 405, hidden: 635, isDragging: true) == 520)
+        #expect(tracking.keyboardTop(guide: 635, announced: 405, hidden: 635, isDragging: true) == 635)
     }
 
     /// A finger holding the keyboard at the screen bottom lays the screen out again and again
@@ -71,21 +71,50 @@ struct KeyboardInsetSampleTests {
     @Test func aKeyboardDraggedToTheBottomStaysThereUntilTheRelease() {
         var tracking = KeyboardGuideTracking()
         for guide: CGFloat in [405, 480, 610, 635, 635, 635] {
-            #expect(tracking.keyboardTop(guide: guide, announced: 405, hidden: 635) == guide)
+            #expect(tracking.keyboardTop(guide: guide, announced: 405, hidden: 635, isDragging: true) == guide)
         }
         tracking.announce()
         #expect(tracking.keyboardTop(guide: 635, announced: 669, hidden: 635) == 669)
-        #expect(!tracking.followsDrag)
     }
 
     @Test func aDragTheFingerTakesBackUpEndsAtTheAnnouncedKeyboard() {
         var tracking = KeyboardGuideTracking()
-        #expect(tracking.keyboardTop(guide: 560, announced: 405, hidden: 635) == 560)
-        #expect(tracking.keyboardTop(guide: 405, announced: 405, hidden: 635) == 405)
+        #expect(tracking.keyboardTop(guide: 560, announced: 405, hidden: 635, isDragging: true) == 560)
+        #expect(tracking.keyboardTop(guide: 405, announced: 405, hidden: 635, isDragging: true) == 405)
         #expect(tracking.keyboardTop(guide: 635, announced: 405, hidden: 635) == 405)
     }
 
-    @Test func withNoAnnouncementTheGuideStands() {
+    /// UIKit moves the guide to where the keyboard will stand, then announces the travel there.
+    /// Taking the guide's word early put the composer in place while the keyboard was still below.
+    @Test func aGuideThatRisesAheadOfItsAnnouncementWaitsForIt() {
+        var tracking = KeyboardGuideTracking()
+        #expect(tracking.keyboardTop(guide: 644, announced: nil, hidden: 644) == 644)
+        #expect(tracking.keyboardTop(guide: 374, announced: nil, hidden: 644) == 644)
+        #expect(tracking.keyboardTop(guide: 374, announced: 374, hidden: 644) == 374)
+    }
+
+    @Test func aGuideThatChangesHeightAheadOfItsAnnouncementWaitsForIt() {
+        for guide: CGFloat in [340, 420] {
+            var tracking = KeyboardGuideTracking()
+            #expect(tracking.keyboardTop(guide: 374, announced: 374, hidden: 644) == 374)
+            #expect(tracking.keyboardTop(guide: guide, announced: 374, hidden: 644) == 374)
+            tracking.announce()
+            #expect(tracking.keyboardTop(guide: guide, announced: guide, hidden: 644) == guide)
+        }
+    }
+
+    /// A drag's release leaves the guide where the finger let go until the keyboard is announced.
+    @Test func aReleasedKeyboardStaysWhereTheFingerLeftIt() {
+        var tracking = KeyboardGuideTracking()
+        #expect(tracking.keyboardTop(guide: 480, announced: 405, hidden: 635, isDragging: true) == 480)
+        #expect(tracking.keyboardTop(guide: 480, announced: 405, hidden: 635) == 480)
+        #expect(tracking.keyboardTop(guide: 405, announced: 405, hidden: 635) == 480)
+        #expect(tracking.keyboardTop(guide: 635, announced: 405, hidden: 635) == 480)
+        tracking.announce()
+        #expect(tracking.keyboardTop(guide: 405, announced: 405, hidden: 635) == 405)
+    }
+
+    @Test func aScreenMountedUnderAnUnannouncedKeyboardTakesTheGuide() {
         var tracking = KeyboardGuideTracking()
         #expect(tracking.keyboardTop(guide: 539, announced: nil, hidden: 840) == 539)
     }
@@ -106,16 +135,19 @@ struct KeyboardInsetSampleTests {
         #expect(tracking.keyboardTop(guide: 917, announced: announced, hidden: 917) == 917)
     }
 
-    @Test func changesInsideAnAnimationBlockOrAnnouncedWindowAreAnimated() {
-        #expect(KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0.38, now: 10, announcedAnimationEnd: 0))
-        #expect(KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0, now: 10, announcedAnimationEnd: 10.3))
-    }
-
-    /// Interactive dismissal posts no notification while the finger moves: those frames must lay
-    /// out with no animation, or the composer trails the keyboard.
-    @Test func framesAFingerDrivesAreTrackedWithoutAnimation() {
-        #expect(!KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0, now: 10, announcedAnimationEnd: 9.9))
-        #expect(KeyboardInsetSample(inset: 200, isAnimated: false).animation == nil)
-        #expect(KeyboardInsetSample(inset: 335, isAnimated: true).animation != nil)
+    /// Unfolding with a long draft and the keyboard up, the inset an overflowing screen reads made
+    /// it overflow further, and the app never came back.
+    @Test func aScreenLaidOutPastTheWindowReadsOnlyTheKeyboard() {
+        func inset(viewBottom: CGFloat) -> CGFloat {
+            KeyboardInsetSample.inset(
+                screenBottom: KeyboardInsetSample.screenBottom(viewBottom: viewBottom, windowBottom: 951),
+                keyboardTop: 580,
+                bottomSafeArea: 34,
+                isEditing: true
+            )
+        }
+        #expect(inset(viewBottom: 951) == 371)
+        #expect(inset(viewBottom: 951 + 1230) == 371)
+        #expect(inset(viewBottom: 700) == 120)
     }
 }

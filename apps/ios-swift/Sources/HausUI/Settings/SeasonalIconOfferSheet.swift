@@ -97,12 +97,21 @@ struct SeasonalIconOfferSheet: View {
     let onAccept: () -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @ScaledMetric(relativeTo: .largeTitle) private var previewSize: CGFloat = 128
+    @State private var contentHeight: CGFloat?
 
     var body: some View {
+        ScrollView {
+            content.onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([contentHeight.map { .height($0) } ?? .medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var content: some View {
         VStack(spacing: 20) {
             AppIconPreview(icon: offer.suggestedIcon)
-                .frame(width: previewSize, height: previewSize)
+                .frame(width: 128, height: 128)
             VStack(spacing: 8) {
                 Text(copy.title)
                     .font(.title2.bold())
@@ -126,9 +135,7 @@ struct SeasonalIconOfferSheet: View {
         }
         .padding(.horizontal, 24)
         .padding(.top, 32)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .presentationDetents([.medium])
-        .presentationDragIndicator(.visible)
+        .padding(.bottom, 16)
     }
 
     private var copy: SeasonalIconOfferCopy { SeasonalIconOfferCopy(offer) }

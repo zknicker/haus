@@ -8,13 +8,13 @@ public struct TaskModeChromePresentation {
     public let editing: TaskChatEditing?
     public let originLabel: String?
     public let onOpenOrigin: () -> Void
-    public let onOpenPullRequest: (PullRequestReading) -> Void
+    public let onOpenPullRequest: (PullRequestKey) -> Void
 
     public init(
         editing: TaskChatEditing?,
         originLabel: String?,
         onOpenOrigin: @escaping () -> Void,
-        onOpenPullRequest: @escaping (PullRequestReading) -> Void
+        onOpenPullRequest: @escaping (PullRequestKey) -> Void
     ) {
         self.editing = editing
         self.originLabel = originLabel

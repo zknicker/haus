@@ -3,28 +3,6 @@ import HausModels
 import Testing
 @testable import HausUI
 
-struct WorkPillStateTests {
-    @Test func countsOpenPullRequests() {
-        let content = WorkViewContent(
-            pullRequests: [
-                PullRequestFixture.presentation(number: 1),
-                PullRequestFixture.presentation(number: 2, state: "draft"),
-                PullRequestFixture.presentation(number: 3, state: "merged"),
-            ],
-            files: []
-        )
-        let pill = WorkPillState(content: content)
-        #expect(pill.count == 2)
-        #expect(pill.isVisible)
-    }
-
-    @Test func aPlaceWithNoWorkShowsNoPill() {
-        let pill = WorkPillState(content: WorkViewContent(pullRequests: [], files: []))
-        #expect(pill.count == 0)
-        #expect(!pill.isVisible)
-    }
-}
-
 @MainActor
 struct WorkReferenceRouteTests {
     @Test func aTaskReferenceOpensItsTask() throws {

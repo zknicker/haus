@@ -7,9 +7,9 @@ import Foundation
 /// Scoped to one signed-in user and one Server: each Server keeps its own file
 /// (`LaunchSnapshotStore`), and a cold launch paints only the active Server's.
 public struct LaunchSnapshot: Codable, Sendable, Equatable {
-    /// Bump whenever a carried model's encoding changes shape. Version 5
-    /// carries the Captain chats and Task short ids.
-    public static let currentVersion = 5
+    /// Bump whenever a carried model's encoding changes shape. Version 6
+    /// carries the active Tasks.
+    public static let currentVersion = 6
     /// Pages beyond this many messages are not worth a cold-launch paint.
     public static let maximumPageMessages = 200
     public static let maximumPages = 3
@@ -23,6 +23,8 @@ public struct LaunchSnapshot: Codable, Sendable, Equatable {
     public let chats: [ChatSummary]
     public let agents: [AgentSummary]
     public let members: MemberList?
+    /// Nil when the writer had not read them.
+    public let activeTasks: [TaskRecord]?
     public let pagesByChatID: [String: ChatMessagePage]
 
     public init(
@@ -33,6 +35,7 @@ public struct LaunchSnapshot: Codable, Sendable, Equatable {
         chats: [ChatSummary],
         agents: [AgentSummary],
         members: MemberList?,
+        activeTasks: [TaskRecord]?,
         pagesByChatID: [String: ChatMessagePage]
     ) {
         version = Self.currentVersion
@@ -43,6 +46,7 @@ public struct LaunchSnapshot: Codable, Sendable, Equatable {
         self.chats = chats
         self.agents = agents
         self.members = members
+        self.activeTasks = activeTasks
         self.pagesByChatID = pagesByChatID
     }
 

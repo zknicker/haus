@@ -4,11 +4,10 @@ import UIKit
 
 /// The window the composer's attachment portal is drawn in.
 ///
-/// The keyboard is not part of the app's window: iOS puts it in `UIRemoteKeyboardWindow`, above
-/// everything the app draws. A portal drawn inside the app window therefore *cannot* overlap it —
-/// whatever the z-order inside the app, the keyboard is painted on top — so the source menu was cut
-/// off wherever the two met. The reference (ChatGPT) has the card overlap the keyboard's top rows,
-/// which only a window of our own above the keyboard's can do.
+/// A window of its own draws over every column, bar and sheet of the app's. It does not draw over
+/// the keyboard: iOS 27 paints that above every window an app has, whatever its level. The menu
+/// therefore stops at the composer (`ComposerPortalGeometry`), and a media card sends the keyboard
+/// away first (`ComposerPortalFreeze`).
 ///
 /// This window never becomes key. The text field's first responder status, and therefore the
 /// keyboard itself, has to stay with the app window: `isHidden = false` shows a window without

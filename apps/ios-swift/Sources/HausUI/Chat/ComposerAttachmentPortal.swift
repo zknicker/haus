@@ -38,7 +38,7 @@ struct ComposerAttachmentPortal: View {
             if interaction.overlay != nil || flight != nil {
                 collapsingCard
                     // The collapse measures from this inset, so both come from the same number.
-                    .padding(.leading, ComposerPortalGeometry.nestingInset)
+                    .padding(.leading, geometry.origin.x)
                     .padding(.bottom, geometry.bottomPadding)
                     .transition(reduceMotion ? .opacity : activePortalTransition)
             }

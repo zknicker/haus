@@ -5,6 +5,8 @@ import SwiftUI
 /// `AgentWakePauseAlert` without Restart, which the phone does not offer.
 struct AgentWakePauseNotice: View {
     let pause: AgentWakePausePresentation
+    /// Over a composer it takes the stopped notice's sizes.
+    var isCompact = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -12,11 +14,11 @@ struct AgentWakePauseNotice: View {
                 .font(.body)
                 .foregroundStyle(.orange)
                 .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: isCompact ? 1 : 4) {
                 Text(pause.title)
-                    .font(.body.weight(.semibold))
+                    .font((isCompact ? Font.subheadline : .body).weight(.semibold))
                 Text(pause.description)
-                    .font(.subheadline)
+                    .font(isCompact ? .footnote : .subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

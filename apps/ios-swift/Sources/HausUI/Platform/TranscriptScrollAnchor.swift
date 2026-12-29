@@ -61,6 +61,9 @@ extension TranscriptScrollAnchor {
     /// tall reply arriving below a reader who scrolled up — and laying that
     /// row out corrects its height, which moves every row after it. So the
     /// restore repeats until the anchor stops moving.
+    ///
+    /// It writes the offset itself: `setContentOffset(_:animated:)` ends a
+    /// flick that is still coasting.
     func restore<Item: Identifiable & Equatable>(
         in table: UITableView,
         items: [Item]
@@ -73,10 +76,7 @@ extension TranscriptScrollAnchor {
             let currentOffset = table.rectForRow(at: indexPath).minY - table.bounds.minY
             let delta = currentOffset - viewportOffset
             guard abs(delta) > 0.25 else { return }
-            table.setContentOffset(
-                CGPoint(x: table.contentOffset.x, y: table.contentOffset.y + delta),
-                animated: false
-            )
+            table.contentOffset.y += delta
         }
         table.layoutIfNeeded()
     }

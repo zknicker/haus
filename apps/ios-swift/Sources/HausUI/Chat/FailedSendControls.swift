@@ -64,29 +64,32 @@ private struct FailedSendControls: ViewModifier {
         if isFailed {
             content
                 .padding(.trailing, 30)
-                .overlay(alignment: .trailing) {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .font(.title3)
-                        .foregroundStyle(.red)
-                        .accessibilityHidden(true)
-                }
+                .overlay(alignment: .trailing) { mark }
                 .contentShape(.rect)
                 .onTapGesture { isAsking = true }
-                .confirmationDialog(
-                    "Your message was not sent.",
-                    isPresented: $isAsking,
-                    titleVisibility: .visible
-                ) {
-                    if canAddAndSend {
-                        Button("Add and send") { FailedSendRoutes.addAndSend?(messageID) }
-                    }
-                    Button("Try Again") { FailedSendRoutes.retry?(messageID) }
-                    Button("Delete Message", role: .destructive) { FailedSendRoutes.delete?(messageID) }
-                } message: {
-                    if let refusal { Text(refusal) }
-                }
         } else {
             content
         }
+    }
+
+    /// Carries the dialog, so its popover points here and not at the row's middle.
+    private var mark: some View {
+        Image(systemName: "exclamationmark.circle.fill")
+            .font(.title3)
+            .foregroundStyle(.red)
+            .accessibilityHidden(true)
+            .confirmationDialog(
+                "Your message was not sent.",
+                isPresented: $isAsking,
+                titleVisibility: .visible
+            ) {
+                if canAddAndSend {
+                    Button("Add and send") { FailedSendRoutes.addAndSend?(messageID) }
+                }
+                Button("Try Again") { FailedSendRoutes.retry?(messageID) }
+                Button("Delete Message", role: .destructive) { FailedSendRoutes.delete?(messageID) }
+            } message: {
+                if let refusal { Text(refusal) }
+            }
     }
 }

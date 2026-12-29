@@ -6,16 +6,20 @@ public struct StoppedAgentSource: Sendable {
     /// The Agent's name while it is stopped, nil otherwise. Read inside the
     /// notice's body, so a Store-backed closure keeps the notice current.
     public let stoppedAgentName: @MainActor @Sendable (_ agentID: String) -> String?
+    /// Why the Server paused the Agent, nil while it has not.
+    public let wakePause: @MainActor @Sendable (_ agentID: String) -> AgentWakePausePresentation?
     /// Whether the viewer may start Agents (Owners and Admins).
     public let canStart: @MainActor @Sendable () -> Bool
     public let start: @MainActor @Sendable (_ agentID: String) async throws -> Void
 
     public init(
         stoppedAgentName: @escaping @MainActor @Sendable (String) -> String?,
+        wakePause: @escaping @MainActor @Sendable (String) -> AgentWakePausePresentation?,
         canStart: @escaping @MainActor @Sendable () -> Bool,
         start: @escaping @MainActor @Sendable (String) async throws -> Void
     ) {
         self.stoppedAgentName = stoppedAgentName
+        self.wakePause = wakePause
         self.canStart = canStart
         self.start = start
     }
@@ -73,9 +77,7 @@ struct StoppedAgentNotice: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .modifier(StoppedAgentNoticeSurface())
-        .padding(.horizontal, 12)
-        .padding(.bottom, 6)
+        .modifier(ComposerNoticeSurface())
         .sensoryFeedback(.success, trigger: started)
         .sensoryFeedback(.error, trigger: isShowingFailure) { _, failed in failed }
         .alert(StoppedAgentNoticeCopy.failureTitle(name: name), isPresented: $isShowingFailure) {
@@ -103,9 +105,12 @@ struct StoppedAgentNotice: View {
 
 /// The same glass the composer floats on, so the notice reads as part of the
 /// composer's chrome rather than text laid over the transcript.
-private struct StoppedAgentNoticeSurface: ViewModifier {
+struct ComposerNoticeSurface: ViewModifier {
     func body(content: Content) -> some View {
-        content.glassEffect(.regular, in: .haus(HausRadius.large))
+        content
+            .glassEffect(.regular, in: .haus(HausRadius.large))
+            .padding(.horizontal, 12)
+            .padding(.bottom, 6)
     }
 }
 

@@ -39,10 +39,10 @@ extension AuthenticatedHausView {
             view: $router.tasksView,
             captainID: $router.tasksCaptainID,
             selectedTaskID: selectedTaskID,
+            viewer: viewerAvatar,
             onOpenTask: { router.open(.task(taskID: $0, messageID: nil)) },
             onNewTask: { router.composeTask() }
         )
-        .toolbar { viewerAvatar }
     }
 
     /// Every tab root but Search ends its header with the viewer's avatar, which opens Settings.

@@ -113,7 +113,6 @@ extension AuthenticatedHausView {
                 guard let besideTaskID else { return }
                 store.releaseComposerTarget(conversationComposer, from: besideTaskID)
             },
-            workPill: destination.durableChat.flatMap { store.workPill(.chat($0.id)) },
             onOpenWork: {
                 guard let chat = destination.durableChat else { return }
                 router.open(.work(.chat(chat.id)))

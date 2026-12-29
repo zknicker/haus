@@ -88,7 +88,7 @@ public enum TaskActivityStatus: Hashable, Sendable, CaseIterable {
 
 /// A Task: one agent session with its own chat. It is active or
 /// archived and carries no backlog fields; Issues hold those.
-public struct TaskRecord: Decodable, Identifiable, Hashable, Sendable {
+public struct TaskRecord: Codable, Identifiable, Hashable, Sendable {
     public let id: String
     /// 8 lowercase Crockford base32 characters that name the Task in URLs,
     /// branches, and the CLI.

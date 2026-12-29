@@ -87,9 +87,8 @@ final class MessageComposerLayoutTests: XCTestCase {
         XCTAssertEqual(540 - padding - (210 / 2), composer.midY)
     }
 
-    /// Keyboard up: the centred card may rest one key row past the composer's bottom, the way the
-    /// reference's menu sits on the keys — the overlay window draws it above the keyboard.
-    func testSourceMenuSinksIntoTheKeyboard() {
+    /// The keyboard is drawn over the menu, so no row may reach under it.
+    func testSourceMenuStaysClearOfTheKeyboard() {
         let composer = CGRect(x: 12, y: 300, width: 376, height: 110)
         let padding = ComposerPortalGeometry.sourceMenuBottomPadding(
             composerFrame: composer,
@@ -97,9 +96,19 @@ final class MessageComposerLayoutTests: XCTestCase {
             menuHeight: 210
         )
 
-        XCTAssertEqual(padding, 80)
-        XCTAssertEqual(540 - padding, composer.midY + 105)
-        XCTAssertGreaterThan(540 - padding, composer.maxY)
+        XCTAssertEqual(540 - padding, composer.maxY)
+    }
+
+    /// Beside a list the card belongs to the composer it opened from, not to the display's edge.
+    func testTheCardKeepsToTheComposersColumnBesideAList() {
+        let composer = CGRect(x: 342, y: 590, width: 512, height: 44)
+        let size = CGSize(width: 951, height: 669)
+        let menu = ComposerPortalGeometry(overlay: .sources, availableSize: size, composerFrame: composer)
+        let media = ComposerPortalGeometry(overlay: .photos, availableSize: size, composerFrame: composer)
+
+        XCTAssertEqual(menu.origin.x, 338)
+        XCTAssertEqual(media.origin.x, 338)
+        XCTAssertEqual(media.width, 520)
     }
 
     /// An ordinary composer is shorter than the menu, so with no keyboard holding the floor a
@@ -165,9 +174,6 @@ final class MessageComposerLayoutTests: XCTestCase {
         // The plus sits 24pt in from the composer's leading edge, 24pt up from its bottom.
         XCTAssertEqual(anchor.x, (12 + 24 - box.origin.x) / box.width, accuracy: 0.0001)
         XCTAssertEqual(anchor.y, (760 - 24 - box.origin.y) / box.height, accuracy: 0.0001)
-        // In the card's lower-leading region, where the button it came from actually is — the
-        // card sinks one key row past the plus with a keyboard up, so the anchor rides above
-        // the bottom edge rather than hugging the corner.
         XCTAssertLessThan(anchor.x, 0.2)
         XCTAssertGreaterThan(anchor.y, 0.5)
     }

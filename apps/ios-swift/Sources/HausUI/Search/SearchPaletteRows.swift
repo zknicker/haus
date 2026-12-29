@@ -51,9 +51,12 @@ struct SearchPaletteLine<Lead: View>: View {
 struct SearchCaptainRow: View {
     let captain: SearchCaptain
 
+    @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.listAvatar
+    @Environment(\.isDenseList) private var isDense
+
     var body: some View {
         SearchPaletteLine(title: captain.name) {
-            SearchCaptainMark(captain: captain, side: 20)
+            SearchCaptainMark(captain: captain, side: isDense ? denseMark : 20)
         }
     }
 }
@@ -95,9 +98,12 @@ struct SearchProjectRow: View {
 struct SearchPersonRow: View {
     let person: SearchPerson
 
+    @ScaledMetric(relativeTo: .subheadline) private var denseMark = HausDensity.listAvatar
+    @Environment(\.isDenseList) private var isDense
+
     var body: some View {
         SearchPaletteLine(title: person.name, detail: person.handle.map { "@\($0)" }) {
-            AvatarView(name: person.name, url: person.avatarURL, size: 20)
+            AvatarView(name: person.name, url: person.avatarURL, size: isDense ? denseMark : 20)
         }
     }
 }

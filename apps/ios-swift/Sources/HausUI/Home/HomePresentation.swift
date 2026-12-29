@@ -57,7 +57,7 @@ public enum HomeRowLead: Hashable, Sendable {
     case captain(CaptainIdentity)
     case person(name: String, avatarURL: URL?)
     case channel
-    case task(TaskDiscState)
+    case task(TaskRowMark)
 }
 
 /// Where tapping a Home row goes.

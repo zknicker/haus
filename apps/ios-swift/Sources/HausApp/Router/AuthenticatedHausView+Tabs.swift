@@ -96,10 +96,11 @@ extension AuthenticatedHausView {
     /// custom chrome. A pushed Chat hides its navigation bar there, and the
     /// system never draws it back when the chrome turns stock: the outer
     /// display lost Back. Each chrome builds the stacks afresh, carrying
-    /// what their screens hold.
+    /// what their screens hold, and what the fold's own screens have not
+    /// taken yet.
     private func changeChrome(to chrome: ShellChrome) {
         guard mountedChrome != chrome else { return }
-        poseCarry.carry()
+        poseCarry.carryMounted()
         mountedChrome = chrome
     }
 

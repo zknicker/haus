@@ -91,9 +91,6 @@ struct ComposerPhotoPickerView: View {
             }
         }
         .scrollIndicators(.hidden)
-        // The keyboard deliberately stays up behind the portal; a drag in the grid must not
-        // dismiss it.
-        .scrollDismissesKeyboard(.never)
         .contentMargins(.bottom, 76, for: .scrollContent)
     }
 

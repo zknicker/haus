@@ -74,19 +74,21 @@ public enum AgentWakePauseCopy {
     private static func codeSentence(_ code: String, runtime: String) -> String? {
         switch code {
         case "authentication-required": "Couldn't sign in to \(runtime)."
+        case "checkout-failed": "The repo couldn't be opened."
         case "compaction-failed": "The conversation got too long to compact."
-        case "configuration-invalid": "The Captain's runtime settings aren't valid."
+        case "configuration-invalid": "The Captain's model settings aren't valid."
         case "context-too-large": "The conversation got too long for the model."
         case "launch-failed": "The Captain couldn't launch."
-        case "model-unavailable": "The model isn't available on this runtime."
+        case "model-unavailable": "The model isn't available."
         case "provider-error": "The provider kept erroring."
         case "provider-unavailable": "The provider was unreachable."
         case "rate-limited": "The provider kept hitting its rate limit."
         case "runner-crashed": "The run was cut off by a restart."
         case "runner-credential-failed": "The device couldn't hand the Captain its credentials."
-        case "runtime-not-installed": "The runtime isn't installed on this device."
+        case "runner-replaced": "The run was cut off by a Haus update."
+        case "runtime-not-installed": "The model isn't set up on this device."
         case "session-resume-rejected": "The Captain's session couldn't be resumed."
-        case "start-rejected": "The runtime refused to start the run."
+        case "start-rejected": "The run was refused at start."
         case "turn-stalled": "The run stalled."
         default: nil
         }
@@ -95,11 +97,14 @@ public enum AgentWakePauseCopy {
     private static func kindSentence(_ kind: String, runtime: String) -> String {
         switch kind {
         case "authentication": "Couldn't sign in to \(runtime)."
-        case "configuration": "The Captain's runtime settings aren't valid."
-        case "input": "The runtime couldn't accept the Captain's input."
+        case "checkout": "The repo couldn't be opened."
+        case "configuration": "The Captain's model settings aren't valid."
+        case "input": "The model couldn't accept the Captain's input."
         case "rate-limit": "The provider kept hitting its rate limit."
+        case "restart": "The run was cut off by a restart."
         case "session-resume": "The Captain's session couldn't be resumed."
         case "timeout": "The run stalled."
+        case "update": "The run was cut off by a Haus update."
         case "transport": "The provider was unreachable."
         default: "Something went wrong running the Captain."
         }

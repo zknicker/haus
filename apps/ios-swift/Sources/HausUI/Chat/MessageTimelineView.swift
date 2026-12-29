@@ -7,6 +7,8 @@ import UIKit
 public struct MessageTimelineView: View {
     let messages: [MessagePresentation]
     let isMessageHistoryLoaded: Bool
+    /// See `TranscriptListView.keyboardInset`.
+    private let keyboardInset: CGFloat
     private let emptyStateDescription: String
     /// A tap on the transcript itself, not on a row control; the screen puts the keyboard away.
     private let onContentTap: () -> Void
@@ -75,6 +77,7 @@ public struct MessageTimelineView: View {
     public init(
         messages: [MessagePresentation],
         isMessageHistoryLoaded: Bool = true,
+        keyboardInset: CGFloat = 0,
         emptyStateDescription: String = "Send a message to start the conversation.",
         style: TranscriptStyle = .bubbles,
         unreadMessageID: String? = nil,
@@ -96,6 +99,7 @@ public struct MessageTimelineView: View {
         self.onVisibleMessagesChange = onVisibleMessagesChange
         self.messages = messages
         self.isMessageHistoryLoaded = isMessageHistoryLoaded
+        self.keyboardInset = keyboardInset
         self.emptyStateDescription = emptyStateDescription
         self.style = style
         self.unreadMessageID = unreadMessageID
@@ -144,6 +148,7 @@ public struct MessageTimelineView: View {
                     items: entries,
                     topInset: proxy.safeAreaInsets.top,
                     bottomInset: proxy.safeAreaInsets.bottom,
+                    keyboardInset: keyboardInset,
                     showsAccessory: history.hasOlder,
                     onAppend: { _, items, isNearNewest in
                         appendBehavior(items, isNearNewest: isNearNewest)

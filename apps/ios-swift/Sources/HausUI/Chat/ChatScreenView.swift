@@ -25,8 +25,6 @@ public struct ChatScreenView: View {
     /// The Task beside this conversation that the composer sends to, until its × lets go.
     let composerTask: ComposerTaskChip?
     let onClearComposerTask: () -> Void
-    /// The place's Work pill over the composer; nil or hidden while it has no work.
-    let workPill: WorkPillState?
     let onOpenWork: () -> Void
     private let history: MessageHistoryNavigation
     let mentionOptions: [MentionOptionPresentation]
@@ -48,7 +46,7 @@ public struct ChatScreenView: View {
     @State var inlineReply: MessageReplyReferencePresentation?
     /// The keyboard's reach from the screen bottom, read from UIKit (`onKeyboardInsetChange`);
     /// nil until the first reading, when the shell's home-indicator inset stands in.
-    @State var keyboardInset: CGFloat?
+    @State var keyboard: KeyboardInsetSample?
     /// Turn details asked for by a message's "View turn details"; the header presents it.
     @State private var turnDetailsFocus: TurnDetailsFocus?
     @State private var composerOverhang = ComposerOverhang()
@@ -85,7 +83,6 @@ public struct ChatScreenView: View {
         menuActions: [ChatHeaderMenuAction] = [],
         composerTask: ComposerTaskChip? = nil,
         onClearComposerTask: @escaping () -> Void = {},
-        workPill: WorkPillState? = nil,
         onOpenWork: @escaping () -> Void = {},
         history: MessageHistoryNavigation = .init(),
         mentionOptions: [MentionOptionPresentation] = [],
@@ -115,7 +112,6 @@ public struct ChatScreenView: View {
         self.menuActions = menuActions
         self.composerTask = composerTask
         self.onClearComposerTask = onClearComposerTask
-        self.workPill = workPill
         self.onOpenWork = onOpenWork
         self.history = history
         self.mentionOptions = mentionOptions
@@ -158,11 +154,7 @@ public struct ChatScreenView: View {
                 isTextFocused: $isComposerFocused,
                 liveBottomInset: liveBottomInset
             )
-            .onKeyboardInsetChange { sample in
-                withTransaction(Transaction(animation: sample.animation)) {
-                    keyboardInset = sample.inset
-                }
-            }
+            .onKeyboardInsetChange { keyboard = $0 }
             .sheet(isPresented: $isModelSheetPresented) {
                 if let control = captainModel(for: chat.kind) {
                     ModelSheet(presentation: control.presentation, onSelect: control.onSelect)
@@ -186,6 +178,7 @@ public struct ChatScreenView: View {
         MessageTimelineView(
             messages: messages,
             isMessageHistoryLoaded: isMessageHistoryLoaded,
+            keyboardInset: chatBottomInset + (isComposerFocused ? MessageComposerView.typingGap : 0),
             emptyStateDescription: emptyStateDescription,
             style: chat.kind.transcriptStyle,
             onContentTap: { isComposerFocused = false },
