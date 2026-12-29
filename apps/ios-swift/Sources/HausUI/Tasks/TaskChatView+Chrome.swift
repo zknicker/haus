@@ -50,7 +50,7 @@ extension TaskChatView {
         if shellChrome == .custom {
             ToolbarItem(placement: .principal) {
                 if let header {
-                    TaskChatTitle(header: header, subtitle: showsOutage ? ConnectionOutage.title : nil)
+                    TaskToolbarTitle(header: header, subtitle: showsOutage ? ConnectionOutage.title : nil)
                 }
             }
         }
@@ -111,6 +111,25 @@ struct TaskChatTitleBar: View {
     }
 }
 
+/// The identity in the system bar, which measures an item once and keeps that
+/// width through a rotation, so a new size class mounts it afresh.
+struct TaskToolbarTitle: View {
+    let header: TaskChatHeaderPresentation
+    let subtitle: String?
+
+    #if os(iOS)
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    #endif
+
+    var body: some View {
+        #if os(iOS)
+        TaskChatTitle(header: header, subtitle: subtitle).id(verticalSizeClass)
+        #else
+        TaskChatTitle(header: header, subtitle: subtitle)
+        #endif
+    }
+}
+
 /// The identity: the activity disc and the truncating title over the
 /// activity, or the connection state while the link is down.
 struct TaskChatTitle: View {
@@ -137,7 +156,6 @@ struct TaskChatTitle: View {
                 .font(isDense ? HausFont.font(size: 12) : .caption)
                 .foregroundStyle(HausPlatformColor.mutedInk)
         }
-        .fixedSize(horizontal: alignment == .leading, vertical: false)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(header.title)
         .accessibilityValue(header.disc.label)

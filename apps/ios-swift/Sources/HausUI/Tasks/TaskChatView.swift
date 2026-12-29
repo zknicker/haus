@@ -39,7 +39,7 @@ public struct TaskChatView: View {
     /// Owned above this screen, keyed by Server and Task, so leaving the Task
     /// keeps the draft and its staged files.
     @Binding private var draft: String
-    private let composerInteraction: ComposerInteraction
+    let composerInteraction: ComposerInteraction
     @State var projection = TaskTranscriptProjection()
     @State var showsOutage = false
     @State private var holdExpired = false
@@ -51,9 +51,8 @@ public struct TaskChatView: View {
     @State var attachmentTiles = AttachmentImageTileRegistry()
     @State var visualHeights = VisualHeightRegistry()
     @State var runContent = TaskRunsContent()
-    @State var expandedStretchIDs: Set<String> = []
-    @State var expandedStepIDs: Set<String> = []
-    @State var expandedFailureRunIDs: Set<String> = []
+    @State var openWork = TaskOpenWork()
+    @State var topHold: TranscriptTopHold?
     @State var isRetryingCheckout = false
     @State var isStopping = false
     @State var stopFailure: String?
@@ -69,6 +68,7 @@ public struct TaskChatView: View {
     @State var renameDraft = ""
     @State var editFailure: String?
     @State var isDetailsPresented = false
+    @State var keyboard: KeyboardInsetSample?
     @AppStorage(ScrollNewMessagesToTop.storageKey)
     var scrollsNewMessagesToTop = ScrollNewMessagesToTop.defaultValue
     @FocusState private var isComposerFocused: Bool
@@ -146,7 +146,7 @@ public struct TaskChatView: View {
     static let scrimOverhang: CGFloat = 10
 
     public var body: some View {
-        chrome(screen)
+        chrome(screen.ignoresSafeArea(.keyboard).onKeyboardInsetChange { keyboard = $0 })
             .connectionOutage(isConnected: isConnected, showsOutage: $showsOutage)
             .task { await onLoadMentionOptions() }
             .task(id: highlightedMessageID) { await fadeHighlight() }
@@ -205,6 +205,7 @@ public struct TaskChatView: View {
                                 }
                             }
                         }
+                        .padding(.bottom, keyboardClearance(above: geometry.safeAreaInsets.bottom))
                         .composerScrim(isDense: isDenseDetail)
                     }
             }
@@ -215,7 +216,7 @@ public struct TaskChatView: View {
             .composerPortalFreeze(
                 interaction: composerInteraction,
                 isTextFocused: $isComposerFocused,
-                liveBottomInset: geometry.safeAreaInsets.bottom
+                liveBottomInset: liveBottomInset(screen: geometry.safeAreaInsets.bottom)
             )
         }
         .background(HausPlatformColor.canvas)
@@ -245,11 +246,13 @@ public struct TaskChatView: View {
                 items: items,
                 topInset: proxy.safeAreaInsets.top,
                 bottomInset: proxy.safeAreaInsets.bottom,
+                followsKeyboard: keyboard?.isMoving == true,
                 showsAccessory: history.hasOlder,
                 onAppend: { previousItems, items, isNearNewest in
                     appendBehavior(previousItems: previousItems, items: items, isNearNewest: isNearNewest)
                 },
                 reveal: reveal,
+                topHold: topHold,
                 isNearNewest: $isNearNewest,
                 onContentTap: { isComposerFocused = false },
                 onVisibleItems: observeVisibleMessages,

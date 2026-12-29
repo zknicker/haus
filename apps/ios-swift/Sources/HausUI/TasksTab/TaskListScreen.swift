@@ -14,6 +14,8 @@ public struct TaskListScreen: View {
     private let onOpenTask: (String) -> Void
     private let onNewTask: (() -> Void)?
     private let selectedTaskID: String?
+    private let viewer: ViewerToolbarItem
+    private let onRefresh: () async -> Void
 
     @Environment(\.isDenseList) private var isDense
 
@@ -24,6 +26,8 @@ public struct TaskListScreen: View {
         captain: TaskCaptainFilter? = nil,
         onRemoveCaptain: @escaping () -> Void = {},
         selectedTaskID: String? = nil,
+        viewer: ViewerToolbarItem,
+        onRefresh: @escaping () async -> Void,
         onOpenTask: @escaping (String) -> Void,
         onNewTask: (() -> Void)?
     ) {
@@ -32,6 +36,8 @@ public struct TaskListScreen: View {
         self.captain = captain
         self.onRemoveCaptain = onRemoveCaptain
         self.selectedTaskID = selectedTaskID
+        self.viewer = viewer
+        self.onRefresh = onRefresh
         self.onOpenTask = onOpenTask
         self.onNewTask = onNewTask
     }
@@ -52,6 +58,7 @@ public struct TaskListScreen: View {
                 .padding(.bottom, 24)
             }
         }
+        .refreshable { await onRefresh() }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(HausPlatformColor.canvas)
         .hausScreenTitle("Tasks")
@@ -66,6 +73,7 @@ public struct TaskListScreen: View {
                     }
                 }
             }
+            viewer
         }
     }
 

@@ -26,6 +26,9 @@ where Item.ID == String {
     let topInset: CGFloat
     /// Visual-bottom clearance (the composer, plus the keyboard when open).
     let bottomInset: CGFloat
+    /// True while `bottomInset` is following a moving keyboard, one reading a
+    /// frame. A resting transcript then rides it exactly, both ways.
+    var followsKeyboard = false
     /// Shown past the oldest item (visual top); used for history loading.
     let showsAccessory: Bool
     /// Decides the viewport's reaction to newer items arriving at the tail.
@@ -178,6 +181,8 @@ where Item.ID == String {
     /// The settle in flight and its frame clock; `TranscriptListView+SettleTravel`.
     var settleTravel: TranscriptSettleTravel?
     var settleLink: TranscriptSettleLink?
+    /// The frame clock of a reveal under way; `TranscriptListView+RevealTravel`.
+    var revealLink: TranscriptSettleLink?
     weak var table: UITableView?
     /// The visible set last handed upward, so a scroll that changes nothing
     /// about which rows are on screen — an inset write, a re-host — does not

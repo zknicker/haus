@@ -50,6 +50,8 @@ enum HausDensity {
     static let chipHeight: CGFloat = 30
     static let sendButton: CGFloat = 28
     static let searchField: CGFloat = 36
+    /// Centers Search's field on the line the other lists' titles sit on.
+    static let searchFieldTop: CGFloat = 30
 
     /// Desktop's `md` and `sm` button heights. A dense button draws at one
     /// inside a `hitTarget` content shape.

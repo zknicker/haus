@@ -31,7 +31,6 @@ struct TaskWorkStretchRow: View {
                         .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
                     if isExpanded {
                         stepList
-                            .transition(.opacity)
                     }
                 }
             }
@@ -88,6 +87,7 @@ struct TaskWorkStretchRow: View {
             Image(systemName: "chevron.right")
                 .imageScale(.small)
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                .animation(.snappy(duration: 0.2), value: isExpanded)
                 .accessibilityHidden(true)
         }
         .hausFont(.chrome)
@@ -147,7 +147,6 @@ private struct TaskWorkStepRow: View {
                 }
                 .padding(.leading, 24)
                 .padding(.bottom, 6)
-                .transition(.opacity)
             }
         }
     }
@@ -170,6 +169,7 @@ private struct TaskWorkStepRow: View {
                     .imageScale(.small)
                     .foregroundStyle(HausPlatformColor.mutedInk)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
+                    .animation(.snappy(duration: 0.2), value: isExpanded)
                     .accessibilityHidden(true)
             }
         }

@@ -28,6 +28,7 @@ extension HausStore {
         chats = snapshot.chats
         agents = snapshot.agents
         members = snapshot.members
+        tasks.paintActiveTasks(snapshot.activeTasks)
         for (chatID, page) in snapshot.pagesByChatID {
             writeTranscript(page, to: .chat(chatID), as: .replace)
             historyNavigation.retention.touch(chatID)
@@ -85,6 +86,7 @@ extension HausStore {
             chats: chats,
             agents: agents,
             members: members,
+            activeTasks: tasks.activeTasks,
             pagesByChatID: LaunchSnapshot.pages(messagesByChatID, priority: priority)
         )
     }

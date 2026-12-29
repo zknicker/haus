@@ -31,6 +31,19 @@ final class ComposerPortalPresenterTests: XCTestCase {
         XCTAssertNil(presenter.host)
     }
 
+    /// Unfolding mounts the surviving Chat and a second copy that leaves at once.
+    func testACopyThatLeavesHandsThePortalBackToTheScreenThatStays() {
+        let presenter = ComposerPortalPresenter()
+        let chat = host()
+        let copy = host()
+
+        presenter.present(chat)
+        presenter.present(copy)
+        presenter.resign(copy.id)
+
+        XCTAssertEqual(presenter.host?.id, chat.id)
+    }
+
     private func host() -> ComposerPortalHost {
         ComposerPortalHost(
             id: UUID(),

@@ -66,6 +66,17 @@ struct KeyboardInsetSampleTests {
         #expect(tracking.keyboardTop(guide: 635, announced: 405, hidden: 635) == 635)
     }
 
+    /// Messages ride the keyboard frame by frame only while something moves it.
+    @Test func onlyAGuideBelowTheAnnouncedKeyboardIsADrag() {
+        var tracking = KeyboardGuideTracking()
+        _ = tracking.keyboardTop(guide: 405, announced: 405, hidden: 635)
+        #expect(!tracking.followsDrag)
+        _ = tracking.keyboardTop(guide: 480, announced: 405, hidden: 635)
+        #expect(tracking.followsDrag)
+        tracking.announce()
+        #expect(!tracking.followsDrag)
+    }
+
     /// A finger holding the keyboard at the screen bottom lays the screen out again and again
     /// before it lifts; every pass stays at the bottom until the release announces the fall.
     @Test func aKeyboardDraggedToTheBottomStaysThereUntilTheRelease() {
@@ -104,18 +115,5 @@ struct KeyboardInsetSampleTests {
         var tracking = KeyboardGuideTracking()
         let announced = dismissed.frame(onScreen: inner)?.minY
         #expect(tracking.keyboardTop(guide: 917, announced: announced, hidden: 917) == 917)
-    }
-
-    @Test func changesInsideAnAnimationBlockOrAnnouncedWindowAreAnimated() {
-        #expect(KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0.38, now: 10, announcedAnimationEnd: 0))
-        #expect(KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0, now: 10, announcedAnimationEnd: 10.3))
-    }
-
-    /// Interactive dismissal posts no notification while the finger moves: those frames must lay
-    /// out with no animation, or the composer trails the keyboard.
-    @Test func framesAFingerDrivesAreTrackedWithoutAnimation() {
-        #expect(!KeyboardInsetSample.isAnimated(inheritedAnimationDuration: 0, now: 10, announcedAnimationEnd: 9.9))
-        #expect(KeyboardInsetSample(inset: 200, isAnimated: false).animation == nil)
-        #expect(KeyboardInsetSample(inset: 335, isAnimated: true).animation != nil)
     }
 }

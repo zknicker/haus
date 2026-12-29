@@ -72,7 +72,8 @@ struct HomeSectionLabel<MenuItems: View>: View {
         switch (isDense, tone) {
         case (true, .section): .denseRowLabelEmphasized
         case (true, .folder): .denseRowLabel
-        case (false, _): .sectionLabel
+        case (false, .section): .sectionLabel
+        case (false, .folder): .chrome
         }
     }
 }

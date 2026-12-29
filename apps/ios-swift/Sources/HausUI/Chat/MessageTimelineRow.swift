@@ -50,7 +50,14 @@ struct MessageTimelineRow: View {
         .failedSendControls(message)
         .modifier(ReactionThud(stamps: reactionBoard?.stamps(messageID: message.id) ?? [:]))
         .modifier(ReactionObservation(messageID: message.id, reactions: message.reactions, board: reactionBoard))
-        .messageRowTint(isHighlighted: isHighlighted, isPressed: isPressed)
+        .messageRowTint(isHighlighted: isHighlighted, isPressed: isPressed && !pressesBubble)
+    }
+
+    /// A bubble answers a resting finger itself; prose has no shape of its
+    /// own, so its row tints.
+    private var pressesBubble: Bool {
+        guard !isExchangeLine, !message.prose.isEmpty else { return false }
+        return MessageRowLayout(style: style, message: message) != .prose
     }
 
     @ViewBuilder

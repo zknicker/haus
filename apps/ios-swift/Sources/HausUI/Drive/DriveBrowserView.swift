@@ -49,6 +49,8 @@ public struct DriveBrowserView: View {
     private let onOpenFile: (DriveFilePresentation) -> Void
     private let onRefresh: (() async -> Void)?
 
+    @Environment(\.isDenseList) private var isDense
+
     /// - Parameter onRefresh: set at the Drive tab's root, which titles
     ///   itself as a tab root does, folds the bottom chrome as it scrolls, and
     ///   pulls to refresh.
@@ -101,7 +103,7 @@ public struct DriveBrowserView: View {
                                 }
                             }
                         }
-                        .padding(.horizontal, 20)
+                        .padding(.horizontal, isDense ? HausDensity.rowInset : 20)
                         .padding(.bottom, 24)
                     }
                 }
@@ -120,14 +122,14 @@ public struct DriveBrowserView: View {
             Button {
                 onOpenFolder(folder)
             } label: {
-                DriveFolderRow(folder: folder, now: now)
+                DriveFolderRow(folder: folder, now: now).hausRowPadding()
             }
             .buttonStyle(.pressableRow)
         case .file(let file):
             Button {
                 onOpenFile(file)
             } label: {
-                DriveFileRow(file: file, now: now)
+                DriveFileRow(file: file, now: now).hausRowPadding()
             }
             .buttonStyle(.pressableRow)
         }

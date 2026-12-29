@@ -35,7 +35,7 @@ extension PullRequestReading: PullRequestStatus {
 }
 
 /// One of a listed Task's pull requests (`taskListSchema`'s `pullStatuses`).
-public struct TaskPullStatus: Decodable, Hashable, Sendable, PullRequestStatus {
+public struct TaskPullStatus: Codable, Hashable, Sendable, PullRequestStatus {
     public let number: Int
     public let repository: String
     public let state: String

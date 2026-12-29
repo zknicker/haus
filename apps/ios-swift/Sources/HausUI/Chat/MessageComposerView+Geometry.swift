@@ -3,6 +3,11 @@ import SwiftUI
 /// The composer's shape: which metrics it draws with, when it is the pill or
 /// the card, and how wide its one-line field is.
 extension MessageComposerView {
+    /// A media card borrows the keyboard, so the field keeps its typing shape until it returns.
+    var holdsTypingLayout: Bool {
+        isTextFocused || interaction.portalFreeze.restoresTextFocus
+    }
+
     var metrics: ComposerMetrics { .of(isDense: isDense) }
 
     var controlHeight: CGFloat { isDense ? denseControlHeight : controlDiameter }
@@ -56,7 +61,7 @@ extension MessageComposerView {
     /// field keeps the whole top row.
     var isExpanded: Bool {
         Self.shouldExpand(
-            isFocused: isTextFocused || isReissuingFocus,
+            isFocused: holdsTypingLayout || isReissuingFocus,
             draftFitsOneLine: draftFitsOneLine,
             hasAttachments: !interaction.attachments.isEmpty,
             isPreparingAttachment: interaction.isPreparingAttachment

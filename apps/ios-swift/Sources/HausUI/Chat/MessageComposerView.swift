@@ -83,7 +83,7 @@ public struct MessageComposerView: View {
         )
             .padding(.horizontal, metrics.sideMargin)
             .padding(.top, 4)
-            .padding(.bottom, isExpanded || isTextFocused ? 8 : 0)
+            .padding(.bottom, isExpanded || holdsTypingLayout ? 8 : 0)
             // No opaque band: the transcript passes under the glass, giving it something to refract.
             .animation(morph, value: isExpanded)
             .animation(morph, value: text)
@@ -188,8 +188,7 @@ public struct MessageComposerView: View {
     }
 
     /// Reported in `.global` — window coordinates — because the portal is drawn in a window of its
-    /// own above the keyboard. The app is portrait-only and full-screen, so both windows span the
-    /// same display and the two spaces are numerically identical.
+    /// own. Both windows span the same display, so the two spaces are numerically identical.
     private func reportSurfaceFrame(_ geometry: GeometryProxy) {
         interaction.composerSurfaceFrame = geometry.frame(in: .global)
     }

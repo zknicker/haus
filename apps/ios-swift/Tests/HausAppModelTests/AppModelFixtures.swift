@@ -61,6 +61,7 @@ enum AppModelFixtures {
             chats: HausPreviewFixtures.chats,
             agents: HausPreviewFixtures.agents,
             members: HausPreviewFixtures.memberDirectory,
+            activeTasks: nil,
             pagesByChatID: [:]
         )
     }

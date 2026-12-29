@@ -203,6 +203,7 @@ public struct AskAnythingAccessory: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityLabel("Ask anything")
         .accessibilityHint("Starts a Task")
     }

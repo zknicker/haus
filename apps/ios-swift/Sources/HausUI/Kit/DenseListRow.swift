@@ -40,7 +40,7 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
         HStack(spacing: HausDensity.leadGap) {
             lead.frame(width: leadSide, height: leadSide)
             VStack(alignment: .leading, spacing: HausDensity.titleGap) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: hasSubtitle ? .firstTextBaseline : .center, spacing: 8) {
                     if let key {
                         Text(key)
                             .hausFont(.denseListSubtitle)
@@ -53,10 +53,8 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
                         .hausFont(isUnread || isSelected ? .denseRowLabelEmphasized : .denseRowLabel)
                         .foregroundStyle(HausPlatformColor.ink)
                         .lineLimit(1)
-                    if hasSubtitle {
-                        Spacer(minLength: 0)
-                        trailing
-                    }
+                    Spacer(minLength: 0)
+                    trailing
                 }
                 if hasSubtitle {
                     HStack(spacing: 4) { subtitle }
@@ -64,10 +62,6 @@ struct DenseListRow<Lead: View, Subtitle: View, Trailing: View>: View {
                         .foregroundStyle(HausPlatformColor.mutedInk)
                         .lineLimit(1)
                 }
-            }
-            if !hasSubtitle {
-                Spacer(minLength: 8)
-                trailing
             }
         }
         .padding(.vertical, HausDensity.rowVerticalPadding)

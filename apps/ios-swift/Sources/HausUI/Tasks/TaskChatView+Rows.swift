@@ -36,12 +36,12 @@ extension TaskChatView {
             }
             // Work sits one turn gap from the blocks around it, even over a follow-up reply.
             if !leading.isEmpty {
-                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(leading, placement: placement) }
+                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(leading, rowID: entry.id, placement: placement) }
                     .padding(.top, entry.isFirst ? entry.topSpacing : max(entry.topSpacing, Self.workGap))
             }
             messageBody(entry, topSpacing: leading.isEmpty ? entry.topSpacing : Self.workGap)
             if !trailing.isEmpty {
-                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(trailing, placement: placement) }
+                VStack(alignment: .leading, spacing: Self.workGap) { workStretches(trailing, rowID: entry.id, placement: placement) }
                     .padding(.top, Self.workGap)
             }
         }
@@ -121,9 +121,7 @@ extension TaskChatView {
         var hasher = Hasher()
         hasher.combine(placement)
         hasher.combine(runContent.revision)
-        hasher.combine(expandedStretchIDs)
-        hasher.combine(expandedStepIDs)
-        hasher.combine(expandedFailureRunIDs)
+        hasher.combine(openWork)
         hasher.combine(isRetryingCheckout)
         hasher.combine(recovery?.modelID)
         hasher.combine(recovery?.machine)

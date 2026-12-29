@@ -85,18 +85,18 @@ extension TranscriptListCoordinator {
             return
         }
         endSettling()
-        table.scrollToRow(
-            at: IndexPath(row: items.count - 1 - index, section: 0),
-            at: .middle,
-            animated: reveal.animated
-        )
-        if !reveal.animated { holdLanding(onRow: items.count - 1 - index, table: table) }
+        if reveal.animated, !UIAccessibility.isReduceMotionEnabled {
+            travelToReveal(itemID: reveal.id, in: table)
+            return
+        }
+        table.scrollToRow(at: IndexPath(row: items.count - 1 - index, section: 0), at: .middle, animated: false)
+        holdLanding(onRow: items.count - 1 - index, table: table)
     }
 
     /// Keeps a landing where it is while the rows around it settle: a table
     /// that has just appeared drops its measured heights once more, and an
     /// inset change in that moment would clamp the viewport back to rest.
-    private func holdLanding(onRow row: Int, table: UITableView) {
+    func holdLanding(onRow row: Int, table: UITableView) {
         let offset = table.contentOffset.y
         let rowMinY = table.rectForRow(at: IndexPath(row: row, section: 0)).minY
         let itemID = items[items.count - 1 - row].id
@@ -112,6 +112,7 @@ extension TranscriptListCoordinator {
             topClearance: table.contentInset.bottom,
             contentHeight: table.contentSize.height
         )
+        let animated = animated && !UIAccessibility.isReduceMotionEnabled
         endSettling()
         table.setContentOffset(CGPoint(x: 0, y: landing.offsetY), animated: animated)
         if !animated { holdLanding(onRow: row, table: table) }

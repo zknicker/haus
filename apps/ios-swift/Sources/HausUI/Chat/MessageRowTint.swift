@@ -32,3 +32,21 @@ private struct MessageRowTint: ViewModifier {
         reduceMotion ? nil : .easeOut(duration: isPressed ? 0.15 : 0.25)
     }
 }
+
+extension View {
+    /// A bubble under a resting finger dims in place, on the row tint's timing.
+    func bubblePress(_ isPressed: Bool) -> some View {
+        modifier(BubblePress(isPressed: isPressed))
+    }
+}
+
+private struct BubblePress: ViewModifier {
+    let isPressed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isPressed ? 0.85 : 1)
+            .animation(reduceMotion ? nil : .easeOut(duration: isPressed ? 0.15 : 0.25), value: isPressed)
+    }
+}

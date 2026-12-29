@@ -46,7 +46,7 @@ struct SearchPaletteView: View {
                 }
             }
         }
-        .padding(.top, 8)
+        .padding(.top, isDense ? HausDensity.searchFieldTop : 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(HausPlatformColor.canvas)
         .hausHiddenNavigationBar()

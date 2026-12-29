@@ -17,21 +17,26 @@ extension TaskChatView {
         return TaskRunPlacement(messages: messages, runs: runs, hasOlderHistory: history.hasOlder)
     }
 
-    func workStretches(_ stretches: [TaskWorkStretch], placement: TaskRunPlacement) -> some View {
+    func workStretches(_ stretches: [TaskWorkStretch], rowID: String, placement: TaskRunPlacement) -> some View {
         ForEach(stretches) { stretch in
             TaskWorkStretchRow(
                 stretch: stretch,
                 outline: runContent.outline(runID: stretch.run.runID),
                 journal: runContent.journalsByRunID[stretch.run.runID],
-                isExpanded: expandedStretchIDs.contains(stretch.id),
-                expandedStepIDs: expandedStepIDs,
-                onToggle: { toggleStretch(stretch) },
+                isExpanded: openWork.stretchIDs.contains(stretch.id),
+                expandedStepIDs: openWork.stepIDs,
+                onToggle: { toggleStretch(stretch, rowID: rowID) },
                 onToggleStep: { stepID in
-                    withAnimation(.snappy(duration: 0.2)) { expandedStepIDs.formSymmetricDifference([stepID]) }
+                    changeOpenWork(inRow: rowID) { $0.stepIDs.formSymmetricDifference([stepID]) }
                 }
             )
             if let notice = failureNotice(stretch, placement: placement) {
-                failureAlert(notice, stretch: stretch, awaitsRepo: placement.awaitsRepoRunID == stretch.run.runID)
+                failureAlert(
+                    notice,
+                    stretch: stretch,
+                    rowID: rowID,
+                    awaitsRepo: placement.awaitsRepoRunID == stretch.run.runID
+                )
             }
         }
     }
@@ -65,23 +70,26 @@ extension TaskChatView {
         )
     }
 
-    private func failureAlert(_ notice: TaskRunFailureNotice, stretch: TaskWorkStretch, awaitsRepo: Bool) -> some View {
+    private func failureAlert(
+        _ notice: TaskRunFailureNotice,
+        stretch: TaskWorkStretch,
+        rowID: String,
+        awaitsRepo: Bool
+    ) -> some View {
         TaskRunFailureAlert(
             notice: notice,
-            isExpanded: expandedFailureRunIDs.contains(stretch.run.runID),
+            isExpanded: openWork.failureRunIDs.contains(stretch.run.runID),
             checkout: awaitsRepo && recovery != nil
                 ? TaskRunFailureAlert.Checkout(isRetrying: isRetryingCheckout, retry: retryCheckout)
                 : nil,
             onConnect: { recovery?.connect() },
             onToggleDetail: {
-                withAnimation(.snappy(duration: 0.2)) {
-                    expandedFailureRunIDs.formSymmetricDifference([stretch.run.runID])
-                }
+                changeOpenWork(inRow: rowID) { $0.failureRunIDs.formSymmetricDifference([stretch.run.runID]) }
             },
             onShowStep: {
-                withAnimation(.snappy(duration: 0.2)) {
-                    expandedStretchIDs.insert(stretch.id)
-                    if let stepID = notice.failedStepID { expandedStepIDs.insert(stepID) }
+                changeOpenWork(inRow: rowID) {
+                    $0.stretchIDs.insert(stretch.id)
+                    if let stepID = notice.failedStepID { $0.stepIDs.insert(stepID) }
                 }
             }
         )
@@ -102,12 +110,23 @@ extension TaskChatView {
 
     /// Opens or folds a stretch; opening a settled run reads its journal, whose
     /// thoughts and calls say more than its outline.
-    private func toggleStretch(_ stretch: TaskWorkStretch) {
-        let opens = !expandedStretchIDs.contains(stretch.id)
-        withAnimation(.snappy(duration: 0.2)) { expandedStretchIDs.formSymmetricDifference([stretch.id]) }
+    private func toggleStretch(_ stretch: TaskWorkStretch, rowID: String) {
+        let opens = !openWork.stretchIDs.contains(stretch.id)
+        changeOpenWork(inRow: rowID) { $0.stretchIDs.formSymmetricDifference([stretch.id]) }
         let runID = stretch.run.runID
         guard opens, !stretch.run.isRunning, runContent.journalsByRunID[runID] == nil, let runs, let taskAgentID else { return }
-        Task { await runs.loadJournal(taskAgentID, runID, runContent) }
+        Task {
+            await runs.loadJournal(taskAgentID, runID, runContent)
+            topHold = TranscriptTopHold(token: UUID(), id: rowID)
+        }
+    }
+
+    /// Opens or folds work in place: what was tapped stays put, and the rest makes room under it.
+    /// The change itself must not animate: an animated cell reports its new height after the hold
+    /// has already been placed, and the tapped row jumps.
+    private func changeOpenWork(inRow rowID: String, _ change: (inout TaskOpenWork) -> Void) {
+        topHold = TranscriptTopHold(token: UUID(), id: rowID)
+        change(&openWork)
     }
 
     /// Stops the Task's agent while it works, as desktop's composer Stop does.
@@ -166,6 +185,13 @@ extension View {
     ) -> some View {
         modifier(TaskRunsFollower(runs: runs, agentID: agentID, reads: content, liveRunID: liveRunID))
     }
+}
+
+/// The stretches, steps and failure notices the reader has opened.
+struct TaskOpenWork: Hashable {
+    var stretchIDs: Set<String> = []
+    var stepIDs: Set<String> = []
+    var failureRunIDs: Set<String> = []
 }
 
 private struct TaskRunsFollower: ViewModifier {

@@ -336,8 +336,11 @@ Delete an entry when the code stops doing it. Ideas, history and plans do not be
 - **The transcript is a flipped `UITableView`.** SwiftUI scroll positioning failed three times on
   device.
 - **The keyboard is read through `KeyboardInset`,** not SwiftUI's safe area, which floated the
-  composer, went stale after a pop and lagged a drag. It also trusts the last keyboard notification,
-  because Duo's layout guide reports none after the columns change.
+  composer, went stale after a pop and lagged a drag. It rides the keyboard's own curve frame by
+  frame, because a SwiftUI animation starts late enough for the keyboard to cover the composer. Read
+  the guide of the outermost view under the window: on the open Duo every guide inside a split
+  reports no keyboard. It also trusts the last keyboard notification, for a screen mounted while the
+  keyboard is up.
 - **Never feed the composer's measured height back through state.** The transcript sees it a layout
   pass early.
 - **Transcript cells are `UIHostingConfiguration`.** They inherit no custom environment and keep their

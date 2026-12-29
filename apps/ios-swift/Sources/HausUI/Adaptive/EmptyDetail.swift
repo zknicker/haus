@@ -26,6 +26,9 @@ public struct EmptyDetail: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding(.horizontal, HausDensity.listInset)
+                // Opening Search animates its tab's first layout; the hint
+                // only ever fades.
+                .transaction { $0.animation = nil }
                 .transition(.opacity)
             }
         }

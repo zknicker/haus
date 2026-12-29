@@ -10,6 +10,7 @@ where Item.ID == String {
     let items: [Item]
     let topInset: CGFloat
     let bottomInset: CGFloat
+    var followsKeyboard = false
     let showsAccessory: Bool
     let onAppend: (_ previousItems: [Item], _ items: [Item], _ isNearNewest: Bool) -> TranscriptAppendBehavior
     let reveal: TranscriptReveal?

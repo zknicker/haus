@@ -58,6 +58,19 @@ struct TasksModelTests {
         #expect(tasks.activeTasks?.map(\.id) == ["task_1"])
     }
 
+    @Test("Active Tasks whose first read never landed are still read again")
+    func activeTasksRecover() throws {
+        let tasks = model()
+        #expect(!tasks.wantsActiveTasks)
+
+        _ = try tasks.beginActiveTasksRead()
+        #expect(tasks.activeTasks == nil)
+        #expect(tasks.wantsActiveTasks)
+
+        tasks.reset()
+        #expect(!tasks.wantsActiveTasks)
+    }
+
     @Test("The list remembers whether it is archived, and an older list's answer is dropped")
     func listKeepsNewestView() throws {
         let tasks = model()

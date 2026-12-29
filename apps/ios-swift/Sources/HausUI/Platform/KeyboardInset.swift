@@ -4,15 +4,13 @@ import UIKit
 #endif
 
 /// One reading of how far the keyboard reaches up from the bottom of the screen, and whether the
-/// change that produced it is one of UIKit's own keyboard animations or a finger dragging the
-/// keyboard through an interactive dismissal.
+/// keyboard is on its way somewhere: rising, falling, or under a finger. A moving keyboard is read
+/// every frame, so the layout that follows it takes each reading as it comes, with no animation.
 struct KeyboardInsetSample: Equatable {
     /// Distance from the screen's bottom edge to the keyboard's top edge — the home-indicator
     /// inset when no keyboard is up, never less.
     let inset: CGFloat
-    /// True when UIKit is animating the keyboard to this frame (rise, fall, or a released drag
-    /// settling); false while a finger tracks it.
-    let isAnimated: Bool
+    let isMoving: Bool
 
     /// The inset a keyboard whose top edge sits at `keyboardTop` implies, both measured in the same
     /// space as `screenBottom`. A keyboard below the screen — hidden — reads as the safe area, and
@@ -33,28 +31,12 @@ struct KeyboardInsetSample: Equatable {
     static func bottomSafeArea(windowInset: CGFloat, windowBottom: CGFloat, viewBottom: CGFloat) -> CGFloat {
         max(windowInset - (windowBottom - viewBottom), 0)
     }
-
-    /// A change is UIKit's own animation if it lands inside an animation block, or inside the window
-    /// a keyboard notification announced. Interactive dismissal posts no notification while the
-    /// finger moves, so every frame it drives reads as tracking.
-    static func isAnimated(
-        inheritedAnimationDuration: TimeInterval,
-        now: TimeInterval,
-        announcedAnimationEnd: TimeInterval
-    ) -> Bool {
-        inheritedAnimationDuration > 0 || now < announcedAnimationEnd
-    }
-
-    /// What the layout following the keyboard runs: the keyboard's own curve for an animated
-    /// change, nothing at all while a finger drags it — a spring there trails the finger.
-    var animation: Animation? { isAnimated ? ComposerKeyboardMotion.travel : nil }
 }
 
 #if canImport(UIKit)
 
 extension View {
-    /// Reports the keyboard's reach from the screen bottom, frame by frame through an interactive
-    /// dismissal. Attach to a view that spans the screen; the reader ignores safe areas itself.
+    /// Reports the keyboard's reach from the screen bottom, frame by frame while it moves. Attach to a view that spans the screen; the reader ignores safe areas itself.
     func onKeyboardInsetChange(_ action: @escaping (KeyboardInsetSample) -> Void) -> some View {
         background {
             KeyboardInsetReader(onChange: action)
@@ -86,27 +68,23 @@ private struct KeyboardInsetReader: UIViewRepresentable {
 
 private final class KeyboardInsetView: UIView {
     var onChange: ((KeyboardInsetSample) -> Void)?
-    private let probe = UIView()
-    private var reportedInset: CGFloat?
-    private var announcedAnimationEnd: TimeInterval = 0
+    private let probe = KeyboardGuideProbe()
+    private var reported: KeyboardInsetSample?
     private var guideTracking = KeyboardGuideTracking()
+    /// Rides the keyboard's announced animation; its presentation is where the keyboard is now.
+    private let follower = UIView()
+    private var travel: (id: Int, inset: CGFloat, size: CGSize)?
+    private var travelCount = 0
+    private var link: TranscriptSettleLink?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         backgroundColor = .clear
-        probe.translatesAutoresizingMaskIntoConstraints = false
-        probe.isUserInteractionEnabled = false
-        addSubview(probe)
+        probe.onMove = { [weak self] in self?.setNeedsLayout() }
+        follower.isUserInteractionEnabled = false
+        addSubview(follower)
         KeyboardAnnouncement.shared.listen()
-        // The probe's top is pinned to the guide, so every guide move — animated or tracked —
-        // invalidates this view's layout and lands in `layoutSubviews`.
-        NSLayoutConstraint.activate([
-            probe.leadingAnchor.constraint(equalTo: leadingAnchor),
-            probe.widthAnchor.constraint(equalToConstant: 1),
-            probe.topAnchor.constraint(equalTo: keyboardLayoutGuide.topAnchor),
-            probe.bottomAnchor.constraint(equalTo: bottomAnchor),
-        ])
         // Selector-based, so the registration ends with the view.
         NotificationCenter.default.addObserver(
             self,
@@ -119,12 +97,12 @@ private final class KeyboardInsetView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    /// The announced frame is reported straight away, on the keyboard's own curve. An
+    /// The announced frame is travelled to on the keyboard's own duration and curve. An
     /// announcement made while this screen is off the window is picked up when it returns
     /// (`didMoveToWindow`).
     @objc private func keyboardWillChangeFrame(_ note: Notification) {
         let duration = (note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0
-        announcedAnimationEnd = CACurrentMediaTime() + duration + 0.05
+        let curve = (note.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt) ?? 0
         guideTracking.announce()
         guard let window,
               let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
@@ -137,26 +115,81 @@ private final class KeyboardInsetView: UIView {
             bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: convert(bounds, to: window).maxY),
             isEditing: KeyboardResponderProbe.current() != nil
         )
-        report(inset, isAnimated: true)
+        move(to: inset, duration: duration, options: UIView.AnimationOptions(rawValue: curve << 16))
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        if window != nil { setNeedsLayout() }
+        guard let window else {
+            endTravel()
+            probe.removeFromSuperview()
+            return
+        }
+        probe.mount(under: window, for: self)
+        setNeedsLayout()
     }
 
-    /// The guide follows a finger through an interactive dismissal, but on the Duo's inner
-    /// display it reads as no keyboard for good once the split's columns change under it, and
-    /// a screen mounted under a keyboard already up never sees one. The announced frame settles
+    /// Animates `follower` exactly as UIKit animates the keyboard and reports where it stands each
+    /// frame. A SwiftUI animation started from the notification leaves a few frames after the
+    /// keyboard does, long enough for the keyboard to cover the composer.
+    private func move(to inset: CGFloat, duration: TimeInterval, options: UIView.AnimationOptions) {
+        guard travel?.inset != inset else { return }
+        guard let standing = reported?.inset, standing != inset, duration > 0 else {
+            endTravel()
+            report(inset, isMoving: false)
+            return
+        }
+        if travel == nil {
+            UIView.performWithoutAnimation { follower.frame = followerFrame(inset: standing) }
+        }
+        travelCount += 1
+        let id = travelCount
+        travel = (id, inset, bounds.size)
+        UIView.animate(withDuration: duration, delay: 0, options: [options, .beginFromCurrentState]) {
+            self.follower.frame = self.followerFrame(inset: inset)
+        } completion: { [weak self] _ in
+            guard let self, self.travel?.id == id else { return }
+            self.endTravel()
+            self.report(inset, isMoving: false)
+        }
+        guard link == nil else { return }
+        link = TranscriptSettleLink { [weak self] _ in
+            guard let self, self.travel != nil else { return false }
+            if let standing = self.follower.layer.presentation()?.frame.minY {
+                self.report(self.bounds.maxY - standing, isMoving: true)
+            }
+            return true
+        }
+    }
+
+    private func followerFrame(inset: CGFloat) -> CGRect {
+        CGRect(x: 0, y: bounds.maxY - inset, width: 1, height: 1)
+    }
+
+    private func endTravel() {
+        travel = nil
+        link?.invalidate()
+        link = nil
+        follower.layer.removeAllAnimations()
+    }
+
+    /// The outermost view's guide follows a finger through an interactive dismissal. This view's
+    /// own does not on the Duo's inner display: every guide inside a split reads as no keyboard.
+    /// A guide can still read so under a screen mounted while the keyboard is up. The announced
+    /// frame settles
     /// both (`KeyboardGuideTracking`). A frame announced on another screen, before a rotation or
     /// a fold, settles nothing.
     override func layoutSubviews() {
         super.layoutSubviews()
-        guard let window else { return }
+        guard let window, let guide = probe.keyboardFrame(in: self) else { return }
+        if let travel {
+            guard travel.size != bounds.size else { return }
+            endTravel()
+        }
         let screen = window.screen
         let announced = KeyboardAnnouncement.shared.frame?.frame(onScreen: screen.bounds)
         let keyboardTop = guideTracking.keyboardTop(
-            guide: keyboardLayoutGuide.layoutFrame.minY,
+            guide: guide.minY,
             announced: announced.map { screen.coordinateSpace.convert($0, to: self).minY },
             hidden: bounds.maxY - safeAreaInsets.bottom
         )
@@ -166,22 +199,42 @@ private final class KeyboardInsetView: UIView {
             bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: convert(bounds, to: window).maxY),
             isEditing: KeyboardResponderProbe.current() != nil
         )
-        report(
-            inset,
-            isAnimated: KeyboardInsetSample.isAnimated(
-                inheritedAnimationDuration: UIView.inheritedAnimationDuration,
-                now: CACurrentMediaTime(),
-                announcedAnimationEnd: announcedAnimationEnd
-            )
-        )
+        report(inset, isMoving: guideTracking.followsDrag)
     }
 
-    private func report(_ inset: CGFloat, isAnimated: Bool) {
-        guard inset != reportedInset else { return }
-        // The first reading is where the screen starts, not a move to animate.
-        let sample = KeyboardInsetSample(inset: inset, isAnimated: reportedInset != nil && isAnimated)
-        reportedInset = inset
+    private func report(_ inset: CGFloat, isMoving: Bool) {
+        let sample = KeyboardInsetSample(inset: inset, isMoving: isMoving)
+        guard sample != reported else { return }
+        reported = sample
         onChange?(sample)
+    }
+}
+
+/// Stands on the keyboard guide of the outermost view under the window, and says when it moves.
+private final class KeyboardGuideProbe: UIView {
+    var onMove: (() -> Void)?
+
+    func mount(under window: UIWindow, for reader: UIView) {
+        var root = reader
+        while let parent = root.superview, parent !== window { root = parent }
+        isUserInteractionEnabled = false
+        translatesAutoresizingMaskIntoConstraints = false
+        root.addSubview(self)
+        NSLayoutConstraint.activate([
+            leadingAnchor.constraint(equalTo: root.leadingAnchor),
+            widthAnchor.constraint(equalToConstant: 1),
+            topAnchor.constraint(equalTo: root.keyboardLayoutGuide.topAnchor),
+            bottomAnchor.constraint(equalTo: root.bottomAnchor),
+        ])
+    }
+
+    func keyboardFrame(in reader: UIView) -> CGRect? {
+        superview.map { reader.convert($0.keyboardLayoutGuide.layoutFrame, from: $0) }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        onMove?()
     }
 }
 

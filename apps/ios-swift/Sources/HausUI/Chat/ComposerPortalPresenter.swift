@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The screen currently entitled to draw an attachment portal.
 ///
-/// appears before the Chat behind it disappears, so the identity is what decides: a screen leaving
-/// only clears the presenter if the registration still belongs to it.
+/// The next screen appears before the one behind it disappears, so the identity is what decides: a
+/// screen leaving takes only its own registration.
 struct ComposerPortalHost: Identifiable {
     let id: UUID
     let interaction: ComposerInteraction
@@ -18,17 +18,24 @@ struct ComposerPortalHost: Identifiable {
 final class ComposerPortalPresenter {
     static let shared = ComposerPortalPresenter()
 
-    private(set) var host: ComposerPortalHost?
+    /// Newest last. Folding mounts a screen's successor, sometimes twice, before the screens it
+    /// replaces have left, so more than one can hold a portal for a moment.
+    private var hosts: [ComposerPortalHost] = []
+
+    var host: ComposerPortalHost? { hosts.last }
 
     init() {}
 
     func present(_ host: ComposerPortalHost) {
-        self.host = host
+        if let index = hosts.firstIndex(where: { $0.id == host.id }) {
+            hosts[index] = host
+        } else {
+            hosts.append(host)
+        }
     }
 
     func resign(_ id: UUID) {
-        guard host?.id == id else { return }
-        host = nil
+        hosts.removeAll { $0.id == id }
     }
 }
 
@@ -49,7 +56,7 @@ enum ComposerPortalWindowRule {
 extension View {
     /// Hosts this screen's composer attachment portal.
     ///
-    /// On iOS the portal is drawn in an overlay window above the keyboard rather than inline, so
+    /// On iOS the portal is drawn in an overlay window rather than inline, so
     /// this only registers the screen's state; see `ComposerPortalWindowController`.
     func composerAttachmentPortal(
         interaction: ComposerInteraction,
