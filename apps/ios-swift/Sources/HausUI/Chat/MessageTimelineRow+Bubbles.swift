@@ -104,7 +104,7 @@ extension MessageTimelineRow {
             TranscriptBubbleColumn(edge: edge) {
                 ResolvedDecision(card: card, resolution: resolution)
                     .transcriptBubble(tone: tone, radius: bubbleRadius)
-                    .bubblePress(isPressed)
+                    .bubblePress(isPressed || isHighlighted)
                     .reportsLiftFrame(message.id, to: liftFrames)
                     .messageRowAccessibility(message, actions: accessibilityActions)
             }
@@ -115,7 +115,7 @@ extension MessageTimelineRow {
         } else {
             TranscriptBubbleColumn(edge: edge) {
                 MessageBubble(blocks: message.richBlocks, tone: tone)
-                    .bubblePress(isPressed)
+                    .bubblePress(isPressed || isHighlighted)
                     .reportsLiftFrame(message.id, to: liftFrames)
                     .messageRowAccessibility(message, actions: accessibilityActions)
             }

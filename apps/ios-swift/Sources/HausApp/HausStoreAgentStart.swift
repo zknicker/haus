@@ -13,6 +13,7 @@ extension HausStore {
                 else { return nil }
                 return agent.displayName
             },
+            wakePause: { [weak self] in self?.agentWakePause(agentID: $0) },
             canStart: { [weak self] in self?.canManageServer ?? false },
             start: { [weak self] agentID in
                 guard let self else { throw HausStoreError.serverUnavailable }

@@ -25,6 +25,13 @@ struct KeyboardInsetSample: Equatable {
         return max(bottomSafeArea, (screenBottom - keyboardTop).rounded(.toNearestOrAwayFromZero))
     }
 
+    /// The bottom edge a view shares with the screen. While a fold swaps displays a screen is laid
+    /// out a sliver wide and runs far past the window; read as screen, that overflow would lengthen
+    /// the inset, and the inset the overflow, without end.
+    static func screenBottom(viewBottom: CGFloat, windowBottom: CGFloat) -> CGFloat {
+        min(viewBottom, windowBottom)
+    }
+
     /// The part of the window's bottom safe area a view reaches into. A
     /// screen that ends at the fold above another pane reaches none of it,
     /// and a keyboard below that edge reaches nothing either.
@@ -125,7 +132,7 @@ private final class KeyboardInsetView: UIView {
                 self.setNeedsLayout()
                 return false
             }
-            self.report(keyboardTop: travel.now, isLeaving: travel.end >= self.bounds.maxY - 0.5)
+            self.report(keyboardTop: travel.now, isLeaving: travel.end >= self.screenBottom - 0.5)
             return true
         }
     }
@@ -150,18 +157,23 @@ private final class KeyboardInsetView: UIView {
         report(keyboardTop: guideTracking.keyboardTop(
             guide: guide,
             announced: announced.map { screen.coordinateSpace.convert($0, to: self).minY },
-            hidden: bounds.maxY,
+            hidden: screenBottom,
             isDragging: window.hasFingerOnKeyboardDismissingScroll
         ))
+    }
+
+    private var screenBottom: CGFloat {
+        guard let window else { return bounds.maxY }
+        return KeyboardInsetSample.screenBottom(viewBottom: bounds.maxY, windowBottom: convert(window.bounds, from: window).maxY)
     }
 
     /// A keyboard on its way out is followed though nothing is editing any more.
     private func report(keyboardTop: CGFloat, isLeaving: Bool = false) {
         guard let window else { return }
         let sample = KeyboardInsetSample(inset: KeyboardInsetSample.inset(
-            screenBottom: bounds.maxY,
+            screenBottom: screenBottom,
             keyboardTop: keyboardTop,
-            bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: convert(bounds, to: window).maxY),
+            bottomSafeArea: KeyboardInsetSample.bottomSafeArea(of: window, below: convert(CGPoint(x: 0, y: screenBottom), to: window).y),
             isEditing: isLeaving || KeyboardResponderProbe.current() != nil
         ))
         guard sample != reported else { return }

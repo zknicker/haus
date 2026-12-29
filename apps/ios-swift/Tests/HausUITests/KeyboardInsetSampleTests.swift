@@ -134,4 +134,20 @@ struct KeyboardInsetSampleTests {
         let announced = dismissed.frame(onScreen: inner)?.minY
         #expect(tracking.keyboardTop(guide: 917, announced: announced, hidden: 917) == 917)
     }
+
+    /// Unfolding with a long draft and the keyboard up, the inset an overflowing screen reads made
+    /// it overflow further, and the app never came back.
+    @Test func aScreenLaidOutPastTheWindowReadsOnlyTheKeyboard() {
+        func inset(viewBottom: CGFloat) -> CGFloat {
+            KeyboardInsetSample.inset(
+                screenBottom: KeyboardInsetSample.screenBottom(viewBottom: viewBottom, windowBottom: 951),
+                keyboardTop: 580,
+                bottomSafeArea: 34,
+                isEditing: true
+            )
+        }
+        #expect(inset(viewBottom: 951) == 371)
+        #expect(inset(viewBottom: 951 + 1230) == 371)
+        #expect(inset(viewBottom: 700) == 120)
+    }
 }
