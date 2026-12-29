@@ -87,12 +87,9 @@ private final class KeyboardInsetView: UIView {
         probe.onMove = { [weak self] in self?.setNeedsLayout() }
         KeyboardAnnouncement.shared.listen()
         // Selector-based, so the registration ends with the view.
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(keyboardWillChangeFrame(_:)),
-            name: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil
-        )
+        for name in KeyboardAnnouncement.names {
+            NotificationCenter.default.addObserver(self, selector: #selector(keyboardFrameAnnounced(_:)), name: name, object: nil)
+        }
     }
 
     @available(*, unavailable)
@@ -100,7 +97,7 @@ private final class KeyboardInsetView: UIView {
 
     /// An announcement made while this screen is off the window is picked up when it returns
     /// (`didMoveToWindow`).
-    @objc private func keyboardWillChangeFrame(_ note: Notification) {
+    @objc private func keyboardFrameAnnounced(_ note: Notification) {
         guideTracking.announce()
         guard let window, let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         let screen = (note.object as? UIScreen) ?? window.screen
@@ -239,21 +236,25 @@ extension KeyboardInsetSample {
 @MainActor
 private final class KeyboardAnnouncement {
     static let shared = KeyboardAnnouncement()
+    /// Where the keyboard is going, then where it came to stand. A keyboard on its way up when a
+    /// hardware one takes over never arrives, and only the second says so.
+    static let names = [
+        UIResponder.keyboardWillChangeFrameNotification,
+        UIResponder.keyboardDidChangeFrameNotification,
+    ]
     var frame: KeyboardAnnouncedFrame?
-    private var observer: NSObjectProtocol?
+    private var observers: [NSObjectProtocol] = []
 
     func listen() {
-        guard observer == nil else { return }
-        observer = NotificationCenter.default.addObserver(
-            forName: UIResponder.keyboardWillChangeFrameNotification,
-            object: nil,
-            queue: .main
-        ) { note in
-            guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
-                  let screen = note.object as? UIScreen
-            else { return }
-            MainActor.assumeIsolated {
-                KeyboardAnnouncement.shared.frame = KeyboardAnnouncedFrame(frame: end, screenBounds: screen.bounds)
+        guard observers.isEmpty else { return }
+        observers = Self.names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { note in
+                guard let end = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
+                      let screen = note.object as? UIScreen
+                else { return }
+                MainActor.assumeIsolated {
+                    KeyboardAnnouncement.shared.frame = KeyboardAnnouncedFrame(frame: end, screenBounds: screen.bounds)
+                }
             }
         }
     }
