@@ -79,7 +79,9 @@ private struct TaskChatMenuItems: View {
                         }
                     }
                     ForEach(editing.pullRequests) { pull in
-                        Button(pull.menuTitle, systemImage: "arrow.triangle.pull") { onOpenPullRequest(pull) }
+                        Button { onOpenPullRequest(pull) } label: {
+                            Label { Text(pull.menuTitle) } icon: { Image.menuIcon(.pullRequest) }
+                        }
                     }
                 }
                 if editing.canWrite {
