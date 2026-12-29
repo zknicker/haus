@@ -214,9 +214,7 @@ where Item.ID == String {
         let cell = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
         cell.selectionStyle = .none
         cell.backgroundColor = .clear
-        // A chat opened as the keyboard leaves is laid out inside the keyboard's animation, which
-        // would turn each row over on its way in.
-        UIView.performWithoutAnimation { configure(cell: cell, at: indexPath) }
+        configure(cell: cell, at: indexPath)
         return cell
     }
 
