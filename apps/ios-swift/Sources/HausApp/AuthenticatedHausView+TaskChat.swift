@@ -58,8 +58,6 @@ extension AuthenticatedHausView {
             engagementChatID: chatID,
             landingMessageID: router.revealedMessageID(in: .task(taskID)),
             editing: store.taskChatEditing(taskID: taskID),
-            workPill: store.workPill(.task(taskID)),
-            onOpenWork: { router.open(.work(.task(taskID))) },
             runs: store.taskRunsSource,
             taskAgentID: agentID,
             taskActiveRunID: store.taskDetail(taskID: taskID)?.activeRunID,

@@ -23,9 +23,6 @@ public struct TaskChatView: View {
     /// is not loaded, which leaves the header read-only.
     let editing: TaskChatEditing?
     let unreadMessageID: String?
-    /// The Task's Work pill over the composer; nil or hidden while it has no work.
-    private let workPill: WorkPillState?
-    private let onOpenWork: () -> Void
     /// The Task agent's runs, whose steps sit above its prose; nil draws none.
     let runs: TaskRunsSource?
     let taskAgentID: String?
@@ -97,8 +94,6 @@ public struct TaskChatView: View {
         landingMessageID: String? = nil,
         unreadMessageID: String? = nil,
         editing: TaskChatEditing? = nil,
-        workPill: WorkPillState? = nil,
-        onOpenWork: @escaping () -> Void = {},
         runs: TaskRunsSource? = nil,
         taskAgentID: String? = nil,
         taskActiveRunID: String? = nil,
@@ -125,8 +120,6 @@ public struct TaskChatView: View {
         self.engagementChatID = engagementChatID
         self.unreadMessageID = unreadMessageID
         self.editing = editing
-        self.workPill = workPill
-        self.onOpenWork = onOpenWork
         self.runs = runs
         self.taskAgentID = taskAgentID
         self.taskActiveRunID = taskActiveRunID
@@ -188,7 +181,6 @@ public struct TaskChatView: View {
                     .safeAreaInset(edge: .bottom, spacing: 0) {
                         ComposerFloat {
                             VStack(spacing: 0) {
-                                WorkPillSlot(state: workPill, open: onOpenWork)
                                 if isReadOnly {
                                     ReadOnlyConversationNotice()
                                 } else {

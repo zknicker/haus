@@ -3,29 +3,15 @@ import HausModels
 import Testing
 @testable import HausUI
 
-struct WorkPillStateTests {
-    @Test func countsOpenPullRequests() {
-        let content = WorkViewContent(
-            pullRequests: [
-                PullRequestFixture.presentation(number: 1),
-                PullRequestFixture.presentation(number: 2, state: "draft"),
-                PullRequestFixture.presentation(number: 3, state: "merged"),
-            ],
-            files: []
-        )
-        let pill = WorkPillState(content: content)
-        #expect(pill.count == 2)
-        #expect(pill.isVisible)
-    }
-
+struct OpenPullRequestCountTests {
     @Test func countsEachOpenPullRequestOnceFromTaskRows() {
         let shared = TaskPullStatus(number: 1, repository: "haus/haus", state: "open")
-        let pill = WorkPillState(tasks: [
+        let tasks = [
             task(pulls: [shared, TaskPullStatus(number: 2, repository: "haus/haus", state: "draft")]),
             task(pulls: [shared, TaskPullStatus(number: 3, repository: "haus/haus", state: "merged", deploymentFailed: true)]),
             task(pulls: nil),
-        ])
-        #expect(pill.count == 2)
+        ]
+        #expect(tasks.openPullRequestCount == 2)
     }
 
     private func task(pulls: [TaskPullStatus]?) -> TaskRecord {
@@ -33,12 +19,6 @@ struct WorkPillStateTests {
             id: UUID().uuidString, shortID: "k3mq7xta", title: "Fix it", projectID: "p", serverID: "s", version: 1,
             createdAt: .now, updatedAt: .now, createdBy: .user(userID: "u"), pullStatuses: pulls
         )
-    }
-
-    @Test func aPlaceWithNoWorkShowsNoPill() {
-        let pill = WorkPillState(content: WorkViewContent(pullRequests: [], files: []))
-        #expect(pill.count == 0)
-        #expect(!pill.isVisible)
     }
 }
 

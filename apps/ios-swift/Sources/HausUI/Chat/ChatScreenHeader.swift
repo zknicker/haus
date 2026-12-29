@@ -104,7 +104,7 @@ struct ChatScreenHeader: View {
     let onBack: () -> Void
     let onOpenChatDetails: () -> Void
     let onOpenSearch: () -> Void
-    let onOpenFiles: (() -> Void)?
+    let onOpenFiles: (@MainActor @Sendable () -> Void)?
     let onCall: (() -> Void)?
     let menuActions: [ChatHeaderMenuAction]
     @Binding var turnDetails: TurnDetailsFocus?

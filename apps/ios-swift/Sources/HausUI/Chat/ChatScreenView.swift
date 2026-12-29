@@ -25,9 +25,8 @@ public struct ChatScreenView: View {
     /// The Task beside this conversation that the composer sends to, until its × lets go.
     let composerTask: ComposerTaskChip?
     let onClearComposerTask: () -> Void
-    /// The place's Work pill over the composer; nil or hidden while it has no work.
-    let workPill: WorkPillState?
-    let onOpenWork: () -> Void
+    let openPullRequestCount: Int
+    let onOpenWork: @MainActor @Sendable () -> Void
     private let history: MessageHistoryNavigation
     let mentionOptions: [MentionOptionPresentation]
     private let onLoadMentionOptions: () async -> Void
@@ -85,8 +84,8 @@ public struct ChatScreenView: View {
         menuActions: [ChatHeaderMenuAction] = [],
         composerTask: ComposerTaskChip? = nil,
         onClearComposerTask: @escaping () -> Void = {},
-        workPill: WorkPillState? = nil,
-        onOpenWork: @escaping () -> Void = {},
+        openPullRequestCount: Int = 0,
+        onOpenWork: @escaping @MainActor @Sendable () -> Void = {},
         history: MessageHistoryNavigation = .init(),
         mentionOptions: [MentionOptionPresentation] = [],
         onLoadMentionOptions: @escaping () async -> Void = {},
@@ -115,7 +114,7 @@ public struct ChatScreenView: View {
         self.menuActions = menuActions
         self.composerTask = composerTask
         self.onClearComposerTask = onClearComposerTask
-        self.workPill = workPill
+        self.openPullRequestCount = openPullRequestCount
         self.onOpenWork = onOpenWork
         self.history = history
         self.mentionOptions = mentionOptions
@@ -140,7 +139,7 @@ public struct ChatScreenView: View {
                     onOpenSearch: onOpenSearch,
                     onOpenFiles: chat.kind.isChannel && chat.durableChat != nil ? onOpenWork : nil,
                     onCall: onCall,
-                    menuActions: modelMenuActions + menuActions,
+                    menuActions: modelMenuActions + pullRequestMenuActions + menuActions,
                     turnDetails: $turnDetailsFocus
                 )
                 .padding(.top, contentInsets.top)

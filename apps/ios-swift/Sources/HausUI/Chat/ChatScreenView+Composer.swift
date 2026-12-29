@@ -15,7 +15,6 @@ extension ChatScreenView {
 
     private var composerStack: some View {
         VStack(spacing: 0) {
-            WorkPillSlot(state: workPill, open: onOpenWork)
             ChatComposerStatus(peerAgentID: chat.kind.peerAgentID)
             Group {
                 if let onJoin {

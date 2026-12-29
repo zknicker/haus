@@ -3,7 +3,7 @@ import HausAppModel
 import HausModels
 import HausUI
 
-/// A place's work as the Work pill and the Work view read it: the pull
+/// A place's work as the Work view reads it: the pull
 /// requests its Tasks read, and the newest files in its Drive folder.
 extension HausStore {
     /// Everything the place's Work view lists; nil until its Tasks are known.
@@ -14,15 +14,9 @@ extension HausStore {
         return WorkViewContent(pullRequests: pullRequests, files: files.map(driveFilePresentation))
     }
 
-    func workPill(_ place: HausWorkPlace) -> WorkPillState? {
-        guard let active = tasks.activeTasks else { return nil }
-        switch place {
-        case .chat(let chatID):
-            return WorkPillState(tasks: active.filter { belongs($0, to: chatID) })
-        case .task(let taskID):
-            if let task = active.first(where: { $0.id == taskID }) { return WorkPillState(tasks: [task]) }
-            return workContent(place).map(WorkPillState.init(content:))
-        }
+    /// Counted from the Tasks' own list rows, which are held before a chat opens.
+    func openPullRequestCount(chatID: String) -> Int {
+        (tasks.activeTasks ?? []).filter { belongs($0, to: chatID) }.openPullRequestCount
     }
 
     /// Reads the place's pull requests and, when the Work view is open, its files.

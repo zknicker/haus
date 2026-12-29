@@ -82,12 +82,6 @@ struct HausKitGallery: View {
     private var glass: some View {
         VStack(spacing: 20) {
             GlassToast(toast: HausToast("Branch copied", systemImage: "checkmark"))
-            GlassEffectContainer {
-                HStack(spacing: 12) {
-                    WorkPill(count: 1) {}
-                    WorkPill(count: 12) {}
-                }
-            }
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 24)

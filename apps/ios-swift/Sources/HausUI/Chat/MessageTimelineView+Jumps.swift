@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The explicit jumps: up to the first unread message, and down to the latest.
-/// They sit at the trailing edge so the place's Work pill keeps the center,
+/// They sit at the trailing edge,
 /// above the composer's card however tall a draft grows it, and away while
 /// the reader types (`ComposerOverhang`).
 extension MessageTimelineView {
