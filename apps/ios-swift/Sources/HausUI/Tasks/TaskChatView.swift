@@ -274,8 +274,8 @@ public struct TaskChatView: View {
                     }
                 }
             )
-            .ignoresSafeArea(edges: shellChrome.transcriptIgnoredEdges)
             .transcriptTopDissolve(safeAreaTop: proxy.safeAreaInsets.top)
+            .ignoresSafeArea(edges: shellChrome.transcriptIgnoredEdges)
             .overlay(alignment: .top) {
                 ChromeTopScrim(fade: ChromeTopScrim.rowFade + Self.scrimOverhang)
                     .frame(height: proxy.safeAreaInsets.top + Self.scrimOverhang)

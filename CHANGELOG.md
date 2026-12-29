@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## v39.1.1 - 2026-12-28
+
+- Task chats on iPhone stay clear of the camera when the phone is sideways. Haus for iPhone 17.1.1 adds this.
+- Holding a message with the phone sideways lifts it in place instead of shifting it to the left.
+- Jumping to an old message on iPhone loads it once instead of twice.
+
 ## v39.1.0 - 2026-12-28
 
 - Haus for iPhone 17.1.0 shows messages between two Captains as one row in both of their chats. Tap it to read the whole conversation in place. Links to a message inside a closed row open the row.

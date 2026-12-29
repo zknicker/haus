@@ -5,6 +5,13 @@ enum MessageHistoryRevealTarget: Equatable {
     case latest
 }
 
+/// One request to bring a message into view. Asking again, as Retry does,
+/// makes a new one.
+struct MessageHistoryReveal: Equatable {
+    let token = UUID()
+    let target: MessageHistoryRevealTarget
+}
+
 extension MessageTimelineView {
     var historyRevealErrorPresented: Binding<Bool> {
         Binding(get: { historyRevealError != nil }, set: { if !$0 { historyRevealError = nil } })
@@ -16,15 +23,17 @@ extension MessageTimelineView {
 
     func requestHistoryReveal(_ target: MessageHistoryRevealTarget) {
         historyRevealError = nil
-        historyRevealTarget = target
-        historyRevealAttempt += 1
+        historyReveal = MessageHistoryReveal(target: target)
     }
 
-    func resolveHistoryReveal() async {
-        guard historyRevealAttempt > 0, !Task.isCancelled, let target = historyRevealTarget else { return }
+    /// Works on the request its task started for. The task of an earlier
+    /// render can first run after a newer request is set, and must not take
+    /// that one's work.
+    func resolve(_ request: MessageHistoryReveal?) async {
+        guard let request, !Task.isCancelled else { return }
         let messageID: String?
         let animated: Bool
-        switch target {
+        switch request.target {
         case .message(let id):
             if messages.contains(where: { $0.id == id }) {
                 messageID = id
@@ -42,14 +51,14 @@ extension MessageTimelineView {
                 animated = true
             }
         }
-        guard !Task.isCancelled, historyRevealTarget == target else { return }
+        guard !Task.isCancelled, historyReveal == request else { return }
         guard let messageID else {
             historyRevealError = "This message could not be loaded. Check your connection and try again."
             return
         }
-        historyRevealTarget = nil
+        historyReveal = nil
         scrollTargetMessageID = nil
-        if case .message = target {
+        if case .message = request.target {
             land(on: messageID, animated: animated, focuses: true)
             highlightedMessageID = messageID
         } else {

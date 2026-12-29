@@ -48,8 +48,7 @@ public struct MessageTimelineView: View {
     @State var visibleRows = TranscriptVisibleRows()
     @State var isNearNewest = true
     @State var reveal: TranscriptReveal?
-    @State var historyRevealTarget: MessageHistoryRevealTarget?
-    @State var historyRevealAttempt = 0
+    @State var historyReveal: MessageHistoryReveal?
     @State var historyRevealError: String?
     @State var unreadJump = TranscriptUnreadJump(messageID: nil)
     @AppStorage(ScrollNewMessagesToTop.storageKey)
@@ -194,8 +193,8 @@ public struct MessageTimelineView: View {
         .onChange(of: unreadMessageID, initial: true) { _, id in
             unreadJump = TranscriptUnreadJump(messageID: id)
         }
-        .task(id: historyRevealAttempt) {
-            await resolveHistoryReveal()
+        .task(id: historyReveal) { [historyReveal] in
+            await resolve(historyReveal)
         }
         .messageLift(
             $liftTarget,
@@ -207,12 +206,11 @@ public struct MessageTimelineView: View {
         .carriesAcrossPoses(liftTarget, as: "liftTarget") { liftTarget = $0?.unplaced }
         .alert("Message unavailable", isPresented: historyRevealErrorPresented) {
             Button("Retry") {
-                historyRevealError = nil
-                historyRevealAttempt += 1
+                if let historyReveal { requestHistoryReveal(historyReveal.target) }
             }
             Button("Cancel", role: .cancel) {
                 historyRevealError = nil
-                historyRevealTarget = nil
+                historyReveal = nil
                 scrollTargetMessageID = nil
             }
         } message: {
