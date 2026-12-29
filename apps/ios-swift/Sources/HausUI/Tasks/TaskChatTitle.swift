@@ -11,6 +11,7 @@ struct TaskChatTitle: View {
 
     @Environment(\.isDenseDetail) private var isDense
     @ScaledMetric(relativeTo: .subheadline) private var denseTitleSize = HausTextRole.denseDetailTitle.size
+    @ScaledMetric(relativeTo: .caption) private var denseLineSize: CGFloat = 12
 
     var body: some View {
         VStack(alignment: alignment, spacing: 1) {
@@ -28,8 +29,11 @@ struct TaskChatTitle: View {
             .accessibilityLabel(header.title)
             .accessibilityValue(header.disc.label)
             .accessibilityAddTraits(.isHeader)
-            line.font(isDense ? HausFont.font(size: 12) : .caption)
+            // The pull request's target reaches up beside the title, so the title is put first.
+            .accessibilitySortPriority(1)
+            line.font(isDense ? HausFont.font(size: denseLineSize) : .caption)
         }
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
@@ -49,7 +53,7 @@ struct TaskChatTitle: View {
 private struct TaskHeaderPullButton: View {
     /// Carries the line to a 44pt target: up over the title, which takes no taps, and barely down,
     /// where the transcript starts.
-    private static let reach = EdgeInsets(top: 22, leading: 8, bottom: 6, trailing: 8)
+    private static let reach = EdgeInsets(top: 22, leading: 8, bottom: 8, trailing: 8)
 
     let pull: TaskHeaderPull
     let onOpen: (PullRequestReading) -> Void

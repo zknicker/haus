@@ -34,9 +34,10 @@ struct TaskRowMarkView: View {
         case .disc(let state):
             TaskActivityDisc(state: state, size: size, surface: HausPlatformColor.canvas)
         case .pull(let pull):
-            // The glyph's strokes are finer than the disc's ring, so it draws a little past the
-            // disc's box to weigh the same.
-            HausIcon(pull.mark.icon, size: size * 1.15, weight: 1.8)
+            // Sized by eye against the disc: the alert is a ring too and matches its edge, while
+            // the pull request's open strokes need a little more room to weigh the same.
+            let isRing = pull.mark == .attention
+            HausIcon(pull.mark.icon, size: size * (isRing ? 0.9 : 1.15), weight: isRing ? 2.4 : 1.8)
                 .foregroundStyle(pull.mark.color)
                 .frame(width: size, height: size)
         }
