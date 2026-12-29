@@ -3,25 +3,6 @@ import HausModels
 import Testing
 @testable import HausUI
 
-struct OpenPullRequestCountTests {
-    @Test func countsEachOpenPullRequestOnceFromTaskRows() {
-        let shared = TaskPullStatus(number: 1, repository: "haus/haus", state: "open")
-        let tasks = [
-            task(pulls: [shared, TaskPullStatus(number: 2, repository: "haus/haus", state: "draft")]),
-            task(pulls: [shared, TaskPullStatus(number: 3, repository: "haus/haus", state: "merged", deploymentFailed: true)]),
-            task(pulls: nil),
-        ]
-        #expect(tasks.openPullRequestCount == 2)
-    }
-
-    private func task(pulls: [TaskPullStatus]?) -> TaskRecord {
-        TaskRecord(
-            id: UUID().uuidString, shortID: "k3mq7xta", title: "Fix it", projectID: "p", serverID: "s", version: 1,
-            createdAt: .now, updatedAt: .now, createdBy: .user(userID: "u"), pullStatuses: pulls
-        )
-    }
-}
-
 @MainActor
 struct WorkReferenceRouteTests {
     @Test func aTaskReferenceOpensItsTask() throws {

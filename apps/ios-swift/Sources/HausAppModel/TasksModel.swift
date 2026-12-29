@@ -150,6 +150,12 @@ public final class TasksModel {
         .max { $0.version < $1.version }
     }
 
+    /// What the held list row says of the Task's pull requests: `task.get` answers with a record
+    /// that carries none, and that record is often the newest.
+    public func pullStatuses(taskID: String) -> [TaskPullStatus]? {
+        (activeTasks?.first { $0.id == taskID } ?? list?.tasks.first { $0.id == taskID })?.pullStatuses
+    }
+
     public func chatID(taskID: String) -> String? {
         record(taskID: taskID)?.chatID
             ?? unreadTasks?.first { $0.task?.taskID == taskID }?.chatID

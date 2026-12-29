@@ -76,7 +76,7 @@ struct HomePresentationTests {
     ) -> HomeRowPresentation {
         HomeRowPresentation(
             id: "row",
-            lead: .task(.active(.working)),
+            lead: .task(.disc(.active(.working))),
             title: "Row",
             subtitle: subtitle,
             time: time,

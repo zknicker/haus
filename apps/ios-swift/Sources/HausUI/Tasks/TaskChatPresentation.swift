@@ -2,27 +2,37 @@ import Foundation
 import HausModels
 
 /// A Task chat's header: the Task's title, its disc, and the model it runs
-/// on. Its pull requests and files live in the Work view.
+/// on, or the pull request it left once nothing is running.
 public struct TaskChatHeaderPresentation: Hashable, Sendable {
     public let shortID: String
     public let title: String
     public let disc: TaskDiscState
     public let model: String?
+    public let pull: TaskHeaderPull?
 
-    public init(shortID: String, title: String, disc: TaskDiscState, model: String? = nil) {
+    public init(shortID: String, title: String, disc: TaskDiscState, model: String? = nil, pull: TaskHeaderPull? = nil) {
         self.shortID = shortID
         self.title = title
         self.disc = disc
         self.model = model
+        self.pull = pull
     }
 
-    public init(_ task: TaskRecord, model: String? = nil) {
-        self.init(shortID: task.shortID, title: task.title, disc: TaskDiscState(task), model: model)
+    public init(_ task: TaskRecord, model: String? = nil, pull: TaskHeaderPull? = nil) {
+        self.init(shortID: task.shortID, title: task.title, disc: TaskDiscState(task), model: model, pull: pull)
     }
 
-    /// The line under the title: the activity, then the model.
-    public var statusLine: String {
-        [disc.label, model].compactMap(\.self).joined(separator: " · ")
+    public enum Line: Hashable, Sendable {
+        case text(String)
+        case pull(TaskHeaderPull)
+    }
+
+    /// The line under the title: the connection while it is down, then a quiet Task's pull
+    /// request, then the activity and the model.
+    public func line(outage: String?) -> Line {
+        if let outage { return .text(outage) }
+        if disc == .active(.idle), let pull { return .pull(pull) }
+        return .text([disc.label, model].compactMap(\.self).joined(separator: " · "))
     }
 }
 

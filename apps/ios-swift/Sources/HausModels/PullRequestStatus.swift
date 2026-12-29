@@ -3,13 +3,29 @@ import Foundation
 /// What a pull request's state, checks and review add up to, in the web App's
 /// words (`tasks/task-progress.ts`).
 public protocol PullRequestStatus {
+    var number: Int { get }
     var state: String { get }
     var checks: String { get }
     var review: String { get }
     var deploymentFailed: Bool { get }
 }
 
+/// How a live pull request is marked, in icon and colour.
+public enum PullRequestMark: Hashable, Sendable {
+    case attention
+    case open
+    case draft
+}
+
 extension PullRequestStatus {
+    public var mark: PullRequestMark {
+        if needsAttention { return .attention }
+        return state == "open" ? .open : .draft
+    }
+
+    /// `PR #524 · Approved`
+    public var line: String { "PR #\(number) · \(statusLabel)" }
+
     public var isLive: Bool {
         deploymentFailed || state == "open" || state == "draft"
     }
@@ -26,6 +42,19 @@ extension PullRequestStatus {
         if checks == "pending" { return "Checks running" }
         if review == "approved" { return "Approved" }
         return review == "none" ? "Awaiting review" : "Open"
+    }
+}
+
+extension Sequence where Element: PullRequestStatus {
+    /// The live pull request to speak for the rest: the one most in need of a person, then the one
+    /// waiting on review or checks.
+    public var leading: Element? {
+        let pulls = filter(\.isLive)
+        return pulls.first(where: \.deploymentFailed)
+            ?? pulls.first(where: \.needsAttention)
+            ?? pulls.first { $0.state == "open" && ($0.review == "none" || $0.checks == "pending") }
+            ?? pulls.first { $0.state == "open" }
+            ?? pulls.first
     }
 }
 
@@ -75,16 +104,8 @@ public struct TaskPullStatus: Codable, Hashable, Sendable, PullRequestStatus {
 }
 
 extension TaskRecord {
-    /// The pull request a list row speaks for: the one most in need of a
-    /// person, then the one waiting on review or checks.
-    public var leadingPull: TaskPullStatus? {
-        let pulls = (pullStatuses ?? []).filter(\.isLive)
-        return pulls.first(where: \.deploymentFailed)
-            ?? pulls.first(where: \.needsAttention)
-            ?? pulls.first { $0.state == "open" && ($0.review == "none" || $0.checks == "pending") }
-            ?? pulls.first { $0.state == "open" }
-            ?? pulls.first
-    }
+    /// The pull request a list row speaks for.
+    public var leadingPull: TaskPullStatus? { pullStatuses?.leading }
 
     /// What a list row says after who created the Task; nil when there is
     /// nothing to say, and always for an archived Task.
@@ -93,7 +114,7 @@ extension TaskRecord {
         let pieces = [
             activity == .failed ? "Run failed" : nil,
             activity == .waiting ? "Computer offline" : nil,
-            leadingPull.map { "PR #\($0.number) · \($0.statusLabel)" },
+            leadingPull?.line,
         ]
         .compactMap(\.self)
         return pieces.isEmpty ? nil : pieces.joined(separator: " · ")

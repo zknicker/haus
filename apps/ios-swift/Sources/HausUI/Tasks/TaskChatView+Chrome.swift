@@ -37,7 +37,7 @@ extension TaskChatView {
         if shellChrome == .stock {
             content.chromeBar(edge: .top, spacing: 0) {
                 if let header {
-                    TaskChatTitleBar(header: header, subtitle: showsOutage ? ConnectionOutage.title : nil)
+                    TaskChatTitleBar(header: header, outage: showsOutage ? ConnectionOutage.title : nil, onOpenPullRequest: onOpenPullRequest)
                 }
             }
         } else {
@@ -50,7 +50,7 @@ extension TaskChatView {
         if shellChrome == .custom {
             ToolbarItem(placement: .principal) {
                 if let header {
-                    TaskToolbarTitle(header: header, subtitle: showsOutage ? ConnectionOutage.title : nil)
+                    TaskToolbarTitle(header: header, outage: showsOutage ? ConnectionOutage.title : nil, onOpenPullRequest: onOpenPullRequest)
                 }
             }
         }
@@ -98,13 +98,14 @@ extension TaskChatView {
 /// identity takes (`ChatScreenHeader`).
 struct TaskChatTitleBar: View {
     let header: TaskChatHeaderPresentation
-    let subtitle: String?
+    let outage: String?
+    let onOpenPullRequest: (PullRequestReading) -> Void
 
     @Environment(\.isDenseDetail) private var isDense
     @ScaledMetric(relativeTo: .subheadline) private var denseBand = HausDensity.headerBand
 
     var body: some View {
-        TaskChatTitle(header: header, subtitle: subtitle, alignment: .leading)
+        TaskChatTitle(header: header, outage: outage, onOpenPullRequest: onOpenPullRequest, alignment: .leading)
             .padding(.horizontal, isDense ? HausDensity.listInset : 20)
             .frame(maxWidth: .infinity, minHeight: isDense ? denseBand : HausChrome.headerHeight, alignment: .leading)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -115,7 +116,8 @@ struct TaskChatTitleBar: View {
 /// width through a rotation, so a new size class mounts it afresh.
 struct TaskToolbarTitle: View {
     let header: TaskChatHeaderPresentation
-    let subtitle: String?
+    let outage: String?
+    let onOpenPullRequest: (PullRequestReading) -> Void
 
     #if os(iOS)
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -123,42 +125,9 @@ struct TaskToolbarTitle: View {
 
     var body: some View {
         #if os(iOS)
-        TaskChatTitle(header: header, subtitle: subtitle).id(verticalSizeClass)
+        TaskChatTitle(header: header, outage: outage, onOpenPullRequest: onOpenPullRequest).id(verticalSizeClass)
         #else
-        TaskChatTitle(header: header, subtitle: subtitle)
+        TaskChatTitle(header: header, outage: outage, onOpenPullRequest: onOpenPullRequest)
         #endif
-    }
-}
-
-/// The identity: the activity disc and the truncating title over the
-/// activity, or the connection state while the link is down.
-struct TaskChatTitle: View {
-    let header: TaskChatHeaderPresentation
-    let subtitle: String?
-    var alignment: HorizontalAlignment = .center
-
-    @Environment(\.isDenseDetail) private var isDense
-    @ScaledMetric(relativeTo: .subheadline) private var denseTitleSize = HausTextRole.denseDetailTitle.size
-
-    var body: some View {
-        VStack(alignment: alignment, spacing: 1) {
-            HStack(spacing: 7) {
-                TaskActivityDisc(state: header.disc, size: isDense ? 14 : 16, surface: HausPlatformColor.canvas)
-                Text(header.title)
-                    .font(isDense
-                        ? HausFont.font(size: denseTitleSize, weight: .semibold)
-                        : HausFont.font(size: 17, weight: .medium))
-                    .foregroundStyle(HausPlatformColor.ink)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-            }
-            Text(subtitle ?? header.statusLine)
-                .font(isDense ? HausFont.font(size: 12) : .caption)
-                .foregroundStyle(HausPlatformColor.mutedInk)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(header.title)
-        .accessibilityValue(header.disc.label)
-        .accessibilityAddTraits(.isHeader)
     }
 }

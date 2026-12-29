@@ -35,13 +35,13 @@ struct HomeRow: View {
             AvatarView(name: name, url: avatarURL, size: denseMark)
         case .channel:
             ChannelIconBox(size: denseMark, glyphSize: denseMark * 2 / 3)
-        case .task(let state):
-            TaskActivityDisc(state: state, size: denseDisc, surface: HausPlatformColor.canvas)
+        case .task(let mark):
+            TaskRowMarkView(mark: mark, size: denseDisc)
         }
     }
 
     /// One line: the lead, the title, and its Captain and age trailing. A
-    /// Task's ring already shows its state, so the state is spoken, not
+    /// Task's mark already shows its state, so the state is spoken, not
     /// written.
     private var regularRow: some View {
         HomeListRow(title: row.title, isUnread: row.isUnread, time: row.age(now: now)) { side in
@@ -64,12 +64,8 @@ struct HomeRow: View {
             AvatarView(name: name, url: avatarURL, size: side)
         case .channel:
             ChannelIconBox(size: side)
-        case .task(let state):
-            TaskActivityDisc(
-                state: state,
-                size: HomeListMetrics.ring(forMark: side),
-                surface: HausPlatformColor.canvas
-            )
+        case .task(let mark):
+            TaskRowMarkView(mark: mark, size: HomeListMetrics.ring(forMark: side))
         }
     }
 }

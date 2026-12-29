@@ -14,11 +14,6 @@ extension HausStore {
         return WorkViewContent(pullRequests: pullRequests, files: files.map(driveFilePresentation))
     }
 
-    /// Counted from the Tasks' own list rows, which are held before a chat opens.
-    func openPullRequestCount(chatID: String) -> Int {
-        (tasks.activeTasks ?? []).filter { belongs($0, to: chatID) }.openPullRequestCount
-    }
-
     /// Reads the place's pull requests and, when the Work view is open, its files.
     func loadWork(_ place: HausWorkPlace, includingFiles: Bool) async {
         await withTaskGroup(of: Void.self) { group in

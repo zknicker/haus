@@ -97,6 +97,23 @@ struct TasksModelTests {
         #expect(!tasks.isUnreadTaskChat("chat_task_1"))
     }
 
+    @Test("A Task's pull requests come from its list row, however new its detail is")
+    func pullStatusesOutliveTheDetail() throws {
+        let tasks = model()
+        let pull = TaskPullStatus(number: 524, repository: "haus/haus", state: "open")
+        let row = TaskRecord(
+            id: "task_1", shortID: "k3mq7xta", title: "Crop avatars", projectID: "p", serverID: "srv_a", version: 1,
+            createdAt: .distantPast, updatedAt: .distantPast, createdBy: .user(userID: "u"), pullStatuses: [pull]
+        )
+        tasks.landActiveTasks([row], for: try tasks.beginActiveTasksRead())
+        let detail = try tasks.beginDetailRead(taskID: "task_1")
+        tasks.landDetail(TaskDetail(task: AppModelFixtures.task("task_1", version: 2)), for: detail)
+
+        #expect(tasks.record(taskID: "task_1")?.pullStatuses == nil)
+        #expect(tasks.pullStatuses(taskID: "task_1") == [pull])
+        #expect(tasks.pullStatuses(taskID: "task_2") == nil)
+    }
+
     @Test("Reset forgets every snapshot, so nothing reads as empty")
     func resetForgets() throws {
         let tasks = model()
