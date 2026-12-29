@@ -53,7 +53,7 @@ struct TaskChatTitle: View {
 private struct TaskHeaderPullButton: View {
     /// Carries the line to a 44pt target: up over the title, which takes no taps, and barely down,
     /// where the transcript starts.
-    private static let reach = EdgeInsets(top: 22, leading: 8, bottom: 8, trailing: 8)
+    private static let reach = EdgeInsets(top: 26, leading: 8, bottom: 8, trailing: 8)
 
     let pull: TaskHeaderPull
     let onOpen: (PullRequestReading) -> Void

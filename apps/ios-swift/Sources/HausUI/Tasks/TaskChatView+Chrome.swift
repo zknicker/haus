@@ -125,7 +125,10 @@ struct TaskToolbarTitle: View {
 
     var body: some View {
         #if os(iOS)
-        TaskChatTitle(header: header, outage: outage, onOpenPullRequest: onOpenPullRequest).id(verticalSizeClass)
+        TaskChatTitle(header: header, outage: outage, onOpenPullRequest: onOpenPullRequest)
+            // The bar takes no touch outside the item, so the item is as tall as the target.
+            .frame(minHeight: 44)
+            .id(verticalSizeClass)
         #else
         TaskChatTitle(header: header, outage: outage, onOpenPullRequest: onOpenPullRequest)
         #endif
