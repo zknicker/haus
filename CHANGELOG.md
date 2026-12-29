@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## v39.2.0 - 2026-12-29
+
+- Tasks on iPhone with nothing running show a pull request icon in place of the circle: green for open, grey for a draft, red when it needs you. Haus for iPhone 17.2.0 adds this.
+- Task chats on iPhone name their pull request under the title, with its status. Tap it to open the pull request.
+- Haus for iPhone keeps the reply field on the keyboard as it opens, closes and is dragged, and messages move with it.
+- Switching chats on iPhone while typing shows the new chat at once.
+- Captain chats on iPhone say when the Captain has paused after repeated failures, above the reply field.
+- The button that floated over messages on iPhone, showing a count of open pull requests, is gone.
+- Messages that arrive while you scroll on iPhone no longer move the text under your finger.
+- Haus for iPhone shows the attachment menu and photos above the keyboard on iOS 27.2.
+
 ## v39.1.1 - 2026-12-28
 
 - Task chats on iPhone stay clear of the camera when the phone is sideways. Haus for iPhone 17.1.1 adds this.
