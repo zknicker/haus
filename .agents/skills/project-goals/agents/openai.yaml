@@ -1,0 +1,4 @@
+interface:
+  display_name: "Haus Project Goals"
+  short_description: "Define success and blockers for a Haus change"
+  default_prompt: "Use $project-goals to set the baseline, success measures and blockers for this Haus change."

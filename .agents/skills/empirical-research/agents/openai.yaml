@@ -1,0 +1,4 @@
+interface:
+  display_name: "Haus Empirical Research"
+  short_description: "Test rival explanations for Haus behavior"
+  default_prompt: "Use $empirical-research to identify a competing explanation and a safe local comparison for this Haus behavior."

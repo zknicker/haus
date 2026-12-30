@@ -1,0 +1,4 @@
+interface:
+  display_name: "Haus Design Principles"
+  short_description: "Weigh access, conversation history and Agent actions"
+  default_prompt: "Use $design-principles to compare these Haus options from the perspective of the people affected."

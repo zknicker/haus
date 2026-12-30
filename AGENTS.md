@@ -8,6 +8,12 @@ disagree, trust the code and fix the doc in the same change.
 
 ## Before editing
 
+- Use [design-principles](.agents/skills/design-principles/SKILL.md) for product or architecture tradeoffs.
+- Use [project-goals](.agents/skills/project-goals/SKILL.md) before planning work or judging readiness.
+- Use [empirical-research](.agents/skills/empirical-research/SKILL.md) before testing assumptions or
+  diagnosing regressions.
+- Read all three for a substantial new feature. Skip them for a routine edit.
+
 - Something looks odd, missing or inconsistent: check [decisions](docs/decisions.md) before fixing it.
 - UI: [.design/guidelines.md](.design/guidelines.md). Look for an existing HeroUI component before
   writing CSS (`heroui-react-pro` skill, HeroUI Pro MCP).
