@@ -1,9 +1,21 @@
 ---
 name: empirical-research
-description: "Use before testing assumptions or diagnosing Haus regressions. Separate what the App showed, the Server recorded, the Agent saw and the Computer ran."
+description: "Use to decide whether a Haus idea is worth pursuing, test an assumption or diagnose a regression. Compare the proposed benefit with what people can do today."
 ---
 
 # What would change our mind?
+
+## Is the idea worth pursuing?
+
+Name who would benefit and which [design principle](../design-principles/SKILL.md) the idea serves.
+Pick one [project goal](../project-goals/SKILL.md) and say how you'd measure the benefit. Decide
+up front what gain would justify more work and what result or harm would make you drop the idea.
+
+Walk through today's workflow and a sketch of the alternative with the same person, task and
+chat history. Include a case where nothing should change. Synthetic cases can expose a flaw.
+They can't tell you what people prefer.
+
+## What explains the behavior?
 
 Write down two explanations that predict different observations. Pick the cheapest place to tell
 them apart. A missing answer can mean the Agent never saw the request, chose silence, or sent an

@@ -10,8 +10,8 @@ disagree, trust the code and fix the doc in the same change.
 
 - Use [design-principles](.agents/skills/design-principles/SKILL.md) for product or architecture tradeoffs.
 - Use [project-goals](.agents/skills/project-goals/SKILL.md) before planning work or judging readiness.
-- Use [empirical-research](.agents/skills/empirical-research/SKILL.md) before testing assumptions or
-  diagnosing regressions.
+- Use [empirical-research](.agents/skills/empirical-research/SKILL.md) to decide whether an idea is
+  worth pursuing, test an assumption or diagnose a regression.
 - Read all three for a substantial new feature. Skip them for a routine edit.
 
 - Something looks odd, missing or inconsistent: check [decisions](docs/decisions.md) before fixing it.
